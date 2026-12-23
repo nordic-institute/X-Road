@@ -80,6 +80,7 @@ Doc. ID: UG-SYSPAR-8
             - [4.2.3 Complementary user role mappings: `xroad.admin-service.complementary-user-role-mappings`](#423-complementary-user-role-mappings-xroadadmin-servicecomplementary-user-role-mappings)
             - [4.2.4 Global configuration generator parameters: `xroad.admin-service.global-conf-generator`](#424-global-configuration-generator-parameters-xroadadmin-serviceglobal-conf-generator)
             - [4.2.5 Management request parameters: `xroad.admin-service.management-requests`](#425-management-request-parameters-xroadadmin-servicemanagement-requests)
+            - [4.2.6 Backup encryption parameters: `xroad.backups`](#426-backup-encryption-parameters-xroadbackups)
         - [4.3 Signer parameters: `xroad.signer`](#43-signer-parameters-xroadsigner)
         - [4.4 Registration service parameters: `xroad.registration-service`](#44-registration-service-parameters-xroadregistration-service)
             - [4.4.1 General parameters: `xroad.registration-service`](#441-general-parameters-xroadregistration-service)
@@ -261,7 +262,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.client-proxy.client-idle-connection-monitor-interval` | 30000 | How often (in milliseconds) should the connection monitor go through the pooled connections to see if it can clean up any idle or expired connections. This option requires the connection monitor to be enabled to have any effect. |
 | `xroad.proxy.client-proxy.client-idle-connection-monitor-timeout` | 60000 | The minimum time (in milliseconds) that a pooled connection must be unused (idle) before it can be removed from the pool. Note that removal from the pool also depends on how often the connection monitor runs. This option requires the connection monitor to be enabled to have any effect. |
 | `xroad.proxy.client-proxy.client-use-idle-connection-monitor` | true | Should the idle connection monitor be used to clean up idle and expired connections from the connection pool. |
-| `xroad.proxy.client-proxy.fastest-connecting-ssl-uri-cache-period` | 3600 | When a service consumer's Connector finds the fastest responding service providing Connector, how long the result should be kept in the TLS session cache? 0 to disable. |
+| `xroad.proxy.client-proxy.fastest-connecting-ssl-uri-cache-period` | 3600 | When a service consumer's Connector finds the fastest responding service providing Connector, how long the result should be kept in the TLS session cache? The value is in seconds. 0 to disable. |
 | `xroad.proxy.client-proxy.fastest-connecting-ssl-uri-unusable-period` | 180s | How long a server proxy address that failed a TLS handshake stays out of address selection. Duration, for example 180s; a number without a unit is seconds. A value below 1 second disables the exclusion. |
 | `xroad.proxy.client-proxy.use-fastest-connecting-ssl-socket-autoclose` | true | On TLS connections between Connectors, should the underlying TCP-layer connection (socket) be closed on the service consumer end when the TLS layer connection is terminated. |
 | `xroad.proxy.client-proxy.client-tls-protocols` | TLSv1.2 | TLS protocols (comma-separated list) enabled on the client-side interfaces (for both incoming and outgoing requests). |
@@ -506,6 +507,8 @@ The `xroad-signer` service reads the parameters of the prefix `xroad.signer`. Th
 
 Hardware token (HSM) modules are not configured through a file on disk. They are configured as one JSON document in the parameter `xroad.signer.modules`. The fields of the JSON document are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual.
 
+The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Security Server Sidecar User Guide.
+
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
@@ -525,7 +528,7 @@ Hardware token (HSM) modules are not configured through a file on disk. They are
 | `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
 | `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
 | `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
-| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login attempts. |
+| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
 | `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
 | `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
 | `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
@@ -819,6 +822,8 @@ The parameters of the operational monitoring, including the parameters `xroad.pr
 
 This chapter describes the system parameters used by the Registry. The settings file of the Issuer Service is described in section [3.10](#310-dataspace-parameters). For instructions on how to change a parameter value, see chapter [2](#2-changing-the-system-parameter-values). The settings in the `system_parameters` table, which section [4.7](#47-settings-in-the-system_parameters-table) describes, are changed in another way.
 
+The admin service runs as the service `xroad-registry-core` (launch property `XROAD_CS_ADMIN_SERVICE_PARAMS`, "Registry admin API" in chapter [7](#7-adding-command-line-arguments)), the registration service as `xroad-registry-registration-service` (`XROAD_CS_REGISTRATION_SERVICE_PARAMS`) and the management service as `xroad-registry-management-service` (`XROAD_CS_MANAGEMENT_SERVICE_PARAMS`).
+
 ### 4.1 Common parameters
 
 The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.configuration-client` have the same default value on every server type. They are described in chapter [6](#6-parameters-of-several-servers):
@@ -839,7 +844,7 @@ The admin service runs the Registry UI and the management REST API. It reads the
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole X-Road instance.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.7](#47-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
-| `xroad.admin-service.rate-limit-enabled` | true | Controls whether the built-in rate limiting of the management REST API is enabled.<br/>If a reverse proxy is in front of the service (the default), the proxy must forward the real IP address of the client. Otherwise the rate limiting does not work correctly. |
+| `xroad.admin-service.rate-limit-enabled` | true | Controls whether the built-in rate limiting of the management REST API is enabled. The service keeps the limit for each client IP address, as the service sees it. |
 | `xroad.admin-service.rate-limit-requests-per-second` | 20 | Rate limit of the management REST API requests per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
 | `xroad.admin-service.rate-limit-requests-per-minute` | 600 | Rate limit of the management REST API requests per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
 | `xroad.admin-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
@@ -899,9 +904,9 @@ The admin service runs the Registry UI and the management REST API. It reads the
 |---|---|---|
 | `xroad.admin-service.complementary-user-role-mappings.xroad-security-officer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Security Officer. The group `xroad-security-officer` is always mapped to the role and cannot be removed. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-registration-officer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Registration Officer. The group `xroad-registration-officer` is always mapped to the role and cannot be removed. |
-| `xroad.admin-service.complementary-user-role-mappings.xroad-service-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Service Administrator. The group `xroad-service-administrator` is always mapped to the role and cannot be removed. |
+| `xroad.admin-service.complementary-user-role-mappings.xroad-service-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Service Administrator. The role has no permission on the Registry. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-system-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role System Administrator. The group `xroad-system-administrator` is always mapped to the role and cannot be removed. |
-| `xroad.admin-service.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Security Server Observer. The group `xroad-securityserver-observer` is always mapped to the role and cannot be removed. |
+| `xroad.admin-service.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Security Server Observer. The role has no permission on the Registry. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-management-service` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Management Service. |
 
 #### 4.2.4 Global configuration generator parameters: `xroad.admin-service.global-conf-generator`
@@ -921,6 +926,15 @@ The admin service runs the Registry UI and the management REST API. It reads the
 | `xroad.admin-service.management-requests.auto-approve-client-reg-requests` | false | If enabled, client registration requests are approved automatically instead of waiting for administrator approval. Only for existing Participants and only for requests from a Connector. |
 | `xroad.admin-service.management-requests.auto-approve-owner-change-requests` | false | If enabled, owner change requests are approved automatically instead of waiting for administrator approval. Only for existing Participants. |
 | `xroad.admin-service.management-requests.member-did-reg-max-entries` | 100 | Maximum number of entries in one *memberDidReg* management request. A request with more entries is refused with the *request_too_large* fault. Allowed values are from 1 to 1000. The management service also limits the size of every management request body, so a high value does not raise that limit. |
+
+#### 4.2.6 Backup encryption parameters: `xroad.backups`
+
+The script `backup_xroad_center_configuration.sh`, which creates the backups of the Registry, reads these parameters. The admin service does not read them. The script reads only the shared row. A node row has no effect.
+
+| **Parameter** | **Default value** | **Description** |
+|---|---|---|
+| `xroad.backups.backup-encryption-enabled` | (not set) | When the value is `true`, the script encrypts the backups with GPG. With any other value or when the parameter is not set, the script only signs the backups. |
+| `xroad.backups.backup-encryption-keyids` | (empty) | Comma-separated list of the identifiers of additional GPG keys, with no space after a comma. The script encrypts the backups for these keys also. Each key must be in the GPG keyring, or the backup fails. |
 
 ### 4.3 Signer parameters: `xroad.signer`
 
@@ -970,7 +984,7 @@ The registration service uses the management REST API of the admin service. It r
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.registration-service.rate-limit-enabled` | true | Enables request rate limiting for the registration service.<br/>If a reverse proxy is in front of the service (the default), the proxy must forward the real IP address of the client. Otherwise the rate limiting does not work correctly. |
+| `xroad.registration-service.rate-limit-enabled` | true | Enables request rate limiting for the registration service. The service keeps the limit for each client IP address, as the service sees it. |
 | `xroad.registration-service.rate-limit-requests-per-second` | -1 | Registration service request rate limit per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
 | `xroad.registration-service.rate-limit-requests-per-minute` | 10 | Registration service request rate limit per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. |
 | `xroad.registration-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
@@ -1004,7 +1018,7 @@ The management service handles the SOAP management requests of the Connectors. I
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.management-service.rate-limit-enabled` | true | Enables request rate limiting for the management service.<br/>If a reverse proxy is in front of the service (the default), the proxy must forward the real IP address of the client. Otherwise the rate limiting does not work correctly. |
+| `xroad.management-service.rate-limit-enabled` | true | Enables request rate limiting for the management service. The service keeps the limit for each client IP address, as the service sees it. |
 | `xroad.management-service.rate-limit-requests-per-second` | -1 | Management service request rate limit per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
 | `xroad.management-service.rate-limit-requests-per-minute` | 10 | Management service request rate limit per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. |
 | `xroad.management-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
@@ -1043,7 +1057,7 @@ The Issuer Service also reads the parameters of the prefix `xroad.dsp.outbound-h
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.dataspace.issuer.did-port` | 6183 | Port in the Issuer DID that the Registry publishes. The Issuer Service listens on port 6183, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6183. |
+| `xroad.dataspace.issuer.did-port` | 6183 | Port in the Issuer DID that the Registry publishes. The Issuer Service listens on port 6183, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6183. The Issuer Service also reads this parameter, from the shared row only. A node row gives the Issuer Service a different DID port than the Registry. |
 | `xroad.dataspace.issuer.issuance-port` | 6185 | Port in the issuance URL `https://<host>:<port>/api/issuance/v1/participants/issuer` that the Registry publishes. The Issuer Service listens on port 6185, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6185. |
 | `xroad.dataspace.issuer.statuslist-port` | 6187 | Port in the statuslist base URL `https://<host>:<port>/statuslist` that the Registry publishes. The Issuer Service listens on port 6187, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6187. |
 | `xroad.dataspace.issuer.credential-json-schema-url` | https://example.com/schema/XRoadMembershipCredential.json | URL of the JSON schema in the definition of the membership credential that the Registry provisions to the Issuer Service. |
@@ -1086,9 +1100,15 @@ The value of *issuerDataFreshnessSeconds* is also distributed to the Connectors 
 
 #### 4.7.1 Changing a value in the `system_parameters` table
 
-The table has the columns `id`, `key`, `value`, `created_at`, `updated_at` and `ha_node_name`. The pair (`key`, `ha_node_name`) is unique. The table in section [4.7.2](#472-settings) lists the keys that you can change. To change a value, connect to the Registry database with a PostgreSQL client, for example `psql`, and change the row of the key.
+The table has the columns `id`, `key`, `value`, `created_at`, `updated_at` and `ha_node_name`. The pair (`key`, `ha_node_name`) is unique, but the database allows several rows with the same `key` when `ha_node_name` is empty (NULL), and the Registry then uses the first row that it finds. The table in section [4.7.2](#472-settings) lists the keys that you can change. To change a value, connect to the Registry database with a PostgreSQL client, for example `psql`, and change the row of the key.
 
-To override the default value of a setting, add a row with the key and the value:
+First check whether the table has a row for the key:
+
+```sql
+SELECT key, value, ha_node_name FROM system_parameters WHERE key = 'parameter_name';
+```
+
+If the query returns a row, use the UPDATE statement below. If the query returns no row, add a row with the key and the value to override the default value of the setting:
 
 ```sql
 INSERT INTO system_parameters (key, value, created_at, updated_at) VALUES ('parameter_name', 'parameter_value', (now() at time zone 'utc'), (now() at time zone 'utc'));
@@ -1117,9 +1137,9 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 | **Name**                    | **Value type** | **Default value**                       | **Description**                                                                                                                                                                                                                                 |
 |-----------------------------|----------------|-----------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | confExpireIntervalSeconds   | integer        | 600                                     | Time in seconds of the validity of the configuration after creation.                                                                                                                                                                            |
-| confHashAlgoUri             | string         | http://www.w3.org/2001/04/xmlenc#sha512 | URI of the algorithm used for calculating the hash values of the global configuration files.<br/>Possible values are<br/>http://www.w3.org/2001/04/xmlenc#sha256,<br/>http://www.w3.org/2001/04/xmlenc#sha512.                                  |
+| confHashAlgoUri             | string         | http://www.w3.org/2001/04/xmlenc#sha512 | URI of the algorithm used for calculating the hash values of the global configuration files.<br/>Possible values are<br/>http://www.w3.org/2001/04/xmlenc#sha256,<br/>http://www.w3.org/2001/04/xmldsig-more#sha384,<br/>http://www.w3.org/2001/04/xmlenc#sha512. |
 | confSignDigestAlgoId        | string         | SHA-512                                 | Identifier of the digest algorithm used for signing the global configuration.<br/>Possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512.                                                                                        |
-| confSignCertHashAlgoUri     | string         | http://www.w3.org/2001/04/xmlenc#sha512 | URI of the algorithm used for calculating the hash value of the certificate used to sign the global configuration.<br/>Possible values are<br/>http://www.w3.org/2001/04/xmlenc#sha256,<br/>http://www.w3.org/2001/04/xmlenc#sha512.            |
+| confSignCertHashAlgoUri     | string         | http://www.w3.org/2001/04/xmlenc#sha512 | URI of the algorithm used for calculating the hash value of the certificate used to sign the global configuration.<br/>Possible values are<br/>http://www.w3.org/2001/04/xmlenc#sha256,<br/>http://www.w3.org/2001/04/xmldsig-more#sha384,<br/>http://www.w3.org/2001/04/xmlenc#sha512. |
 | ocspFreshnessSeconds        | integer        | 3600                                    | Defines the validity period (in seconds) for the OCSP responses retrieved from the OCSP responders. OCSP responses older than the validity period are considered expired and cannot be used for certificate verification.                       |
 | timeStampingIntervalSeconds | integer        | 60                                      | Defines the interval of time-stamping service calls. Interval in seconds after which message log records must be timestamped. The interval must be between 60 and 86400 seconds. **Note: this value must be less than *ocspFreshnessSeconds.*** |
 | issuerDataFreshnessSeconds  | integer        | 600                                     | How long Connectors keep using the last good Issuer Service data after it should have been refreshed, when the Issuer Service cannot be reached. 0 = a stored copy is not used after the cache time ends. The value 0 does not give the stock EDC behaviour: after a failed download, the checks fail until the next download, which starts after the wait in `xroad.dsp.issuer-data.download-retry-seconds`, also when the Issuer Service is back. A negative value is treated as 0. A stored copy has a latest end time (`valid_until` in the database), set when the copy is stored from the maximum age at that time. The Connector never uses a copy after this time. A lower value in global configuration ends the use of the copy earlier, so a copy with a `valid_until` in the future can be unusable. |
@@ -1130,7 +1150,7 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 
 This chapter describes the system parameters used by the X-Road Registry Proxy.
 
-The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.configuration-client`. They have the same default value on every server type and are described in chapter [6](#6-parameters-of-several-servers).
+The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier`, `xroad.health-check` and `xroad.configuration-client`. They have the same default value on every server type and are described in chapter [6](#6-parameters-of-several-servers). Of the prefix `xroad.configuration-client`, the Registry Proxy reads only the six parameters that are named in section [6.6](#66-configuration-client-xroadconfiguration-client).
 
 ### 5.1 Registry Proxy module parameters: `xroad.configuration-proxy`
 
@@ -1179,7 +1199,7 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 | `xroad.signer.autologin.enabled` | false | Controls whether the signer logs in to the tokens automatically when it starts. |
 | `xroad.signer.autologin.retry.retry-delay` | 3s | Initial delay between two automatic login attempts. The value is a duration, for example `3s`. |
 | `xroad.signer.autologin.retry.retry-exponential-backoff-multiplier` | 1.0 | Multiplier that the signer applies to the delay of the automatic login after each failed attempt. |
-| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login attempts. |
+| `xroad.signer.autologin.retry.retry-max-attempts` | 20 | Maximum number of automatic login retries after the first attempt. |
 | `xroad.signer.autologin.retry.retry-timeout` | 60s | Time limit for all automatic login attempts together. The value is a duration, for example `60s`. |
 | `xroad.signer.addon.hwtoken.enabled` | false | Controls whether the hardware token (HSM) add-on is enabled. |
 | `xroad.signer.addon.hwtoken.session-pool-enabled` | false | Controls whether the signer pools the PKCS#11 sessions of the hardware token. |
@@ -1196,25 +1216,6 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 | `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
-<a id="Ref_note1"></a>[1] Default value for proxy.client-tls-ciphers.
-> TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-> TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA256,
-> TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-> TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384,
-> TLS_DHE_RSA_WITH_AES_128_GCM_SHA256,
-> TLS_DHE_RSA_WITH_AES_128_CBC_SHA256,
-> TLS_DHE_RSA_WITH_AES_256_CBC_SHA256,
-> TLS_DHE_RSA_WITH_AES_256_GCM_SHA384
-
-<a id="Ref_note2"></a>[2] Default value for proxy.xroad-tls-ciphers.
-> TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA384,
-> TLS_DHE_RSA_WITH_AES_256_CBC_SHA256,
-> TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA384
-
-> (see [*https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#jsse-cipher-suite-names*](https://docs.oracle.com/en/java/javase/21/docs/specs/security/standard-names.html#jsse-cipher-suite-names) for possible values)
->
-> Note. OpenJDK 8 on RHEL 7 supports ECDHE key agreement protocol starting from RHEL 7.3. In RHEL 7 versions prior to RHEL 7.3 only DHE cipher suites are supported.
-
 ## 6 Parameters of several servers
 
 This chapter describes the parameters that have the same default value on every server type. Each section names the servers that read the parameters. The Connector, the Registry and the Registry Proxy read their own values of these parameters.
@@ -1228,8 +1229,6 @@ Read on: Connector, Registry and Registry Proxy.
 | `xroad.common.temp-files-path`                | /var/tmp/xroad/   | Absolute path to the directory where temporary files are stored. |
 | `xroad.common.vault-retry.budget`             | 30s               | Total time a call to the secret store (OpenBao) is retried before it fails. Allowed values are from 0 to 5 minutes. With the value 0, a call makes one attempt and is not retried. If the secret store is not available, the call still fails with the error code `secret_store_unavailable`. Accepted formats are a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `500ms`, `30s` or `5m`), an ISO-8601 duration (for example `PT30S`) and a bare number of seconds (for example `30`). |
 | `xroad.common.vault-token-renewal.interval`   | 24h               | Time between renewals of the secret store token. The first renewal runs when the service starts. Allowed values are from 10 minutes to 7 days. Accepted formats are the same as for `xroad.common.vault-retry.budget`. See *Token renewal* below. |
-
-A value of either `vault-` parameter that cannot be parsed or is outside the allowed range stops the services from starting.
 
 **Secret store retry.** The retry covers the calls that the X-Road services make to the secret store through their key-value client: secrets, token PINs, TLS credentials and message log keys. The reload of the dataspace HTTPS keystore is the exception among the TLS credentials: `xroad.common.vault-retry.budget` does not cover it. After the first load, each periodic reload makes up to 3 attempts, 2 s apart, and then waits for the next periodic reload. The calls that issue certificates (PKI) are not covered either. They make one attempt and fail on the first error.
 
@@ -1317,7 +1316,7 @@ Read on: Connector, Registry and Registry Proxy. The Signer reads the parameter 
 
 ### 6.6 Configuration Client: `xroad.configuration-client`
 
-Read on: Connector, Registry and Registry Proxy.
+Read on: Connector and Registry. The Registry Proxy reads only these six parameters: `allowed-federations`, `global-conf-tls-cert-verification`, `global-conf-hostname-verification`, `downloader-connect-timeout`, `downloader-read-timeout` and `global-conf-dir`.
 
 | **Parameter**                                                  | **Default value**                                  | **Description** |
 |----------------------------------------------------------------|----------------------------------------------------|-----------------|
@@ -1350,12 +1349,6 @@ Example of `/etc/xroad/services/local.properties` with modifications that overri
 
 ```properties
 XROAD_CS_ADMIN_SERVICE_PARAMS=-Xms200m -Xmx1024m
-```
-
-Example of `/etc/xroad/services/local.properties` with modifications that override the default Spring Boot parameter for the Registry management API:
-
-```properties
-XROAD_CS_ADMIN_SERVICE_PARAMS=-Dserver.forward-headers-strategy=NONE
 ```
 
 All possible properties to adjust in this file:
