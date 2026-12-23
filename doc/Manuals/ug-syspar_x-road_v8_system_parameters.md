@@ -153,19 +153,12 @@ The system parameters specify various characteristics of the system, such as por
 A service takes the value of each parameter from the first of these sources that has a value:
 
 1. A row in the configuration database. A node row has priority over the shared row, see section [2.2](#22-shared-rows-and-node-rows).
-2. The settings file of a component on a native installation. Only these components have a settings file:
-
-   * the external operational monitoring daemon: `/etc/xroad/conf.d/op-monitor-settings.yaml`. The file sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\].
-   * the proxy (`xroad-proxy`): `/etc/xroad/conf.d/local-dsp.yaml`
-   * the control plane (`xroad-ds-control-plane`): `/etc/xroad/conf.d/local-ds-control-plane.yaml`
-   * the identity hub (`xroad-ds-identity-hub`): `/etc/xroad/conf.d/local-ds-identity-hub.yaml`
-   * the Issuer Service on the Registry (`xroad-ds-issuer-service`): `/etc/xroad/conf.d/local-ds-issuer-service.yaml`
-
-   The stock EDC settings that section [3.10.8](#3108-issuer-data-outage-tolerance-xroaddspissuer-data) lists are set in the files of the control plane and the identity hub. No other X-Road 8 component has a settings file.
+2. The settings file of the external operational monitoring daemon on a native installation: `/etc/xroad/conf.d/op-monitor-settings.yaml`. The file sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\]. The settings files of the dataspace components set only `edc.*` values, see section [3.10](#310-dataspace-parameters).
 3. The country profile of the installed country package. The profile changes the default value of some parameters.
-4. The default value that is packaged with the software.
+4. The container default value, when the service runs in its own container (the container image of one service). The Sidecar uses the packaged default value. Only some parameters have a container default value. It is shown in the column of the default value as `(containers: <value>)`.
+5. The default value that is packaged with the software.
 
-A service reads the value of a parameter once, when the service starts. The value of a parameter in the database must be valid: a value that cannot be parsed or is outside the allowed range stops the service from starting.
+A service reads the value of a parameter once, when the service starts. The value of a parameter in the database must be valid: a value that cannot be parsed or is outside the allowed range stops the service from starting, unless the description of the parameter says otherwise.
 
 ### 2.2 Shared rows and node rows
 
@@ -174,13 +167,11 @@ A parameter can have two kinds of rows in the database:
 * The shared row. Its value applies to all nodes.
 * A node row. Its value applies to one node of a Registry cluster. A node row has priority over the shared row, so the node uses the value of its own row and the nodes without their own row use the shared row.
 
-Node rows apply only on a native Registry. A node of a native Registry gets its node name from the file `/etc/xroad/conf.d/node.ini`, and the services of the node use this name to find their node row. A Connector and a Registry Proxy use the shared row only. One exception: on a secondary node of a Connector Sidecar, `xroad-auxiliary-service` reads the node row `secondary`, which the Sidecar sets to turn off the message log archiving on that node.
+The node name is the value of the environment variable `XROAD_NODE_NAME`. When the variable is not set or is empty, the node name is `node_0`. A node of a native Registry gets the variable from the file `/etc/xroad/conf.d/node.ini`.
 
-| **Server**     | **Services that read node rows**                                                                                                         | **Services that read the shared row only**                                                                                                                               |
-|----------------|------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Connector      | none                                                                                                                                     | `xroad-proxy`, `xroad-signer`, `xroad-confclient`, `xroad-auxiliary-service`, `xroad-monitor`, `xroad-opmonitor`, `xroad-proxy-ui-api`, `xroad-ds-control-plane`, `xroad-ds-identity-hub`, the message log archiver, the soft token signer (containerized Connector only) |
-| Registry       | `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service`, `xroad-signer`, `xroad-confclient`, `xroad-ds-issuer-service` | none                                                                                                                                                                     |
-| Registry Proxy | none                                                                                                                                     | `xroad-registry-proxy`, `xroad-signer`                                                                                                                                   |
+A service that reads node rows takes the row of its node name before the shared row. These services read node rows for all their parameters: `xroad-signer`, `xroad-confclient` and `xroad-auxiliary-service` wherever they run, and on a Registry also `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`. The other services read node rows for some of their parameters only, so use the shared row for them.
+
+Use node rows only on a Registry cluster, and on the secondary node of a Connector Sidecar. On the secondary node, the Sidecar sets the node name `secondary` for `xroad-auxiliary-service` only. The service reads the node row `secondary` to turn off the message log archiving on that node. On every other server use the shared row.
 
 ### 2.3 Changing a value
 
@@ -206,7 +197,10 @@ Node rows apply only on a native Registry. A node of a native Registry gets its 
 
 The files `/etc/xroad/conf.d/local.ini` and `/etc/xroad/conf.d/override-*.ini` of X-Road 7 are not read in X-Road 8. When you upgrade from X-Road 7.8, the migration tool converts the values of these files to rows in the configuration database, see \[[IG-SS-8-UPGRADE](#Ref_IG-SS-8-UPGRADE)\], \[[IG-CS-8-UPGRADE](#Ref_IG-CS-8-UPGRADE)\] and \[[IG-CP-8-UPGRADE](#Ref_IG-CP-8-UPGRADE)\].
 
-Environment variables are not a source of system parameters. If an environment variable has the name of a registered parameter (for example `XROAD_ANTI_DOS_MAX_CPU_LOAD` for `xroad.anti-dos.max-cpu-load`), the service ignores it and writes a warning to its log.
+Environment variables are not a source of system parameters. If an environment variable has the name of a registered parameter (for example `XROAD_ANTI_DOS_MAX_CPU_LOAD` for `xroad.anti-dos.max-cpu-load`), the service ignores it and writes a warning to its log. Two environment variables are exceptions:
+
+* The environment variable `XROAD_HOST` sets the default value of the parameters `common-name` of the TLS certificate provisioning, for example `xroad.proxy.tls.certificate-provisioning.common-name`. A value in the database has priority over it.
+* The environment variable `XROAD_NODE_NAME` sets the node name, see section [2.2](#22-shared-rows-and-node-rows).
 
 The file `/etc/xroad/conf.d/local.yaml` does not set the system parameters of this guide. It affects only settings of the application framework, such as logging.
 
@@ -235,7 +229,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.admin-port` | 5566 | Port on which the proxy exposes its admin interface. |
 | `xroad.proxy.ssl-enabled` | true | If true, TLS is used for connections between the service client's and service provider's Connectors. |
 | `xroad.proxy.legacy-protocol-disabled` | false | If true, this Connector refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Connector's own outgoing unnegotiated calls also fail. The Dataspace setting published in the global configuration can also turn refusal on; this setting never lifts it. |
-| `xroad.proxy.health-check-enabled` | false | Whether the health check service is started. In a container the default value is `true`. |
+| `xroad.proxy.health-check-enabled` | false (containers and Sidecar: true) | Whether the health check service is started. |
 | `xroad.proxy.health-check-port` | 5588 | The TCP port where the health check service listens to requests when health-check-enabled is true. |
 | `xroad.proxy.health-check-interface` | 0.0.0.0 | The network interface where the health check service listens to requests. Default is all available interfaces. |
 | `xroad.proxy.hsm-health-check-enabled` | false | When enabled, the health-check endpoint also verifies HSM availability. |
@@ -308,7 +302,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy.tls.certificate-provisioning.issuance-role-name` | xrd-internal | Secret store PKI role name used when provisioning the proxy TLS certificate. |
-| `xroad.proxy.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned proxy TLS certificate. |
+| `xroad.proxy.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned proxy TLS certificate. The default value is the value of the environment variable `XROAD_HOST` when it is set. |
 | `xroad.proxy.tls.certificate-provisioning.alt-names` | (empty) | DNS subject alternative names included in the provisioned proxy TLS certificate. |
 | `xroad.proxy.tls.certificate-provisioning.ip-subject-alt-names` | 127.0.0.1 | IP subject alternative names included in the provisioned proxy TLS certificate. |
 | `xroad.proxy.tls.certificate-provisioning.ttl` | 3650d | Validity period of the provisioned proxy TLS certificate, for example `3650d`. |
@@ -336,7 +330,7 @@ The parameters set how long the Connector caches the result of a readiness check
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy.rpc.enabled` | true | Enable the proxy gRPC server. |
-| `xroad.proxy.rpc.listen-address` | 127.0.0.1 | IP address on which the proxy gRPC server listens. In a container the default value is `0.0.0.0`. |
+| `xroad.proxy.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the proxy gRPC server listens. |
 | `xroad.proxy.rpc.port` | 5567 | The (localhost) port where the proxy gRPC server binds to. Used for communicating with xroad-signer and xroad-monitor. |
 
 #### 3.2.9 Dataspace data plane parameters: `xroad.proxy.dsp`
@@ -344,7 +338,7 @@ The parameters set how long the Connector caches the result of a readiness check
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy.dsp.protocol` | http-dsp-profile-2025-1 | Identifier of the dataspace protocol profile that the Connector uses in the negotiation of asset access. |
-| `xroad.proxy.dsp.listen-address` | 127.0.0.1 | IP address on which the data plane server of the Connector listens. In a container the default value is `0.0.0.0`. |
+| `xroad.proxy.dsp.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the data plane server of the Connector listens. |
 | `xroad.proxy.dsp.listen-port` | 5590 | TCP port on which the data plane server of the Connector listens. |
 | `xroad.proxy.dsp.thread-pool-min` | 10 | Minimum number of threads in the thread pool of the data plane server. |
 | `xroad.proxy.dsp.thread-pool-max` | 200 | Maximum number of threads in the thread pool of the data plane server. |
@@ -411,8 +405,8 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | `xroad.proxy-ui-api.reserved-service-codes` | listClients, listMethods, allowedMethods, getWsdl, getOpenAPI, getSecurityServerMetrics, getSecurityServerOperationalData, getSecurityServerHealthData | Comma-separated list of the service codes that cannot be used for a user-defined service. The codes are reserved for the metaservices. |
 | `xroad.proxy-ui-api.authentication-key-algorithm` | RSA | Key algorithm that is used for an authentication certificate request. The possible values are `RSA` and `EC`. |
 | `xroad.proxy-ui-api.signing-key-algorithm` | RSA | Key algorithm that is used for a signing certificate request. The possible values are `RSA` and `EC`. |
-| `xroad.proxy-ui-api.authentication-provider` | PAM | Authentication provider used for UI login. Possible values are PAM or DATABASE. In a container the default value is `DATABASE`. |
-| `xroad.proxy-ui-api.enforce-user-password-policy` | false | When enabled, user passwords must meet the configured password policy. In a container the default value is `true`. |
+| `xroad.proxy-ui-api.authentication-provider` | PAM (containers: DATABASE) | Authentication provider used for UI login. Possible values are PAM or DATABASE. |
+| `xroad.proxy-ui-api.enforce-user-password-policy` | false (containers: true) | When enabled, user passwords must meet the configured password policy. |
 | `xroad.proxy-ui-api.auto-update-timestamp-service-url` | false | If enabled, makes the Connector update the timestamping service URLs when they are changed on the Registry. In case there are multiple timestamping services with the same name, the update will not be done and a warning is logged instead. |
 | `xroad.proxy-ui-api.automatic-activate-auth-certificate` | false | If enabled, authentication certificates are activated automatically after they have been registered on the Registry. |
 | `xroad.proxy-ui-api.allow-csr-for-key-with-certificate` | false | Controls if generating the new CSR is allowed for a key that has an existing certificate. |
@@ -452,7 +446,7 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy-ui-api.tls.certificate-provisioning.issuance-role-name` | xrd-internal | Secret store PKI role name used when provisioning the Management REST API TLS certificate. |
-| `xroad.proxy-ui-api.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned Management REST API TLS certificate. |
+| `xroad.proxy-ui-api.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned Management REST API TLS certificate. The default value is the value of the environment variable `XROAD_HOST` when it is set. |
 | `xroad.proxy-ui-api.tls.certificate-provisioning.alt-names` | (empty) | DNS subject alternative names included in the provisioned Management REST API TLS certificate. |
 | `xroad.proxy-ui-api.tls.certificate-provisioning.ip-subject-alt-names` | 127.0.0.1 | IP subject alternative names included in the provisioned Management REST API TLS certificate. |
 | `xroad.proxy-ui-api.tls.certificate-provisioning.ttl` | 3650d | Validity period of the provisioned Management REST API TLS certificate, for example `3650d`. |
@@ -545,7 +539,7 @@ Hardware token (HSM) modules are not configured through a file on disk. They are
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. In the container images the default value is `0.0.0.0`. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 #### 3.4.2 Soft token signer parameters: `xroad.softtoken-signer`
@@ -558,7 +552,7 @@ The soft token signer (`xroad-softtoken-signer`) runs only in a containerized Co
 | `xroad.softtoken-signer.health-check.key-sync.max-consecutive-failures` | 3 | Number of consecutive failed key synchronizations after which the liveness probe of the soft token signer reports DOWN. |
 | `xroad.softtoken-signer.health-check.key-sync.max-sync-age` | 5m | Time since the last successful key synchronization after which the readiness probe of the soft token signer reports DOWN. The value is a duration, for example `5m`. |
 | `xroad.softtoken-signer.rpc.enabled` | true | Controls whether the soft token signer gRPC server is enabled. |
-| `xroad.softtoken-signer.rpc.listen-address` | 127.0.0.1 | IP address on which the soft token signer gRPC server listens. In a container the default value is `0.0.0.0`. |
+| `xroad.softtoken-signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the soft token signer gRPC server listens. |
 | `xroad.softtoken-signer.rpc.port` | 5561 | TCP port on which the soft token signer gRPC server listens. |
 
 ### 3.5 Anti-DoS parameters: `xroad.anti-dos`
@@ -668,22 +662,22 @@ The auxiliary service creates and restores the backups and runs the archiving an
 | `xroad.auxiliary-service.backup.location` | /var/lib/xroad/backup | File system directory where backup archives are stored. |
 | `xroad.auxiliary-service.backup.valid-filename-pattern` | `^(?!\.)[\w\.\-]+\.gpg$` | Regular expression that valid backup filenames must match. |
 | `xroad.auxiliary-service.backup.autobackup-cron-expression` | `0 15 3 * * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the automatic backups are created. |
-| `xroad.auxiliary-service.backup.autobackup-script-path` | /usr/share/xroad/scripts/autobackup_xroad_proxy_configuration.sh | Path to the script executed when an automatic backup runs. In a container the default value is `/usr/share/xroad/scripts/containerised/autobackup.sh`. |
+| `xroad.auxiliary-service.backup.autobackup-script-path` | /usr/share/xroad/scripts/autobackup_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/autobackup.sh) | Path to the script executed when an automatic backup runs. |
 | `xroad.auxiliary-service.backup.autobackup-delete-old-backups-cron` | `0 0 4 * * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the old automatic backups are deleted. |
 | `xroad.auxiliary-service.backup.autobackup-keep-for` | 30d | Time for which the automatic backups are kept. The value is a duration, for example `30d`. |
-| `xroad.auxiliary-service.backup.script-path` | /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh | Path to the manual backup script. In a container the default value is `/usr/share/xroad/scripts/containerised/create_backup.sh`. |
-| `xroad.auxiliary-service.backup.restore-script-path` | /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh | Path to the backup restore script. In a container the default value is `/usr/share/xroad/scripts/containerised/restore_backup.sh`. |
-| `xroad.auxiliary-service.backup.create-backup-metadata-path` | /usr/share/xroad/scripts/_create_backup_metadata.sh | Path to the script that parses an uploaded backup's tar label and writes its ".metadata" file. In a container the default value is `/usr/share/xroad/scripts/containerised/create_backup_metadata.sh`. |
-| `xroad.auxiliary-service.backup.backup-format-version-file-path` | /usr/share/xroad/scripts/_backup_format_version | Path to the file containing the current backup format version, used to determine backup compatibility. In a container the default value is `/usr/share/xroad/scripts/containerised/backup_format_version`. |
+| `xroad.auxiliary-service.backup.script-path` | /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/create_backup.sh) | Path to the manual backup script. |
+| `xroad.auxiliary-service.backup.restore-script-path` | /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/restore_backup.sh) | Path to the backup restore script. |
+| `xroad.auxiliary-service.backup.create-backup-metadata-path` | /usr/share/xroad/scripts/_create_backup_metadata.sh (containers: /usr/share/xroad/scripts/containerised/create_backup_metadata.sh) | Path to the script that parses an uploaded backup's tar label and writes its ".metadata" file. |
+| `xroad.auxiliary-service.backup.backup-format-version-file-path` | /usr/share/xroad/scripts/_backup_format_version (containers: /usr/share/xroad/scripts/containerised/backup_format_version) | Path to the file containing the current backup format version, used to determine backup compatibility. |
 | `xroad.auxiliary-service.backup.generate-gpg-keypair-path` | /usr/share/xroad/scripts/generate_gpg_keypair.sh | Path to the script that generates a GPG key pair for backup encryption. |
 | `xroad.auxiliary-service.backup.gpgkeys-home` | /etc/xroad/gpghome | Directory used as the GNUPGHOME for backup GPG operations. |
 | `xroad.auxiliary-service.backup.encryption-enabled` | false | When enabled, backup archives are encrypted with GPG. |
 | `xroad.auxiliary-service.backup.encryption-keyids` | (empty) | Comma-separated list of the GPG key identifiers that are used to encrypt the backup archives. |
 | `xroad.auxiliary-service.message-log.archive-cron` | `0 0 0/6 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the time-stamped messages are archived. |
 | `xroad.auxiliary-service.message-log.clean-cron` | `0 0 0/12 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the old message log records are cleaned up. |
-| `xroad.auxiliary-service.message-log.command-path` | /usr/share/xroad/bin/xroad-message-log-archiver | Path to the message log archiver executable. In a container the default value is `/usr/share/xroad/scripts/containerised/message_log_archiver.sh`. |
+| `xroad.auxiliary-service.message-log.command-path` | /usr/share/xroad/bin/xroad-message-log-archiver (containers: /usr/share/xroad/scripts/containerised/message_log_archiver.sh) | Path to the message log archiver executable. |
 | `xroad.auxiliary-service.rpc.enabled` | true | Enable the auxiliary service gRPC server. |
-| `xroad.auxiliary-service.rpc.listen-address` | 127.0.0.1 | IP address on which the auxiliary service gRPC server listens. In a container the default value is `0.0.0.0`. |
+| `xroad.auxiliary-service.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the auxiliary service gRPC server listens. |
 | `xroad.auxiliary-service.rpc.port` | 5666 | Port on which the auxiliary service gRPC server listens. |
 | `xroad.auxiliary-service.readiness-check.kubernetes.service-host` | (empty) | Kubernetes API server hostname for readiness checks (leave empty to disable). |
 | `xroad.auxiliary-service.readiness-check.kubernetes.service-port` | (empty) | Kubernetes API server port for readiness checks. |
@@ -697,6 +691,15 @@ The auxiliary service creates and restores the backups and runs the archiving an
 The dataspace services of the Connector are the control plane (`xroad-ds-control-plane`) and the identity hub (`xroad-ds-identity-hub`). They read the parameters of the prefix `xroad.dsp` and of its sub-prefixes. The Connector admin service reads the ports of the prefix `xroad.dsp` and the parameters of the prefix `xroad.dataspace.identity-hub-provisioning`.
 
 The parameters of the prefix `xroad.proxy.dsp` for the data plane of the Connector are described in section [3.2.9](#329-dataspace-data-plane-parameters-xroadproxydsp). The parameters of the prefix `xroad.dsp.did-resolution` and the parameters of the Issuer Service on the Registry are described in section [4.6](#46-issuer-service-parameters).
+
+**Settings files of the dataspace components.** On a native installation, a settings file in `/etc/xroad/conf.d/` sets the `edc.*` values of one dataspace component. The files do not set the parameters of this guide: the `xroad.*` parameters are set only as rows in the configuration database.
+
+* `local-dsp.yaml`: the proxy (`xroad-proxy`)
+* `local-ds-control-plane.yaml`: the control plane (`xroad-ds-control-plane`)
+* `local-ds-identity-hub.yaml`: the identity hub (`xroad-ds-identity-hub`)
+* `local-ds-issuer-service.yaml`: the Issuer Service on the Registry (`xroad-ds-issuer-service`)
+
+The stock EDC settings of section [3.10.8](#3108-issuer-data-outage-tolerance-xroaddspissuer-data) are set in the files of the control plane and the identity hub.
 
 #### 3.10.1 General parameters: `xroad.dsp`
 
@@ -738,11 +741,11 @@ The control plane adds catalog entries for the built-in services of the Security
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.dsp.task-poll.workers` | 4 | Number of worker threads that run the contract negotiation and data transfer tasks from the task store. The value must be at least 1. A lower value gives a warning, and the default value applies. |
+| `xroad.dsp.task-poll.workers` | 4 | Number of worker threads that run the contract negotiation and data transfer tasks from the task store. The value must be at least 1. A value in the database below 1 stops the service from starting. |
 
 #### 3.10.6 Outbound HTTP client parameters: `xroad.dsp.outbound-http`
 
-The control plane and the identity hub on the Connector, and the Issuer Service on the Registry, use one HTTP client for all their outbound dataspace connections: DID resolution, Secure Token Service calls, Dataspace Protocol calls, and credential and statuslist downloads. A value below 1 is replaced by the default value.
+The control plane and the identity hub on the Connector, and the Issuer Service on the Registry, use one HTTP client for all their outbound dataspace connections: DID resolution, Secure Token Service calls, Dataspace Protocol calls, and credential and statuslist downloads. The control plane and the identity hub on the Connector stop when a value in the database is outside the allowed range of a parameter. The Issuer Service on the Registry writes a warning and uses the default value.
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
@@ -774,7 +777,7 @@ These parameters control how the control plane and the identity hub keep and ref
 | `xroad.dsp.issuer-data.cleanup.interval`                   | PT10M             | The time between runs of the cleanup. The cleanup removes the expired statuslists and issuer DID documents from the database, so that the table does not grow. Allowed values are 5 minutes or more. Accepted formats are an ISO-8601 duration (for example `PT10M`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `10m`) and a bare number of seconds (for example `600`). |
 | `xroad.dsp.issuer-data.cleanup.enabled`                    | true              | When *false*, the cleanup does not run, and expired statuslists and issuer DID documents stay in the database. A check never uses an expired copy. |
 
-The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database. The packaged configuration does not set them, so the default values apply. Section [2.1](#21-where-a-value-comes-from) names the files that set them. Times are in milliseconds, as whole numbers without a unit.
+The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database. The packaged configuration does not set them, so the default values apply unless a settings file sets them, see the note at the start of section [3.10](#310-dataspace-parameters). Times are in milliseconds, as whole numbers without a unit.
 
 | **EDC setting**                                | **Default value**        | **What it controls for issuer data** |
 |------------------------------------------------|--------------------------|--------------------------------------|
@@ -805,7 +808,7 @@ The Connector admin service calls the identity hub through a gRPC connection. Th
 | `xroad.env-monitor.system-metrics-sensor-interval` | 5s | Interval at which the system metrics sensor collects data. The value is a duration, for example `5s`. |
 | `xroad.env-monitor.limit-remote-data-set` | false | Controls the data set that the environmental monitoring returns to a remote requester.<br/>`true` – only the owner of the Connector can request and get the full data set;<br/>`false` – the optional monitoring data is not filtered out. |
 | `xroad.env-monitor.rpc.enabled` | true | Enable the env-monitor gRPC server. |
-| `xroad.env-monitor.rpc.listen-address` | 127.0.0.1 | IP address on which the env-monitor gRPC server listens. In a container the default value is `0.0.0.0`. |
+| `xroad.env-monitor.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the env-monitor gRPC server listens. |
 | `xroad.env-monitor.rpc.port` | 2552 | Port on which the env-monitor gRPC server listens. |
 
 ### 3.12 Operational monitoring parameters
@@ -814,7 +817,7 @@ The parameters of the operational monitoring, including the parameters `xroad.pr
 
 ## 4 Registry System Parameters
 
-This chapter describes the system parameters used by the Registry. Of the Registry components, only the Issuer Service has a settings file, see section [2.1](#21-where-a-value-comes-from). For instructions on how to change a parameter value, see chapter [2](#2-changing-the-system-parameter-values). The settings in the `system_parameters` table, which section [4.7](#47-settings-in-the-system_parameters-table) describes, are changed in another way.
+This chapter describes the system parameters used by the Registry. The settings file of the Issuer Service is described in section [3.10](#310-dataspace-parameters). For instructions on how to change a parameter value, see chapter [2](#2-changing-the-system-parameter-values). The settings in the `system_parameters` table, which section [4.7](#47-settings-in-the-system_parameters-table) describes, are changed in another way.
 
 ### 4.1 Common parameters
 
@@ -884,7 +887,7 @@ The admin service runs the Registry UI and the management REST API. It reads the
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.admin-service.tls.certificate-provisioning.issuance-role-name` | xrd-internal | Secret store PKI role name used when provisioning the management REST API TLS certificate. |
-| `xroad.admin-service.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned management REST API TLS certificate. When the environment variable `XROAD_HOST` is set, its value is the default value. |
+| `xroad.admin-service.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned management REST API TLS certificate. The default value is the value of the environment variable `XROAD_HOST` when it is set. |
 | `xroad.admin-service.tls.certificate-provisioning.alt-names` | (empty) | DNS subject alternative names included in the provisioned management REST API TLS certificate. |
 | `xroad.admin-service.tls.certificate-provisioning.ip-subject-alt-names` | 127.0.0.1 | IP subject alternative names included in the provisioned management REST API TLS certificate. |
 | `xroad.admin-service.tls.certificate-provisioning.ttl` | 3650d | Validity period of the provisioned management REST API TLS certificate, for example `3650d`. |
@@ -956,7 +959,7 @@ The signer of the Registry manages the keys and the certificates of the Registry
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. In the container images the default value is `0.0.0.0`. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 ### 4.4 Registration service parameters: `xroad.registration-service`
@@ -1024,7 +1027,7 @@ The management service handles the SOAP management requests of the Connectors. I
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.management-service.tls.certificate-provisioning.issuance-role-name` | xrd-internal | Secret store PKI role name used when provisioning the TLS certificate of the management service. |
-| `xroad.management-service.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned TLS certificate of the management service. When the environment variable `XROAD_HOST` is set, its value is the default value. |
+| `xroad.management-service.tls.certificate-provisioning.common-name` | localhost | Common name set on the provisioned TLS certificate of the management service. The default value is the value of the environment variable `XROAD_HOST` when it is set. |
 | `xroad.management-service.tls.certificate-provisioning.alt-names` | (empty) | DNS subject alternative names included in the provisioned TLS certificate of the management service. |
 | `xroad.management-service.tls.certificate-provisioning.ip-subject-alt-names` | 127.0.0.1 | IP subject alternative names included in the provisioned TLS certificate of the management service. |
 | `xroad.management-service.tls.certificate-provisioning.ttl` | 3650d | Validity period of the provisioned TLS certificate of the management service, for example `3650d`. |
@@ -1190,7 +1193,7 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. In the container images the default value is `0.0.0.0`. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 <a id="Ref_note1"></a>[1] Default value for proxy.client-tls-ciphers.
