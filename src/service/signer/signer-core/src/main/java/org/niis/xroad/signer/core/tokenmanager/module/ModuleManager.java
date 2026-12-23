@@ -31,7 +31,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.niis.xroad.common.core.exception.XrdRuntimeException;
+import org.niis.xroad.common.properties.NodeProperties;
 import org.niis.xroad.signer.core.config.SignerHwTokenAddonProperties;
+import org.niis.xroad.signer.core.tokenmanager.TokenRegistry;
 import org.niis.xroad.signer.core.tokenmanager.token.TokenWorker;
 import org.niis.xroad.signer.core.tokenmanager.token.TokenWorkerProvider;
 import org.niis.xroad.signer.core.tokenpinstore.AutoLoginService;
@@ -62,6 +64,7 @@ public class ModuleManager implements TokenWorkerProvider {
     private final ModuleConf moduleConf;
     private final ExecutorService autoLoginExecutor = Executors.newSingleThreadExecutor(Thread.ofVirtual().factory());
     private final AutoLoginService autoLoginService;
+    private final TokenRegistry tokenRegistry;
 
     @SuppressWarnings("java:S3077")
     private volatile Map<String, AbstractModuleWorker> moduleWorkers = Collections.emptyMap();
@@ -79,6 +82,9 @@ public class ModuleManager implements TokenWorkerProvider {
 
     public synchronized void refresh() {
         log.trace("refresh()");
+        if (NodeProperties.isSecondaryNode()) {
+            tokenRegistry.refresh();
+        }
         loadModules();
 
         moduleWorkers.forEach((key, worker) -> {

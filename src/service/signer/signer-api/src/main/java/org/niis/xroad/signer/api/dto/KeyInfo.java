@@ -68,7 +68,7 @@ public class KeyInfo implements Serializable {
 
     @ToString.Include
     public String getLabel() {
-        if (message.hasFriendlyName()) {
+        if (message.hasLabel()) {
             return message.getLabel();
         }
         return null;

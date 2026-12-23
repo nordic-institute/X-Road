@@ -251,6 +251,17 @@ public class AcmeCertificateRenewalWorkerTest extends AbstractFacadeMockingTestC
     }
 
     @Test
+    public void renewalOfKeyWithoutLabelGeneratesNewKeyWithEmptyLabel() throws Exception {
+        KeyInfo authKey = authKey();
+        useTokens(new KeyInfo(authKey.asMessage().toBuilder().clearLabel().build()));
+
+        runRenewal();
+
+        verify(signerRpcClient).generateKey(any(), eq(""), any());
+        verify(signerRpcClient).importCert(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
     public void successfulAuthAndSignCertRenewalsAutoActivateCert() {
         when(acmeConfig.isAutomaticActivateAcmeSignCertificate()).thenReturn(true);
 

@@ -30,6 +30,7 @@ import iaik.pkcs.pkcs11.wrapper.PKCS11Exception;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.niis.xroad.common.properties.NodeProperties;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.core.tokenmanager.TokenLookup;
 import org.niis.xroad.signer.core.tokenmanager.TokenManager;
@@ -107,23 +108,51 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         final List<TokenDefinition> tokens = listTokens();
         log.trace("Got {} tokens from module '{}'", tokens.size(), getClass().getSimpleName());
 
+        PKCS11Exception pkcs11Failure = null;
         for (TokenDefinition tokenDefinition : tokens) {
-            AbstractTokenWorker tokenWorker = tokenWorkers.get(tokenDefinition.getId());
-            if (tokenWorker == null) {
-                log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
-                tokenWorker = createWorker(getTokenInfo(tokenDefinition), tokenDefinition);
-                tokenWorker.start();
-            } else if (reload) {
-                tokenWorker.reload();
+            try {
+                loadToken(tokenDefinition, reload, newTokens);
+            } catch (PKCS11Exception e) {
+                log.error("PKCS11 failure while loading token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId(), e);
+                if (pkcs11Failure == null) {
+                    pkcs11Failure = e;
+                }
+            } catch (RuntimeException e) {
+                log.error("Failed to load token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId(), e);
             }
-
-            tokenWorker.refresh();
-            newTokens.put(tokenDefinition.getId(), tokenWorker);
         }
 
         final var oldTokenWorkers = tokenWorkers;
         tokenWorkers = Collections.unmodifiableMap(newTokens);
         stopLostTokenWorkers(oldTokenWorkers, tokens);
+
+        if (pkcs11Failure != null) {
+            throw pkcs11Failure;
+        }
+    }
+
+    private void loadToken(TokenDefinition tokenDefinition, boolean reload, Map<String, AbstractTokenWorker> newTokens)
+            throws PKCS11Exception {
+        final Optional<AbstractTokenWorker> knownWorker = getTokenById(tokenDefinition.getId());
+        final Optional<AbstractTokenWorker> worker = knownWorker.or(() -> startNewWorker(tokenDefinition));
+        if (worker.isEmpty()) {
+            return;
+        }
+
+        newTokens.put(tokenDefinition.getId(), worker.get());
+        if (knownWorker.isPresent() && reload) {
+            knownWorker.get().reload();
+        }
+        worker.get().refresh();
+    }
+
+    private Optional<AbstractTokenWorker> startNewWorker(TokenDefinition tokenDefinition) {
+        return getTokenInfo(tokenDefinition).map(tokenInfo -> {
+            log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
+            final AbstractTokenWorker tokenWorker = createWorker(tokenInfo, tokenDefinition);
+            tokenWorker.start();
+            return tokenWorker;
+        });
     }
 
     private void stopLostTokenWorkers(Map<String, AbstractTokenWorker> oldTokens, List<TokenDefinition> newTokens) {
@@ -143,15 +172,19 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         }
     }
 
-    private TokenInfo getTokenInfo(TokenDefinition tokenDefinition) {
-        TokenInfo info = tokenLookup.getTokenInfo(tokenDefinition.getId());
+    private Optional<TokenInfo> getTokenInfo(TokenDefinition tokenDefinition) {
+        final Optional<TokenInfo> info = Optional.ofNullable(tokenLookup.getTokenInfo(tokenDefinition.getId()));
 
-        if (info != null) {
+        if (info.isPresent()) {
             tokenManager.enableToken(tokenDefinition);
 
             return info;
+        } else if (NodeProperties.isSecondaryNode()) {
+            log.warn("Skipping createToken for token '{}': secondary node does not write discovered data to the database",
+                    tokenDefinition.getId());
+            return Optional.empty();
         } else {
-            return tokenManager.createToken(tokenDefinition);
+            return Optional.ofNullable(tokenManager.createToken(tokenDefinition));
         }
     }
 }

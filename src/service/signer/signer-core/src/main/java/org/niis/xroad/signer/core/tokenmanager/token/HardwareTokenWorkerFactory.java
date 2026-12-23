@@ -122,7 +122,7 @@ public class HardwareTokenWorkerFactory {
         private final TokenDefinition tokenDefinition;
         @Getter
         private BlockingPKCS11SessionManager managementSessionProvider;
-        private HardwareTokenSigner signer;
+        private volatile HardwareTokenSigner signer;
 
         /**
          * @param tokenInfo       the token info
@@ -437,16 +437,22 @@ public class HardwareTokenWorkerFactory {
             KeyInfo key = tokenLookup.getKeyInfo(keyId);
 
             if (key == null) {
+                if (!isDiscoveryWriteAllowed(keyId, "addKey")) {
+                    return;
+                }
                 keyManager.addKey(tokenId, keyId, null, resolveSignMechanism(RSA), null, null);
                 keyManager.setKeyAvailable(keyId, true);
                 key = tokenLookup.getKeyInfo(keyId);
                 log.debug("Found new key with id '{}' on token '{}'", keyId, getWorkerId());
+            } else if (!key.isAvailable()) {
+                keyManager.setKeyAvailable(keyId, true);
+                log.debug("Key '{}' found on token '{}', marked available", keyId, getWorkerId());
             }
             // update the key label
             char[] label = keyOnToken.getLabel().getCharArrayValue();
             if (label != null) {
                 var labelStr = new String(label);
-                if (!Objects.equals(labelStr, key.getLabel())) {
+                if (!Objects.equals(labelStr, key.getLabel()) && isDiscoveryWriteAllowed(keyId, "setKeyLabel")) {
                     keyManager.setKeyLabel(keyId, labelStr);
                 }
             }
@@ -502,6 +508,9 @@ public class HardwareTokenWorkerFactory {
         private void updatePublicKey(String keyId) {
             log.trace("updatePublicKey({})", keyId);
 
+            if (!isDiscoveryWriteAllowed(keyId, "setPublicKey")) {
+                return;
+            }
 
             getActiveManagementSessionProvider().executeWithSession(session -> {
                 String publicKeyBase64;
@@ -560,13 +569,20 @@ public class HardwareTokenWorkerFactory {
             try {
                 //Prepare management session
                 var managementSession = getActiveManagementSessionProvider();
-                if (managementSession.login(pin.get())) {
+                boolean loggedIn = managementSession.login(pin.get());
+                if (loggedIn) {
                     log.info("User successfully logged in");
                     tokenManager.setTokenStatus(tokenId, TokenStatusInfo.OK);
                     tokenManager.setTokenActive(tokenId, true);
+                }
+                var previousSigner = signer;
+                this.signer = HardwareTokenSigner.create(this, tokenDefinition, getToken(), tokenId, pin.get(), hwTokenAddonProperties);
+                if (previousSigner != null) {
+                    previousSigner.close();
+                }
+                if (loggedIn) {
                     managementSession.executeWithSession(this::loadPrivateKeys);
                 }
-                this.signer = HardwareTokenSigner.create(this, tokenDefinition, getToken(), tokenId, pin.get(), hwTokenAddonProperties);
             } catch (PKCS11Exception e) {
                 setTokenStatusFromErrorCode(e.getErrorCode());
 
@@ -620,11 +636,16 @@ public class HardwareTokenWorkerFactory {
                     continue;
                 }
 
+                boolean keyMissing = isKeyMissing(keyId);
+                if (keyMissing && !isDiscoveryWriteAllowed(keyId, "addKey")) {
+                    continue;
+                }
+
                 privateKeyCache.put(keyId, keyOnToken);
 
                 log.trace("Private key '{}' added to token '{}'", keyId, getWorkerId());
 
-                if (isKeyMissing(keyId)) {
+                if (keyMissing) {
                     keyManager.addKey(tokenId, keyId, null, resolveSignMechanism(RSA), null, null);
                 } else {
                     log.debug("Private key ({}) found in token '{}'", keyId, getWorkerId());
@@ -643,7 +664,7 @@ public class HardwareTokenWorkerFactory {
                 }
             }
 
-            if (privateKeyCache.isEmpty()) {
+            if (keysOnToken.isEmpty()) {
                 log.warn("No private key(s) found in token '{}'", getWorkerId());
             }
         }
