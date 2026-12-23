@@ -34,6 +34,7 @@ import org.niis.xroad.cs.admin.api.domain.CanSignOutcome;
 import org.niis.xroad.cs.admin.api.domain.CanSignResult;
 import org.niis.xroad.cs.admin.api.service.DataspaceIssuerDidService;
 import org.niis.xroad.cs.admin.api.service.DataspaceIssuerProvisioningService;
+import org.niis.xroad.ds.identity.DspConventions;
 import org.niis.xroad.ds.identity.IssuerDidFormat;
 import org.niis.xroad.edc.issuer.provisioning.proto.CredentialMapping;
 import org.springframework.stereotype.Service;
@@ -67,7 +68,6 @@ public class DataspaceIssuerProvisioningServiceImpl implements DataspaceIssuerPr
     private static final String ATTESTATION_TYPE = "holder";
     private static final String CREDENTIAL_DEFINITION_ID = "xroad-membership-credential-definition";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
-    private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
     private static final String CREDENTIAL_JSON_SCHEMA = "{}";
     private static final long CREDENTIAL_VALIDITY_SECONDS = 2592000L;
     private static final String CREDENTIAL_SUBJECT_PREFIX = "credentialSubject.";
@@ -100,7 +100,7 @@ public class DataspaceIssuerProvisioningServiceImpl implements DataspaceIssuerPr
 
         rpcClient.createAttestationDefinition(ISSUER_PARTICIPANT_ID, ATTESTATION_DEFINITION_ID, ATTESTATION_TYPE);
         rpcClient.createCredentialDefinition(ISSUER_PARTICIPANT_ID, CREDENTIAL_DEFINITION_ID, CREDENTIAL_TYPE,
-                CREDENTIAL_FORMAT, CREDENTIAL_JSON_SCHEMA, properties.getCredentialJsonSchemaUrl(),
+                DspConventions.MEMBERSHIP_PROFILE, CREDENTIAL_JSON_SCHEMA, properties.getCredentialJsonSchemaUrl(),
                 CREDENTIAL_VALIDITY_SECONDS, List.of(ATTESTATION_DEFINITION_ID), membershipMappings());
 
         requireCanSignFor(canSignWithRetry(), did);

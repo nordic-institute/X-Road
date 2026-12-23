@@ -145,7 +145,7 @@ class IdentityHubProvisioningGrpcService extends IdentityHubProvisioningServiceG
                 .did(request.getDid())
                 .active(true)
                 .serviceEndpoint(new Service(
-                        DspConventions.credentialServiceId(request.getParticipantContextId()),
+                        DspConventions.credentialServiceId(request.getDid()),
                         DspConventions.CREDENTIAL_SERVICE_TYPE,
                         request.getCredentialServiceUrl()))
                 .key(KeyDescriptor.Builder.newInstance()

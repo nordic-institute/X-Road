@@ -129,7 +129,7 @@ class CatalogTransportShapeTest {
         when(tokenDecorator.decorate(any())).thenAnswer(invocation -> invocation.getArgument(0));
         var scopeExtractors = mock(RequestScopeExtractorRegistry.class);
         when(scopeExtractors.extractScopes(any(), any())).thenReturn(Result.success(Set.of()));
-        var dispatcher = new DspHttpRemoteMessageDispatcherImpl(httpClient, identityService, tokenDecorator,
+        var dispatcher = new DspHttpRemoteMessageDispatcherImpl(httpClient, retryPolicy, identityService, tokenDecorator,
                 scopeExtractors, _ -> Result.success("provider-1"));
         dispatcher.registerMessage(CatalogRequestMessage.class,
                 message -> new Request.Builder().url(message.getCounterPartyAddress() + "/catalog/request").get().build(),

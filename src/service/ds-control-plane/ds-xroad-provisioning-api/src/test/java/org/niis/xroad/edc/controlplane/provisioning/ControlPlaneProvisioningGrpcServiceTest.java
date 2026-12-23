@@ -54,6 +54,7 @@ import org.niis.xroad.edc.extension.catalog.CatalogCacheInvalidator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -65,8 +66,6 @@ class ControlPlaneProvisioningGrpcServiceTest {
     private ParticipantContextService participantContextService;
     @Mock
     private ParticipantContextConfigService participantContextConfigService;
-    @Mock
-    private ParticipantContextConfigDeleter participantContextConfigDeleter;
     @Mock
     private CatalogCacheInvalidator catalogCacheInvalidator;
     @Mock
@@ -83,7 +82,7 @@ class ControlPlaneProvisioningGrpcServiceTest {
     @BeforeEach
     void setUp() {
         service = new ControlPlaneProvisioningGrpcService(
-                participantContextService, participantContextConfigService, participantContextConfigDeleter,
+                participantContextService, participantContextConfigService,
                 catalogCacheInvalidator, new RpcResponseHandler());
     }
 
@@ -233,8 +232,9 @@ class ControlPlaneProvisioningGrpcServiceTest {
     }
 
     @Test
-    void deleteParticipantContextDeletesContextAndConfig() {
+    void deleteParticipantContextDeletesContextBeforeConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
 
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
 
@@ -243,13 +243,16 @@ class ControlPlaneProvisioningGrpcServiceTest {
         verify(deleteObserver).onNext(any());
         verify(deleteObserver).onCompleted();
         verify(deleteObserver, never()).onError(any());
-        verify(participantContextConfigDeleter).deleteByParticipantContextId("ctx-1");
+        var order = inOrder(participantContextService, participantContextConfigService);
+        order.verify(participantContextService).deleteParticipantContext("ctx-1");
+        order.verify(participantContextConfigService).delete("ctx-1");
     }
 
     @Test
-    void deleteParticipantContextOfAbsentContextIsIdempotentAndStillCleansUpConfig() {
+    void deleteParticipantContextOfAbsentContextIsNoErrorAndStillDeletesConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.notFound("no such context"));
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.success());
 
         var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
 
@@ -258,11 +261,25 @@ class ControlPlaneProvisioningGrpcServiceTest {
         verify(deleteObserver).onNext(any());
         verify(deleteObserver).onCompleted();
         verify(deleteObserver, never()).onError(any());
-        verify(participantContextConfigDeleter).deleteByParticipantContextId("ctx-1");
+        verify(participantContextConfigService).delete("ctx-1");
     }
 
     @Test
-    void deleteParticipantContextPropagatesUnexpectedFailureWithoutDeletingConfig() {
+    void deleteParticipantContextOfAbsentConfigIsIdempotent() {
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.notFound("no such config"));
+
+        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
+
+        service.deleteParticipantContext(request, deleteObserver);
+
+        verify(deleteObserver).onNext(any());
+        verify(deleteObserver).onCompleted();
+        verify(deleteObserver, never()).onError(any());
+    }
+
+    @Test
+    void deleteParticipantContextPropagatesContextFailureWithoutDeletingConfig() {
         when(participantContextService.deleteParticipantContext("ctx-1"))
                 .thenReturn(ServiceResult.unexpected("db down"));
 
@@ -272,7 +289,21 @@ class ControlPlaneProvisioningGrpcServiceTest {
 
         verify(deleteObserver).onError(any(StatusRuntimeException.class));
         verify(deleteObserver, never()).onCompleted();
-        verify(participantContextConfigDeleter, never()).deleteByParticipantContextId(any());
+        verify(participantContextConfigService, never()).delete(any());
+    }
+
+    @Test
+    void deleteParticipantContextPropagatesConfigFailureAfterContextDeleted() {
+        when(participantContextService.deleteParticipantContext("ctx-1")).thenReturn(ServiceResult.success());
+        when(participantContextConfigService.delete("ctx-1")).thenReturn(ServiceResult.unexpected("db down"));
+
+        var request = DeleteParticipantContextReq.newBuilder().setParticipantContextId("ctx-1").build();
+
+        service.deleteParticipantContext(request, deleteObserver);
+
+        verify(deleteObserver).onError(any(StatusRuntimeException.class));
+        verify(deleteObserver, never()).onCompleted();
+        verify(participantContextService).deleteParticipantContext("ctx-1");
     }
 
     @Test

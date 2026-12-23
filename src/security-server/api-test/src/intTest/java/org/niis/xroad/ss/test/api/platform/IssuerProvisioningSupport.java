@@ -63,7 +63,7 @@ public final class IssuerProvisioningSupport {
     private static final String ATTESTATION_TYPE = "holder";
     public static final String CREDENTIAL_DEFINITION_ID = "xroad-membership-credential-definition";
     private static final String CREDENTIAL_TYPE = "XRoadMembershipCredential";
-    private static final String CREDENTIAL_FORMAT = "VC1_0_JWT";
+    private static final String CREDENTIAL_PROFILE = "vc11-bssl/jwt";
     private static final String CREDENTIAL_JSON_SCHEMA = "{}";
     private static final long CREDENTIAL_VALIDITY_SECONDS = 2592000L;
     private static final String CREDENTIAL_SUBJECT_PREFIX = "credentialSubject.";
@@ -99,7 +99,7 @@ public final class IssuerProvisioningSupport {
                     .setParticipantContextId(ISSUER_PARTICIPANT_ID)
                     .setCredentialDefinitionId(CREDENTIAL_DEFINITION_ID)
                     .setCredentialType(CREDENTIAL_TYPE)
-                    .setFormat(CREDENTIAL_FORMAT)
+                    .setProfile(CREDENTIAL_PROFILE)
                     .setJsonSchema(CREDENTIAL_JSON_SCHEMA)
                     .setValiditySeconds(CREDENTIAL_VALIDITY_SECONDS)
                     .addAllAttestations(List.of(ATTESTATION_DEFINITION_ID))

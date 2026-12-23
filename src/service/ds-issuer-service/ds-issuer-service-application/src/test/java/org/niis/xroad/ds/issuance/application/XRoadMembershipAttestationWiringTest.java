@@ -128,8 +128,7 @@ class XRoadMembershipAttestationWiringTest {
     @Test
     void exclusionOverrideWithoutTheHolderEntryLeavesXRoadsExtensionAsTheOnlyHolderRegistrant() {
         var scanned = ExtensionScanGuard.scanNonExcluded(
-                "org.eclipse.edc.web.jetty.JettyExtension,org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,"
-                        + "org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension");
+                "org.eclipse.edc.web.jetty.JettyExtension,org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension");
 
         assertXRoadIsOnlyHolderRegistrant(scanned);
     }

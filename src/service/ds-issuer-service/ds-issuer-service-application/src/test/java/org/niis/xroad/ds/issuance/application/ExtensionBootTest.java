@@ -27,6 +27,8 @@
 package org.niis.xroad.ds.issuance.application;
 
 import okhttp3.OkHttpClient;
+import org.eclipse.edc.identityhub.protocols.dcp.issuer.DcpIssuerProfilesExtension;
+import org.eclipse.edc.identityhub.protocols.dcp.spi.model.DcpProfile;
 import org.eclipse.edc.issuerservice.publisher.LocalStatusListCredentialPublisherExtension;
 import org.eclipse.edc.spi.EdcException;
 import org.eclipse.edc.spi.system.Hostname;
@@ -46,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
@@ -56,8 +59,9 @@ import static org.mockito.Mockito.mock;
  * through the inject → {@code initialize()} → provide steps of the runtime's boot lifecycle, with the
  * identity database settings present and absent, the statuslist callback setting set and unset, a
  * leftover {@code edc.hostname} setting present with no binding, and a check that the registered {@link
- * OkHttpClient} is the X-Road client. The following {@code prepare()}/{@code
- * start()} phases are not covered: {@link VaultClient}, {@link
+ * OkHttpClient} is the X-Road client. Of the following {@code prepare()}/{@code
+ * start()} phases only the {@code prepare()} of the issuer profiles extension runs, against the configured issuer
+ * profile. The rest are not covered: {@link VaultClient}, {@link
  * RpcCredentialsConfigurer} and {@link GlobalConfProvider} are Quarkus CDI beans the container wires in at
  * boot, and only a plain mock of each is registered here, so every other extension on the classpath still
  * initializes for real.
@@ -114,6 +118,19 @@ class ExtensionBootTest {
         assertThat(client.x509TrustManager())
                 .as("the X-Road OkHttpClient, not EDC's default client, is the registered one")
                 .isInstanceOf(DelegatingTrustManager.class);
+    }
+
+    @Test
+    void theConfiguredIssuerProfileIsRegisteredWhenTheProfilesExtensionPrepares() {
+        var profilesExtension = boot(Map.of()).stream()
+                .filter(DcpIssuerProfilesExtension.class::isInstance)
+                .map(DcpIssuerProfilesExtension.class::cast)
+                .findFirst()
+                .orElseThrow();
+
+        assertThatCode(profilesExtension::prepare).doesNotThrowAnyException();
+        assertThat(profilesExtension.issuerProfiles().supported()).extracting(DcpProfile::name)
+                .containsExactly("vc11-bssl/jwt");
     }
 
     private static Map<String, String> withIdentityDbSettings(Map<String, String> base) {

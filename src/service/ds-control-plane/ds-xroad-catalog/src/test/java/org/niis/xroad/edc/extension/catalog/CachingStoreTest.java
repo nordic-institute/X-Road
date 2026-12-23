@@ -115,8 +115,8 @@ class CachingStoreTest {
         setupSingleMemberService();
         var store = buildStore(withCache);
 
-        store.queryAssets(QuerySpec.max()).count();
-        store.queryAssets(QuerySpec.max()).count();
+        store.queryAssets(QuerySpec.none()).count();
+        store.queryAssets(QuerySpec.none()).count();
 
         verify(serverConfProvider, times(1)).getMembers();
     }
@@ -126,9 +126,9 @@ class CachingStoreTest {
         setupSingleMemberService();
         var store = buildStore(withCache);
 
-        store.queryAssets(QuerySpec.max()).count();
+        store.queryAssets(QuerySpec.none()).count();
         withCache.invalidate();
-        store.queryAssets(QuerySpec.max()).count();
+        store.queryAssets(QuerySpec.none()).count();
 
         verify(serverConfProvider, times(2)).getMembers();
     }
@@ -138,8 +138,8 @@ class CachingStoreTest {
         setupSingleMemberService();
         var store = buildStore(noCache);
 
-        store.queryAssets(QuerySpec.max()).count();
-        store.queryAssets(QuerySpec.max()).count();
+        store.queryAssets(QuerySpec.none()).count();
+        store.queryAssets(QuerySpec.none()).count();
 
         verify(serverConfProvider, times(2)).getMembers();
     }
@@ -264,19 +264,19 @@ class CachingStoreTest {
         var store = buildStore(cache);
 
         setupSingleMemberService();
-        var firstCount = store.queryAssets(QuerySpec.max()).count();
+        var firstCount = store.queryAssets(QuerySpec.none()).count();
         assertThat(firstCount).isGreaterThan(0);
 
         // Mutate serverconf to return no members — cache should hide this change
         when(serverConfProvider.getMembers()).thenReturn(List.of());
         ticker.advance(ttlSeconds - 1, TimeUnit.SECONDS);
 
-        var midCount = store.queryAssets(QuerySpec.max()).count();
+        var midCount = store.queryAssets(QuerySpec.none()).count();
         assertThat(midCount).isEqualTo(firstCount);
 
         // Advance past TTL — next access must reload and reflect the mutation
         ticker.advance(2, TimeUnit.SECONDS);
-        var afterCount = store.queryAssets(QuerySpec.max()).count();
+        var afterCount = store.queryAssets(QuerySpec.none()).count();
         assertThat(afterCount).isEqualTo(0);
     }
 

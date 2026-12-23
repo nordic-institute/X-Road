@@ -1,5 +1,6 @@
 plugins {
   id("xroad.java-conventions")
+  id("xroad.test-fixtures-conventions")
 }
 
 dependencies {
@@ -12,7 +13,6 @@ dependencies {
   runtimeOnly(libs.edc.sql.core)
   runtimeOnly(libs.edc.transaction.local)
   runtimeOnly(libs.edc.sql.pool)
-  runtimeOnly(libs.edc.core.sql.bootstrapper)
   runtimeOnly(libs.edc.sql.jti.validation)
   runtimeOnly(libs.edc.sql.lease.core)
   runtimeOnly(libs.edc.sql.participantcontext.store)
