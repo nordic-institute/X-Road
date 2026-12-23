@@ -31,9 +31,6 @@ import iaik.pkcs.pkcs11.wrapper.PKCS11Exception;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InOrder;
-import org.mockito.invocation.InvocationOnMock;
-import org.mockito.stubbing.Answer;
 import org.niis.xroad.signer.api.dto.TokenInfo;
 import org.niis.xroad.signer.core.tokenmanager.TokenLookup;
 import org.niis.xroad.signer.core.tokenmanager.TokenManager;
@@ -44,14 +41,11 @@ import uk.org.webcompere.systemstubs.jupiter.SystemStub;
 import uk.org.webcompere.systemstubs.jupiter.SystemStubsExtension;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.RETURNS_DEFAULTS;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -64,6 +58,8 @@ class AbstractModuleWorkerTest {
 
     private static final String UNSAVED_TOKEN_ID = "unsaved-token";
     private static final String SAVED_TOKEN_ID = "saved-token";
+    private static final String THIRD_TOKEN_ID = "third-token";
+    private static final String REFRESH_FAILED = "refresh failed";
 
     @SystemStub
     private final EnvironmentVariables variables = new EnvironmentVariables();
@@ -76,15 +72,23 @@ class AbstractModuleWorkerTest {
     private final TokenDefinition savedDefinition = tokenDefinition(SAVED_TOKEN_ID);
     private final TokenInfo unsavedInfo = mock(TokenInfo.class);
     private final TokenInfo savedInfo = mock(TokenInfo.class);
+    private final TokenDefinition thirdDefinition = tokenDefinition(THIRD_TOKEN_ID);
+    private final TokenInfo thirdInfo = mock(TokenInfo.class);
+
+    private final AbstractTokenWorker unsavedWorker = mock(AbstractTokenWorker.class);
+    private final AbstractTokenWorker savedWorker = mock(AbstractTokenWorker.class);
+    private final AbstractTokenWorker thirdWorker = mock(AbstractTokenWorker.class);
 
     private final TestModuleWorker moduleWorker = new TestModuleWorker(moduleType, tokenManager, tokenLookup,
-            List.of(unsavedDefinition, savedDefinition));
+            List.of(unsavedDefinition, savedDefinition),
+            Map.of(UNSAVED_TOKEN_ID, unsavedWorker, SAVED_TOKEN_ID, savedWorker, THIRD_TOKEN_ID, thirdWorker));
 
     @BeforeEach
     void setUp() {
         variables.remove(NODE_TYPE_ENV_VARIABLE);
         when(tokenLookup.getTokenInfo(SAVED_TOKEN_ID)).thenReturn(savedInfo);
         when(tokenManager.createToken(unsavedDefinition)).thenReturn(unsavedInfo);
+        when(tokenLookup.getTokenInfo(THIRD_TOKEN_ID)).thenReturn(thirdInfo);
     }
 
     @Test
@@ -97,8 +101,8 @@ class AbstractModuleWorkerTest {
         assertThat(moduleWorker.createdFor).containsExactly(savedInfo);
         assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).isEmpty();
         assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).isPresent();
-        verify(moduleWorker.workers.getFirst()).start();
-        verify(moduleWorker.workers.getFirst()).refresh();
+        verify(savedWorker).start();
+        verify(savedWorker).refresh();
     }
 
     @Test
@@ -113,8 +117,8 @@ class AbstractModuleWorkerTest {
         verify(tokenManager).enableToken(unsavedDefinition);
         assertThat(moduleWorker.createdFor).containsExactly(savedInfo, unsavedInfo);
         assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).isPresent();
-        verify(moduleWorker.workers.getLast()).start();
-        verify(moduleWorker.workers.getLast()).refresh();
+        verify(unsavedWorker).start();
+        verify(unsavedWorker).refresh();
     }
 
     @Test
@@ -131,43 +135,55 @@ class AbstractModuleWorkerTest {
 
     @Test
     void failingRefreshKeepsWorkerRegisteredAndReusesItOnNextPass() throws Exception {
-        moduleWorker.failRefreshFor(UNSAVED_TOKEN_ID);
+        doThrow(new IllegalStateException(REFRESH_FAILED)).when(unsavedWorker).refresh();
 
         moduleWorker.refresh();
         moduleWorker.refresh();
 
         assertThat(moduleWorker.createdFor).hasSize(2);
-        assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).containsSame(moduleWorker.workers.getFirst());
-        verify(moduleWorker.workers.getFirst()).start();
-        verify(moduleWorker.workers.getFirst(), times(2)).refresh();
+        assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).containsSame(unsavedWorker);
+        verify(unsavedWorker).start();
+        verify(unsavedWorker, times(2)).refresh();
     }
 
     @Test
     void failingRefreshDoesNotStopOtherTokens() throws Exception {
-        moduleWorker.failRefreshFor(UNSAVED_TOKEN_ID);
+        doThrow(new IllegalStateException(REFRESH_FAILED)).when(unsavedWorker).refresh();
 
         moduleWorker.refresh();
 
-        assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).containsSame(moduleWorker.workers.getLast());
-        verify(moduleWorker.workers.getLast()).start();
-        verify(moduleWorker.workers.getLast()).refresh();
+        assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).containsSame(savedWorker);
+        verify(savedWorker).start();
+        verify(savedWorker).refresh();
+    }
+
+    @Test
+    void failingRefreshStillStopsWorkerOfLostToken() throws Exception {
+        moduleWorker.refresh();
+        doThrow(new IllegalStateException(REFRESH_FAILED)).when(thirdWorker).refresh();
+        moduleWorker.list(savedDefinition, thirdDefinition);
+
+        moduleWorker.refresh();
+
+        verify(unsavedWorker).destroy();
+        verify(savedWorker, never()).destroy();
+        assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).isEmpty();
+        assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).containsSame(savedWorker);
+        assertThat(moduleWorker.getTokenById(THIRD_TOKEN_ID)).containsSame(thirdWorker);
     }
 
     @Test
     void pkcs11FailureOnRefreshProcessesOtherTokensThenReloadsModule() throws Exception {
-        moduleWorker.failFirstRefreshWithPkcs11For(UNSAVED_TOKEN_ID);
+        doThrow(new PKCS11Exception(1L)).doNothing().when(unsavedWorker).refresh();
 
         moduleWorker.refresh();
 
-        final AbstractTokenWorker failingWorker = moduleWorker.workers.getFirst();
-        final AbstractTokenWorker otherWorker = moduleWorker.workers.getLast();
-        final InOrder inOrder = inOrder(failingWorker, otherWorker);
-        inOrder.verify(otherWorker).refresh();
-        inOrder.verify(failingWorker).reload();
-        inOrder.verify(otherWorker).reload();
+        verify(savedWorker, times(2)).refresh();
+        verify(unsavedWorker).reload();
+        verify(savedWorker).reload();
         assertThat(moduleWorker.createdFor).hasSize(2);
-        assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).containsSame(failingWorker);
-        assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).containsSame(otherWorker);
+        assertThat(moduleWorker.getTokenById(UNSAVED_TOKEN_ID)).containsSame(unsavedWorker);
+        assertThat(moduleWorker.getTokenById(SAVED_TOKEN_ID)).containsSame(savedWorker);
     }
 
     private static TokenDefinition tokenDefinition(String id) {
@@ -177,41 +193,20 @@ class AbstractModuleWorkerTest {
         return definition;
     }
 
-    private static Object throwOnRefresh(InvocationOnMock invocation) throws Throwable {
-        if ("refresh".equals(invocation.getMethod().getName())) {
-            throw new IllegalStateException("refresh failed");
-        }
-        return RETURNS_DEFAULTS.answer(invocation);
-    }
-
-    private static Answer<Object> pkcs11FailureOnFirstRefresh() {
-        final AtomicBoolean failed = new AtomicBoolean();
-        return invocation -> {
-            if ("refresh".equals(invocation.getMethod().getName()) && failed.compareAndSet(false, true)) {
-                throw new PKCS11Exception(1L);
-            }
-            return RETURNS_DEFAULTS.answer(invocation);
-        };
-    }
-
     private static final class TestModuleWorker extends AbstractModuleWorker {
-        private final List<TokenDefinition> definitions;
         private final List<TokenInfo> createdFor = new ArrayList<>();
-        private final List<AbstractTokenWorker> workers = new ArrayList<>();
-        private final Map<String, Answer<Object>> refreshAnswers = new HashMap<>();
+        private final Map<String, AbstractTokenWorker> workersByTokenId;
+        private List<TokenDefinition> definitions;
 
         TestModuleWorker(ModuleType moduleType, TokenManager tokenManager, TokenLookup tokenLookup,
-                         List<TokenDefinition> definitions) {
+                         List<TokenDefinition> definitions, Map<String, AbstractTokenWorker> workersByTokenId) {
             super(moduleType, tokenManager, tokenLookup);
             this.definitions = definitions;
+            this.workersByTokenId = workersByTokenId;
         }
 
-        void failRefreshFor(String tokenId) {
-            refreshAnswers.put(tokenId, AbstractModuleWorkerTest::throwOnRefresh);
-        }
-
-        void failFirstRefreshWithPkcs11For(String tokenId) {
-            refreshAnswers.put(tokenId, pkcs11FailureOnFirstRefresh());
+        void list(TokenDefinition... listed) {
+            definitions = List.of(listed);
         }
 
         @Override
@@ -221,11 +216,8 @@ class AbstractModuleWorkerTest {
 
         @Override
         protected AbstractTokenWorker createWorker(TokenInfo tokenInfo, TokenDefinition tokenDefinition) {
-            AbstractTokenWorker worker = mock(AbstractTokenWorker.class,
-                    refreshAnswers.getOrDefault(tokenDefinition.getId(), RETURNS_DEFAULTS));
             createdFor.add(tokenInfo);
-            workers.add(worker);
-            return worker;
+            return workersByTokenId.get(tokenDefinition.getId());
         }
     }
 }

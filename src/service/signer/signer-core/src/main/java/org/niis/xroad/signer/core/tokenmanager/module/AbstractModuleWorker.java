@@ -27,7 +27,6 @@ package org.niis.xroad.signer.core.tokenmanager.module;
 
 import iaik.pkcs.pkcs11.TokenException;
 import iaik.pkcs.pkcs11.wrapper.PKCS11Exception;
-import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -134,29 +133,26 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
 
     private void loadToken(TokenDefinition tokenDefinition, boolean reload, Map<String, AbstractTokenWorker> newTokens)
             throws PKCS11Exception {
-        final AbstractTokenWorker knownWorker = tokenWorkers.get(tokenDefinition.getId());
-        final Optional<AbstractTokenWorker> worker = Optional.ofNullable(knownWorker)
-                .or(() -> startNewWorker(tokenDefinition));
+        final Optional<AbstractTokenWorker> knownWorker = getTokenById(tokenDefinition.getId());
+        final Optional<AbstractTokenWorker> worker = knownWorker.or(() -> startNewWorker(tokenDefinition));
         if (worker.isEmpty()) {
             return;
         }
 
         newTokens.put(tokenDefinition.getId(), worker.get());
-        if (knownWorker != null && reload) {
-            knownWorker.reload();
+        if (knownWorker.isPresent() && reload) {
+            knownWorker.get().reload();
         }
         worker.get().refresh();
     }
 
     private Optional<AbstractTokenWorker> startNewWorker(TokenDefinition tokenDefinition) {
-        final TokenInfo tokenInfo = getTokenInfo(tokenDefinition);
-        if (tokenInfo == null) {
-            return Optional.empty();
-        }
-        log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
-        final AbstractTokenWorker tokenWorker = createWorker(tokenInfo, tokenDefinition);
-        tokenWorker.start();
-        return Optional.of(tokenWorker);
+        return getTokenInfo(tokenDefinition).map(tokenInfo -> {
+            log.debug("Adding new token '{}#{}'", tokenDefinition.moduleType(), tokenDefinition.getId());
+            final AbstractTokenWorker tokenWorker = createWorker(tokenInfo, tokenDefinition);
+            tokenWorker.start();
+            return tokenWorker;
+        });
     }
 
     private void stopLostTokenWorkers(Map<String, AbstractTokenWorker> oldTokens, List<TokenDefinition> newTokens) {
@@ -176,20 +172,19 @@ public abstract class AbstractModuleWorker implements WorkerWithLifecycle {
         }
     }
 
-    @Nullable
-    private TokenInfo getTokenInfo(TokenDefinition tokenDefinition) {
-        TokenInfo info = tokenLookup.getTokenInfo(tokenDefinition.getId());
+    private Optional<TokenInfo> getTokenInfo(TokenDefinition tokenDefinition) {
+        final Optional<TokenInfo> info = Optional.ofNullable(tokenLookup.getTokenInfo(tokenDefinition.getId()));
 
-        if (info != null) {
+        if (info.isPresent()) {
             tokenManager.enableToken(tokenDefinition);
 
             return info;
         } else if (NodeProperties.isSecondaryNode()) {
             log.warn("Skipping createToken for token '{}': secondary node does not write discovered data to the database",
                     tokenDefinition.getId());
-            return null;
+            return Optional.empty();
         } else {
-            return tokenManager.createToken(tokenDefinition);
+            return Optional.ofNullable(tokenManager.createToken(tokenDefinition));
         }
     }
 }
