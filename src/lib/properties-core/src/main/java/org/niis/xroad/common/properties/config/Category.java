@@ -48,7 +48,8 @@ public enum Category {
     ADMIN_SERVICE("Admin service"),
     MANAGEMENT_SERVICE("Management service"),
     REGISTRATION_SERVICE("Registration service"),
-    CONFIGURATION_PROXY("Configuration proxy");
+    CONFIGURATION_PROXY("Configuration proxy"),
+    BACKUPS("Backups");
 
     private final String label;
 

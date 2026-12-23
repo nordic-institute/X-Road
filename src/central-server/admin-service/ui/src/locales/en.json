@@ -743,6 +743,10 @@
               "retry-max-attempts": "Maximum number of retry attempts when a secret store (OpenBao) request fails."
             }
           },
+          "backups": {
+            "backup-encryption-enabled": "When enabled, configuration backups are encrypted with GPG. A change takes effect at the next backup.",
+            "backup-encryption-keyids": "Comma-separated GPG key IDs that can decrypt configuration backups, in addition to the Registry's own key. Spaces after the commas are allowed."
+          },
           "common-global-conf": {
             "source": "Source backend for global configuration. Possible values: FILESYSTEM (read from local files, the default) or REMOTE (used in containerized deployments).",
             "refresh-rate": "How often the shared global configuration cache is refreshed from the configured source (e.g. 60S).",

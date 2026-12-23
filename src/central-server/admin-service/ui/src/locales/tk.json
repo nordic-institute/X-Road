@@ -641,6 +641,10 @@
               "retry-max-attempts": "Syrlar ammary (OpenBao) haýyşy şowsuz bolanda gaýtadan synanyşyklaryň iň köp sany."
             }
           },
+          "backups": {
+            "backup-encryption-enabled": "Işe girizilende, konfigurasiýanyň ätiýaçlyk nusgalary GPG bilen şifrlenýär. Üýtgetme indiki ätiýaçlyk nusgasynda güýje girýär.",
+            "backup-encryption-keyids": "Registry-niň öz açaryndan başga, konfigurasiýanyň ätiýaçlyk nusgalaryny şifrden çykaryp bilýän, ütirler bilen bölünen GPG açar ID-leri. Ütirlerden soň boşluklar rugsat edilýär."
+          },
           "common-global-conf": {
             "source": "Global konfigurasiýa üçin çeşme binasy. Mümkin bolan gymmatlar: FILESYSTEM (ýerli faýllardan okamak, deslapky baha) ýa-da REMOTE (konteýnerleşdirilen ýaýlymlarda ulanylýar).",
             "refresh-rate": "Paýlaşylan global konfigurasiýa önümçisiniň sazlanan çeşmesinden näçe wagtdan bir täzelenýändigi (meselem, 60S).",

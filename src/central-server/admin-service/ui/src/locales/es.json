@@ -646,6 +646,10 @@
               "retry-max-attempts": "Número máximo de reintentos cuando falla una solicitud al almacén de secretos (OpenBao)."
             }
           },
+          "backups": {
+            "backup-encryption-enabled": "Si está habilitado, las copias de seguridad de la configuración se cifran con GPG. El cambio se aplica en la siguiente copia de seguridad.",
+            "backup-encryption-keyids": "IDs de clave GPG separados por comas que pueden descifrar las copias de seguridad de la configuración, además de la clave propia del Registry. Se permiten espacios después de las comas."
+          },
           "common-global-conf": {
             "source": "Backend de origen para la configuración global. Valores posibles: FILESYSTEM (leer desde archivos locales, el valor predeterminado) o REMOTE (usado en implementaciones en contenedores).",
             "refresh-rate": "Con qué frecuencia se actualiza la caché de configuración global compartida desde el origen configurado (p. ej. 60S).",

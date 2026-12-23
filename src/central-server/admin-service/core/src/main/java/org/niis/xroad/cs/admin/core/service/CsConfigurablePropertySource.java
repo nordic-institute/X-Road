@@ -34,6 +34,7 @@ import org.niis.xroad.common.properties.config.ConfigKeyProvider;
 import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.keys.CommonRpcConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CsAdminServiceConfigKeys;
+import org.niis.xroad.common.properties.config.keys.CsBackupConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CsManagementServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.CsRegistrationServiceConfigKeys;
 import org.niis.xroad.common.properties.config.keys.DataspaceConfigKeys;
@@ -78,7 +79,8 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             only(CommonRpcConfigKeys.instance(), COMMON_RPC_KEYS_READ),
             DataspaceConfigKeys.instance(),
             SignerConfigKeys.instance(),
-            SignerKeyConfigKeys.instance());
+            SignerKeyConfigKeys.instance(),
+            CsBackupConfigKeys.instance());
 
     private final DeploymentMode deploymentMode;
 
@@ -106,6 +108,7 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             case MANAGEMENT_SERVICE -> "management-service";
             case REGISTRATION_SERVICE -> "registration-service";
             case SIGNER -> "signer";
+            case BACKUPS -> "backups";
             case COMMON -> null;
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
@@ -119,6 +122,7 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
             case MANAGEMENT_SERVICE -> RestartTarget.of("xroad-registry-management-service");
             case REGISTRATION_SERVICE -> RestartTarget.of("xroad-registry-registration-service");
             case SIGNER -> RestartTarget.of("xroad-signer");
+            case BACKUPS -> RestartTarget.none();
             case COMMON -> RestartTarget.allServices();
             default -> throw XrdRuntimeException.systemInternalError(
                     "Unmapped category for configurable properties catalogue: " + category);
