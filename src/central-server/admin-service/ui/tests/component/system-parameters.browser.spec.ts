@@ -180,7 +180,7 @@ describe('CS System Parameters — restart warning lists service names (Browser 
       .toMatchTextContent(/: xroad-registry-core, xroad-signer\.$/);
   });
 
-  it('shows no restart icon and no restart banner after a property without a restart policy is edited', async () => {
+  it('shows no restart icon and no restart banner after a property with restart policy NONE is edited', async () => {
     await renderPage();
     await page.getByTestId('configurable-properties-panel-title-backups').click();
 

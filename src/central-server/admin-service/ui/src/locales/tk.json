@@ -643,7 +643,7 @@
           },
           "backups": {
             "backup-encryption-enabled": "Işe girizilende, konfigurasiýanyň ätiýaçlyk nusgalary GPG bilen şifrlenýär. Üýtgetme indiki ätiýaçlyk nusgasynda güýje girýär.",
-            "backup-encryption-keyids": "Serweriň öz açaryndan başga, konfigurasiýanyň ätiýaçlyk nusgalaryny şifrden çykaryp bilýän, ütirler bilen bölünen GPG açar ID-leri. Ütirlerden soň boşluklar rugsat edilýär."
+            "backup-encryption-keyids": "Registry-niň öz açaryndan başga, konfigurasiýanyň ätiýaçlyk nusgalaryny şifrden çykaryp bilýän, ütirler bilen bölünen GPG açar ID-leri. Ütirlerden soň boşluklar rugsat edilýär."
           },
           "common-global-conf": {
             "source": "Global konfigurasiýa üçin çeşme binasy. Mümkin bolan gymmatlar: FILESYSTEM (ýerli faýllardan okamak, deslapky baha) ýa-da REMOTE (konteýnerleşdirilen ýaýlymlarda ulanylýar).",

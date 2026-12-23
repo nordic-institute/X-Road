@@ -27,6 +27,7 @@
 package org.niis.xroad.cs.admin.core.service;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -55,9 +56,9 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * Guards the cross-module part of the system-parameters catalogue: the common global-conf,
@@ -114,21 +115,22 @@ class CsConfigurablePropertiesCatalogueTest {
     @Mock
     private AuditDataHelper auditDataHelper;
 
-    private ConfigurablePropertiesService service;
-
-    @BeforeEach
-    void setup() {
-        service = serviceFor(DeploymentMode.NATIVE);
-        lenient().when(repository.findAll()).thenReturn(List.of());
+    private ConfigurablePropertiesService newService(DeploymentMode mode) {
+        return new ConfigurablePropertiesService(auditDataHelper, repository, new CsConfigurablePropertySource(mode));
     }
 
     private ConfigurablePropertiesService serviceFor(DeploymentMode mode) {
-        return new ConfigurablePropertiesService(auditDataHelper, repository, new CsConfigurablePropertySource(mode));
+        when(repository.findAll()).thenReturn(List.of());
+        return newService(mode);
+    }
+
+    private ConfigurablePropertiesService nativeService() {
+        return serviceFor(DeploymentMode.NATIVE);
     }
 
     @Test
     void catalogueIncludesCrossModuleKeysWithExpectedScopeAndDefault() {
-        var actual = service.getConfigurationProperties().stream()
+        var actual = nativeService().getConfigurationProperties().stream()
                 .collect(Collectors.toMap(ConfigurablePropertyDto::getPropertyName, dto -> dto,
                         (first, second) -> first));
 
@@ -155,7 +157,7 @@ class CsConfigurablePropertiesCatalogueTest {
 
     @Test
     void catalogueScopesAreLimitedToTheExpectedScopes() {
-        var scopes = service.getConfigurationProperties().stream()
+        var scopes = nativeService().getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getScope)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
@@ -173,30 +175,41 @@ class CsConfigurablePropertiesCatalogueTest {
                 BACKUPS_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.NONE, List.of()),
                 COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of()));
 
-        assertThat(service.getConfigurationProperties()).isNotEmpty().allSatisfy(dto ->
+        assertThat(nativeService().getConfigurationProperties()).isNotEmpty().allSatisfy(dto ->
                 assertThat(new Restart(dto.getRestartPolicy(), List.copyOf(dto.getRestartServices())))
                         .as("restart target of %s", dto.getPropertyName())
                         .isEqualTo(restartByScope.get(dto.getScope() == null ? COMMON_SCOPE : dto.getScope())));
     }
 
-    @Test
-    void backupEncryptionEnabledRefusesNonBooleanAndStoresBooleanAsTyped() {
-        assertThatThrownBy(() -> service.updateConfigurableProperty(BACKUP_ENCRYPTION_ENABLED, "foo"))
-                .isInstanceOf(BadRequestException.class);
-        verifyNoInteractions(repository);
+    @Nested
+    class UpdatingBackupEncryption {
 
-        service.updateConfigurableProperty(BACKUP_ENCRYPTION_ENABLED, "TRUE");
+        private ConfigurablePropertiesService service;
 
-        var saved = ArgumentCaptor.forClass(ConfigurationPropertyEntity.class);
-        verify(repository).save(saved.capture());
-        assertThat(saved.getValue().getPropertyKey()).isEqualTo(BACKUP_ENCRYPTION_ENABLED);
-        assertThat(saved.getValue().getPropertyValue()).isEqualTo("TRUE");
-        verify(auditDataHelper).put(RestApiAuditProperty.SYSTEM_PROPERTY_SCOPE, BACKUPS_SCOPE);
+        @BeforeEach
+        void setup() {
+            service = newService(DeploymentMode.NATIVE);
+        }
+
+        @Test
+        void backupEncryptionEnabledRefusesNonBooleanAndStoresBooleanAsTyped() {
+            assertThatThrownBy(() -> service.updateConfigurableProperty(BACKUP_ENCRYPTION_ENABLED, "foo"))
+                    .isInstanceOf(BadRequestException.class);
+            verifyNoInteractions(repository);
+
+            service.updateConfigurableProperty(BACKUP_ENCRYPTION_ENABLED, "TRUE");
+
+            var saved = ArgumentCaptor.forClass(ConfigurationPropertyEntity.class);
+            verify(repository).save(saved.capture());
+            assertThat(saved.getValue().getPropertyKey()).isEqualTo(BACKUP_ENCRYPTION_ENABLED);
+            assertThat(saved.getValue().getPropertyValue()).isEqualTo("TRUE");
+            verify(auditDataHelper).put(RestApiAuditProperty.SYSTEM_PROPERTY_SCOPE, BACKUPS_SCOPE);
+        }
     }
 
     @Test
     void catalogueOmitsDataspaceKeysNotYetExposedInUi() {
-        var keys = service.getConfigurationProperties().stream()
+        var keys = nativeService().getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getPropertyName)
                 .collect(Collectors.toSet());
 
@@ -218,7 +231,7 @@ class CsConfigurablePropertiesCatalogueTest {
     }
 
     private Set<String> catalogueKeys() {
-        return service.getConfigurationProperties().stream()
+        return nativeService().getConfigurationProperties().stream()
                 .map(ConfigurablePropertyDto::getPropertyName)
                 .collect(Collectors.toSet());
     }
