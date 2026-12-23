@@ -208,7 +208,7 @@ This chapter describes the system parameters used by the components of the Conne
 
 ### 3.1 Common parameters
 
-The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier` and `xroad.health-check` have the same default value on every server type. They are described in chapter [6](#6-parameters-of-several-servers):
+The parameters of the prefixes `xroad.common`, `xroad.common-rpc`, `xroad.common-global-conf`, `xroad.common-ocsp-verifier` and `xroad.health-check` have the same default value on every server type. The only exception is `xroad.common-global-conf.refresh-rate`, which has a different default value in the Connector admin service. These parameters are described in chapter [6](#6-parameters-of-several-servers):
 
 * [6.1 Common parameters: `xroad.common`](#61-common-parameters-xroadcommon)
 * [6.2 Internal gRPC connections: `xroad.common-rpc`](#62-internal-grpc-connections-xroadcommon-rpc)
@@ -614,9 +614,9 @@ The message log parameters belong to four prefixes: `xroad.proxy.message-log` (m
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.message-log-encryption.archive.encryption-enabled` | false | When enabled, message log archive files are encrypted using OpenPGP (GnuPG). |
-| `xroad.message-log-encryption.archive.default-key-id` | (empty) | Default OpenPGP key ID used to encrypt message log archive files when no Participant-specific key is configured. |
+| `xroad.message-log-encryption.archive.default-key-id` | (empty) | Default OpenPGP key ID used to encrypt message log archive files. The Connector uses it only when `grouping-strategy` is `MEMBER` or `SUBSYSTEM` and the Participant has no usable key in `grouping-keys`. If this parameter is not set, or the secret store does not know the key, the Connector encrypts the archive files for all keys that the secret store knows. When `grouping-strategy` is `NONE`, the Connector ignores this parameter and encrypts the archive files with its own archive signing key. |
 | `xroad.message-log-encryption.archive.grouping-strategy` | NONE | Strategy for grouping records into archive files. The possible values are `NONE` (no grouping), `MEMBER` (group by Participant) and `SUBSYSTEM` (group by subsystem). |
-| `xroad.message-log-encryption.archive.grouping-keys` | (empty) | Encryption keys per Participant or subsystem, used with the grouping strategies `MEMBER` and `SUBSYSTEM`. The value is a JSON object whose names are the identifiers of the Participant or subsystem and whose values are lists of key identifiers, for example `{"DEV/COM/222":["key-1","key-2"]}`. |
+| `xroad.message-log-encryption.archive.grouping-keys` | (empty) | Encryption keys per Participant, used with the grouping strategies `MEMBER` and `SUBSYSTEM`. The value is a JSON object whose names are Participant identifiers (`INSTANCE/CLASS/CODE`) and whose values are lists of key IDs (16 hexadecimal characters), for example `{"DEV/COM/222":["E93952B01C2D2EA5"]}`. The subsystems of a Participant use the keys of the Participant. |
 | `xroad.message-log-encryption.db.encryption-enabled` | false | When enabled, message bodies are stored in the database in encrypted form. |
 | `xroad.message-log-encryption.db.key-id` | default | Identifier of the encryption key used for database-level message log encryption. |
 
@@ -1213,7 +1213,7 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 
 ## 6 Parameters of several servers
 
-This chapter describes the parameters that have the same default value on every server type. Each section names the servers that read the parameters. The Connector, the Registry and the Registry Proxy read their own values of these parameters.
+This chapter describes the parameters that have the same default value on every server type. The only exception is `xroad.common-global-conf.refresh-rate` in the Connector admin service. Each section names the servers that read the parameters. The Connector, the Registry and the Registry Proxy read their own values of these parameters.
 
 ### 6.1 Common parameters: `xroad.common`
 
@@ -1290,7 +1290,7 @@ Read on: Connector, Registry and Registry Proxy.
 | **Parameter**                                  | **Default value**                         | **Description** |
 |------------------------------------------------|-------------------------------------------|-----------------|
 | `xroad.common-global-conf.source`              | FILESYSTEM (containers: REMOTE)           | Where a service reads the global configuration from. *FILESYSTEM* reads the files in `xroad.common-global-conf.configuration-path`. *REMOTE* requests the global configuration from the Configuration Client over gRPC. The value is not case-sensitive. |
-| `xroad.common-global-conf.refresh-rate`        | 60s                                       | Time between two refreshes of the global configuration that a service keeps in memory. |
+| `xroad.common-global-conf.refresh-rate`        | 60s (Connector admin service: -1)         | Time between two refreshes of the global configuration that a service keeps in memory. A value of less than 1 second turns the refresh off. The Connector admin service sets `-1` in code, because it reloads the global configuration in its own job every 30 seconds. A value stored in the database for the admin service replaces the `-1`. |
 | `xroad.common-global-conf.configuration-path`  | /etc/xroad/globalconf                     | Absolute path to the directory where the global configuration is stored. |
 
 ### 6.4 OCSP verifier: `xroad.common-ocsp-verifier`

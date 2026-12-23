@@ -1,6 +1,6 @@
 # X-Road: Security hardening guidelines <!-- omit in toc -->
 
-Version: 0.10  
+Version: 0.9  
 Doc. ID: UG-SEC
 
 ## Version history <!-- omit in toc -->
@@ -16,7 +16,6 @@ Doc. ID: UG-SEC
 | 22.04.2026 | 0.7     | Remove RHEL 8 and add RHEL 10 support                                                                                              | Eneli Reimets     |
 | 17.08.2026 | 0.8     | Restructure by audience, add software token PIN policy, backup encryption, message log, audit log forwarding and deployment models | Petteri Kivimäki  |
 | 14.12.2026 | 0.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                | Egidijus Milierius |
-| 23.12.2026 | 0.10    | Updated the references to the X-Road 8: System Parameters User Guide                                                               | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 <!-- toc -->
@@ -113,7 +112,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 2. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Registry User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md).
 3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road: Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md).
 4. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md).
-5. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md).
+5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
 6. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 7. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road: Registry Proxy Manual. Document ID: [UG-CP](ug-cp_x-road_v6_configuration_proxy_manual.md).
 8. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](../Architecture/arc-tm_x-road_threat_model.md).
@@ -265,8 +264,8 @@ Both the Registry and the Connector expose an Admin UI, and the control below ap
 
 The host header specifies which website or web application should process an incoming HTTP request. The web server uses the value of this header to dispatch the request to the specified website or web application.
 
-By default, this header allows any value which would be a security risk if Admin UI could be accessed by bad actors. To mitigate this issue it suggested to configure `allowed-hostnames` as described in [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md). 
-For Connector refer to [proxy-ui-api](ug-syspar_x-road_v8_system_parameters.md#33-admin-service-parameters-xroadproxy-ui-api), for Registry refer to [admin-service](ug-syspar_x-road_v8_system_parameters.md#421-general-parameters-xroadadmin-service)
+By default, this header allows any value which would be a security risk if Admin UI could be accessed by bad actors. To mitigate this issue it suggested to configure `allowed-hostnames` as described in [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md). 
+For Connector refer to [proxy-ui-api](ug-syspar_x-road_v6_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api), for Registry refer to [admin-service](ug-syspar_x-road_v6_system_parameters.md#413-center-parameters-admin-service)
 
 <a id="ug-sec-token-pin-policy" class="anchor"></a>
 
@@ -278,7 +277,7 @@ The software token PIN protects the private keys that the signer holds on a soft
 
 X-Road ships with the PIN policy switched off. The system parameter `enforce-token-pin-policy` defaults to `false` in the `[signer]` section on all three components, so a software token PIN of any length and composition is accepted. This is a deliberate exception to the deny-by-default principle that X-Road otherwise follows \[[ARC-TM](#Ref_ARC-TM)\], and it is recommended to enable the policy.
 
-Some country-specific meta-packages set the parameter already. For example, the Finnish and Estonian Connector packages both ship `enforce-token-pin-policy = true`, so on those installations the policy is in force without further configuration. Check the effective value before assuming it is unset. The parameter is described for each component in [UG-SYSPAR-8](#Ref_UG-SYSPAR-8), in the sections [3.4.1](ug-syspar_x-road_v8_system_parameters.md#341-signer-parameters-xroadsigner) (Connector), [4.3](ug-syspar_x-road_v8_system_parameters.md#43-signer-parameters-xroadsigner) (Registry) and [5.2](ug-syspar_x-road_v8_system_parameters.md#52-signer-parameters-xroadsigner) (Registry Proxy), all titled "Signer parameters: `xroad.signer`".
+Some country-specific meta-packages set the parameter already. For example, the Finnish and Estonian Connector packages both ship `enforce-token-pin-policy = true`, so on those installations the policy is in force without further configuration. Check the effective value before assuming it is unset. The parameter is described for each component in [UG-SYSPAR](#Ref_UG-SYSPAR) sections "Signer parameters: [signer]".
 
 To enable it, add the following to `/etc/xroad/conf.d/local.ini` and then restart signer:
 
@@ -316,7 +315,7 @@ For where the parameters are set, how to generate an additional key pair, how to
 
 * Connector — \[[UG-SS](#Ref_UG-SS)\] section "Backup Encryption Configuration";
 * Registry — \[[UG-CS](#Ref_UG-CS)\] section "Backup Encryption Configuration";
-* parameter reference — \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
+* parameter reference — \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
 #### 2.4.1 Considerations and risks
 
@@ -374,7 +373,7 @@ The controls in this section are configured separately on each Connector by its 
 
 To increase the security of the X-Road ecosystem, it is recommended to limit the minimum version of the client Connector that is allowed to access a service.
 
-On the service provider side, the Connector administrator can limit the minimum client version by configuring the system parameter `server-min-supported-client-version` as described in [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section 3.2 Proxy parameters.
+On the service provider side, the Connector administrator can limit the minimum client version by configuring the system parameter `server-min-supported-client-version` as described in [UG-SYSPAR](#Ref_UG-SYSPAR) section 3.2 Proxy parameters.
 
 For example, setting the value `server-min-supported-client-version = 7.3.1` means that client Connector version should be at least `7.3.1`:
 
@@ -405,7 +404,7 @@ Copy the `.crt` file (PEM or DER) into the `/etc/pki/ca-trust/source/anchors` fo
 
 Run `sudo update-ca-trust extract`.
 
-It is possible to disable the verification of the global configuration endpoint’s TLS certificate via system properties. The verification may be disabled in test and development environments. Instead, the verification must always be enabled in production environments. System parameters are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section [6.6](ug-syspar_x-road_v8_system_parameters.md#66-configuration-client-xroadconfiguration-client) "Configuration Client: `xroad.configuration-client`".
+It is possible to disable the verification of the global configuration endpoint’s TLS certificate via system properties. The verification may be disabled in test and development environments. Instead, the verification must always be enabled in production environments. System parameters are specified in the [UG-SYSPAR](#Ref_UG-SYSPAR) section "Configuration Client parameters: [configuration-client]".
 
 <a id="ug-sec-message-log" class="anchor"></a>
 
@@ -422,7 +421,7 @@ By default, the Connector logs the messages it exchanges in full, including the 
 * `messagelog-encryption-enabled` encrypts message payloads stored in the database;
 * `archive-encryption-enabled` encrypts the archive files, optionally under per-Participant keys when `archive-grouping` is enabled.
 
-Enable both settings whenever message payloads are logged. This protects the payload both while it is stored in the database and after it has been moved to archive files. The keystore, key identifiers, GnuPG keyring and per-Participant key mapping are described in \[[UG-SS](#Ref_UG-SS)\] sections "Message Log Encryption" and "Archive Encryption and Grouping". The related parameters are documented in \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
+Enable both settings whenever message payloads are logged. This protects the payload both while it is stored in the database and after it has been moved to archive files. The keystore, key identifiers, GnuPG keyring and per-Participant key mapping are described in \[[UG-SS](#Ref_UG-SS)\] sections "Message Log Encryption" and "Archive Encryption and Grouping". The related parameters are documented in \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
 
 **Keep it no longer than is needed, and not on the Connector.** Records are archived to the local file system on the archiver's schedule. The `keep-records-for` parameter instead controls how long timestamped and archived records remain in the database before they are deleted. Local archive storage should be treated as temporary working space, not as long-term storage. Move archive files to appropriately managed external storage and apply a retention policy that reflects how long the records are actually needed. Retention is both a storage and a data protection control: records that have been deleted can no longer be disclosed.
 
