@@ -265,7 +265,7 @@ Both the Registry and the Connector expose an Admin UI, and the control below ap
 The host header specifies which website or web application should process an incoming HTTP request. The web server uses the value of this header to dispatch the request to the specified website or web application.
 
 By default, this header allows any value which would be a security risk if Admin UI could be accessed by bad actors. To mitigate this issue it suggested to configure `allowed-hostnames` as described in [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md). 
-For Connector refer to [proxy-ui-api](ug-syspar_x-road_v8_system_parameters.md#39-management-rest-api-parameters-proxy-ui-api), for Registry refer to [admin-service](ug-syspar_x-road_v8_system_parameters.md#413-center-parameters-admin-service)
+For Connector refer to [proxy-ui-api](ug-syspar_x-road_v8_system_parameters.md#33-admin-service-parameters-xroadproxy-ui-api), for Registry refer to [admin-service](ug-syspar_x-road_v8_system_parameters.md#413-center-parameters-admin-service)
 
 <a id="ug-sec-token-pin-policy" class="anchor"></a>
 

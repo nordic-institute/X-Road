@@ -129,7 +129,7 @@ with all their SOAP headers, including the security token. You can read more abo
 of the  the Connector User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 In case the security token contains sensitive data that should not be logged, the message logging can be configured to not log the SOAP body, which also drops the `securityToken` SOAP header. You can
-read more about the SOAP body logging options in the [Message log add-on parameters section](../../Manuals/ug-syspar_x-road_v8_system_parameters.md#37-message-log-add-on-parameters-message-log) of the X-Road System Parameters User
+read more about the SOAP body logging options in the [Message log parameters section](../../Manuals/ug-syspar_x-road_v8_system_parameters.md#37-message-log-parameters-xroadproxymessage-log) of the X-Road System Parameters User
 Guide \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 ## 4 XML Schema for the extension
