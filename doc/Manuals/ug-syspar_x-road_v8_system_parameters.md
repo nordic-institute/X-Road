@@ -153,8 +153,7 @@ A service takes the value of each parameter from the first of these sources that
 1. A row in the configuration database. A node row has priority over the shared row, see section [2.2](#22-shared-rows-and-node-rows).
 2. The settings file of the external operational monitoring daemon on a native installation: `/etc/xroad/conf.d/op-monitor-settings.yaml`. The file sets only the parameters of the operational monitoring daemon, see \[[UG-SS](#Ref_UG_SS)\] and \[[UG-OPMONSYSPAR](#Ref_UG-OPMONSYSPAR)\]. The settings files of the dataspace components set only `edc.*` values, see section [3.10](#310-dataspace-parameters).
 3. The country profile of the installed country package. The profile changes the default value of some parameters.
-4. The container default value, when the service runs in its own container (the container image of one service). The Sidecar uses the packaged default value. Only some parameters have a container default value. It is shown in the column of the default value as `(containers: <value>)`.
-5. The default value that is packaged with the software.
+4. The default value that is packaged with the software.
 
 A service reads the value of a parameter once, when the service starts. The value of a parameter in the database must be valid: a value that cannot be parsed or is outside the allowed range stops the service from starting, unless the description of the parameter says otherwise.
 
@@ -227,7 +226,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.admin-port` | 5566 | Port on which the proxy exposes its admin interface. |
 | `xroad.proxy.ssl-enabled` | true | If true, TLS is used for connections between the service client's and service provider's Connectors. |
 | `xroad.proxy.legacy-protocol-disabled` | false | If true, this Connector refuses X-Road 7 legacy calls: as a service provider it refuses access-checked requests without a valid agreement token. As a service consumer, this Connector's own outgoing unnegotiated calls also fail. The Dataspace setting published in the global configuration can also turn refusal on; this setting never lifts it. |
-| `xroad.proxy.health-check-enabled` | false (containers and Sidecar: true) | Whether the health check service is started. |
+| `xroad.proxy.health-check-enabled` | false (Sidecar: true) | Whether the health check service is started. |
 | `xroad.proxy.health-check-port` | 5588 | The TCP port where the health check service listens to requests when health-check-enabled is true. |
 | `xroad.proxy.health-check-interface` | 0.0.0.0 | The network interface where the health check service listens to requests. Default is all available interfaces. |
 | `xroad.proxy.hsm-health-check-enabled` | false | When enabled, the health-check endpoint also verifies HSM availability. |
@@ -328,7 +327,7 @@ The parameters set how long the Connector caches the result of a readiness check
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy.rpc.enabled` | true | Enable the proxy gRPC server. |
-| `xroad.proxy.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the proxy gRPC server listens. |
+| `xroad.proxy.rpc.listen-address` | 127.0.0.1 | IP address on which the proxy gRPC server listens. |
 | `xroad.proxy.rpc.port` | 5567 | The (localhost) port where the proxy gRPC server binds to. Used for communicating with xroad-signer and xroad-monitor. |
 
 #### 3.2.9 Dataspace data plane parameters: `xroad.proxy.dsp`
@@ -336,7 +335,7 @@ The parameters set how long the Connector caches the result of a readiness check
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy.dsp.protocol` | http-dsp-profile-2025-1 | Identifier of the dataspace protocol profile that the Connector uses in the negotiation of asset access. |
-| `xroad.proxy.dsp.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the data plane server of the Connector listens. |
+| `xroad.proxy.dsp.listen-address` | 127.0.0.1 | IP address on which the data plane server of the Connector listens. |
 | `xroad.proxy.dsp.listen-port` | 5590 | TCP port on which the data plane server of the Connector listens. |
 | `xroad.proxy.dsp.thread-pool-min` | 10 | Minimum number of threads in the thread pool of the data plane server. |
 | `xroad.proxy.dsp.thread-pool-max` | 200 | Maximum number of threads in the thread pool of the data plane server. |
@@ -400,11 +399,11 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | `xroad.proxy-ui-api.strict-identifier-checks` | true | Configures the validation of the identifiers (Participant code, subsystem code and so on) that the Management REST API receives.<br/>`true` – an identifier must match the pattern `^[a-zA-Z0-9'()+,-.=?]*`;<br/>`false` – an identifier must not contain a colon (`:`), a semicolon (`;`), a slash (`/`), a backslash (`\`), a percent sign (`%`) or a control character. |
 | `xroad.proxy-ui-api.request-size-limit-regular` | 50KB | Maximum size of Management REST API requests |
 | `xroad.proxy-ui-api.request-size-limit-binary-upload` | 10MB | Maximum size of Management REST API requests for file uploads |
-| `xroad.proxy-ui-api.reserved-service-codes` | listClients,listMethods,allowedMethods,getWsdl,getOpenAPI,getSecurityServerMetrics,getSecurityServerOperationalData,getSecurityServerHealthData | Comma-separated list of the service codes that cannot be used for a user-defined service. The codes are reserved for the metaservices. |
+| `xroad.proxy-ui-api.reserved-service-codes` | listClients, listMethods, allowedMethods, getWsdl, getOpenAPI, getSecurityServerMetrics, getSecurityServerOperationalData, getSecurityServerHealthData | Comma-separated list of the service codes that cannot be used for a user-defined service. The codes are reserved for the metaservices. |
 | `xroad.proxy-ui-api.authentication-key-algorithm` | RSA | Key algorithm that is used for an authentication certificate request. The possible values are `RSA` and `EC`. |
 | `xroad.proxy-ui-api.signing-key-algorithm` | RSA | Key algorithm that is used for a signing certificate request. The possible values are `RSA` and `EC`. |
-| `xroad.proxy-ui-api.authentication-provider` | PAM (containers: DATABASE) | Authentication provider used for UI login. Possible values are PAM or DATABASE. |
-| `xroad.proxy-ui-api.enforce-user-password-policy` | false (containers: true) | When enabled, user passwords must meet the configured password policy. |
+| `xroad.proxy-ui-api.authentication-provider` | PAM | Authentication provider used for UI login. Possible values are PAM or DATABASE. |
+| `xroad.proxy-ui-api.enforce-user-password-policy` | false | When enabled, user passwords must meet the configured password policy. |
 | `xroad.proxy-ui-api.auto-update-timestamp-service-url` | false | If enabled, makes the Connector update the timestamping service URLs when they are changed on the Registry. In case there are multiple timestamping services with the same name, the update will not be done and a warning is logged instead. |
 | `xroad.proxy-ui-api.automatic-activate-auth-certificate` | false | If enabled, authentication certificates are activated automatically after they have been registered on the Registry. |
 | `xroad.proxy-ui-api.allow-csr-for-key-with-certificate` | false | Controls if generating the new CSR is allowed for a key that has an existing certificate. |
@@ -466,15 +465,9 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy-ui-api.dataspace.provisioning-enabled` | true | Controls whether the background job that provisions the dataspace participants runs. **Warning**: when the value is `false`, new Participants do not get a dataspace identity and credential, and the decommissioned participants are not torn down. |
-| `xroad.proxy-ui-api.dataspace.control-plane-url` | (empty) | Not used by the Connector admin service. |
 | `xroad.proxy-ui-api.dataspace.identity-hub-sts-port` | 7184 | Port of the Security Token Service API of the identity hub, which the admin service uses to build the STS token URL of a participant. |
 | `xroad.proxy-ui-api.dataspace.identity-hub-credentials-port` | 7185 | Port of the credential service of the identity hub, which the admin service uses to build the credential service URL of a participant. |
 | `xroad.proxy-ui-api.dataspace.credential-definition-id` | xroad-membership-credential-definition | Identifier of the credential definition of the membership credential that the admin service provisions. |
-| `xroad.proxy-ui-api.dataspace.identity_token` | (empty) | Not used by the Connector admin service. |
-| `xroad.proxy-ui-api.dataspace.control-plane-token` | (empty) | Not used by the Connector admin service. |
-| `xroad.proxy-ui-api.dataspace.request-timeout-millis` | 15000 | Not used by the Connector admin service. |
-| `xroad.proxy-ui-api.dataspace.poll-timeout-millis` | 30000 | Not used by the Connector admin service. |
-| `xroad.proxy-ui-api.dataspace.poll-interval-millis` | 2000 | Not used by the Connector admin service. |
 | `xroad.proxy-ui-api.dataspace.provisioning-tick-ms` | 30000 | Interval in milliseconds at which the provisioning job of the dataspace participants runs. |
 | `xroad.proxy-ui-api.dataspace.provisioning-batch-size` | 100 | Number of participant contexts, including the system context and the Participants, that the provisioning job binds and provisions in one batch. The job runs all batches in each pass, so the value does not limit the amount of work in a pass. The value must be positive. |
 | `xroad.proxy-ui-api.dataspace.publication-submitted-timeout-minutes` | 60 | Time in minutes after which the admin service sends a value again when the global configuration does not contain it yet. The value must be from 5 to 10080. |
@@ -537,7 +530,7 @@ The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of th
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 #### 3.4.2 Soft token signer parameters: `xroad.softtoken-signer`
@@ -550,7 +543,7 @@ The soft token signer (`xroad-softtoken-signer`) runs only in a containerized Co
 | `xroad.softtoken-signer.health-check.key-sync.max-consecutive-failures` | 3 | Number of consecutive failed key synchronizations after which the liveness probe of the soft token signer reports DOWN. |
 | `xroad.softtoken-signer.health-check.key-sync.max-sync-age` | 5m | Time since the last successful key synchronization after which the readiness probe of the soft token signer reports DOWN. The value is a duration, for example `5m`. |
 | `xroad.softtoken-signer.rpc.enabled` | true | Controls whether the soft token signer gRPC server is enabled. |
-| `xroad.softtoken-signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the soft token signer gRPC server listens. |
+| `xroad.softtoken-signer.rpc.listen-address` | 127.0.0.1 | IP address on which the soft token signer gRPC server listens. |
 | `xroad.softtoken-signer.rpc.port` | 5561 | TCP port on which the soft token signer gRPC server listens. |
 
 ### 3.5 Anti-DoS parameters: `xroad.anti-dos`
@@ -660,22 +653,22 @@ The auxiliary service creates and restores the backups and runs the archiving an
 | `xroad.auxiliary-service.backup.location` | /var/lib/xroad/backup | File system directory where backup archives are stored. |
 | `xroad.auxiliary-service.backup.valid-filename-pattern` | `^(?!\.)[\w\.\-]+\.gpg$` | Regular expression that valid backup filenames must match. |
 | `xroad.auxiliary-service.backup.autobackup-cron-expression` | `0 15 3 * * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the automatic backups are created. |
-| `xroad.auxiliary-service.backup.autobackup-script-path` | /usr/share/xroad/scripts/autobackup_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/autobackup.sh) | Path to the script executed when an automatic backup runs. |
+| `xroad.auxiliary-service.backup.autobackup-script-path` | /usr/share/xroad/scripts/autobackup_xroad_proxy_configuration.sh | Path to the script executed when an automatic backup runs. |
 | `xroad.auxiliary-service.backup.autobackup-delete-old-backups-cron` | `0 0 4 * * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the old automatic backups are deleted. |
 | `xroad.auxiliary-service.backup.autobackup-keep-for` | 30d | Time for which the automatic backups are kept. The value is a duration, for example `30d`. |
-| `xroad.auxiliary-service.backup.script-path` | /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/create_backup.sh) | Path to the manual backup script. |
-| `xroad.auxiliary-service.backup.restore-script-path` | /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh (containers: /usr/share/xroad/scripts/containerised/restore_backup.sh) | Path to the backup restore script. |
-| `xroad.auxiliary-service.backup.create-backup-metadata-path` | /usr/share/xroad/scripts/_create_backup_metadata.sh (containers: /usr/share/xroad/scripts/containerised/create_backup_metadata.sh) | Path to the script that parses an uploaded backup's tar label and writes its ".metadata" file. |
-| `xroad.auxiliary-service.backup.backup-format-version-file-path` | /usr/share/xroad/scripts/_backup_format_version (containers: /usr/share/xroad/scripts/containerised/backup_format_version) | Path to the file containing the current backup format version, used to determine backup compatibility. |
+| `xroad.auxiliary-service.backup.script-path` | /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh | Path to the manual backup script. |
+| `xroad.auxiliary-service.backup.restore-script-path` | /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh | Path to the backup restore script. |
+| `xroad.auxiliary-service.backup.create-backup-metadata-path` | /usr/share/xroad/scripts/_create_backup_metadata.sh | Path to the script that parses an uploaded backup's tar label and writes its ".metadata" file. |
+| `xroad.auxiliary-service.backup.backup-format-version-file-path` | /usr/share/xroad/scripts/_backup_format_version | Path to the file containing the current backup format version, used to determine backup compatibility. |
 | `xroad.auxiliary-service.backup.generate-gpg-keypair-path` | /usr/share/xroad/scripts/generate_gpg_keypair.sh | Path to the script that generates a GPG key pair for backup encryption. |
 | `xroad.auxiliary-service.backup.gpgkeys-home` | /etc/xroad/gpghome | Directory used as the GNUPGHOME for backup GPG operations. |
 | `xroad.auxiliary-service.backup.encryption-enabled` | false | When enabled, backup archives are encrypted with GPG. |
 | `xroad.auxiliary-service.backup.encryption-keyids` | (empty) | Comma-separated list of the identifiers of additional GPG keys. When encryption is enabled, the Connector encrypts the backup archives for its own key and for these keys. |
 | `xroad.auxiliary-service.message-log.archive-cron` | `0 0 0/6 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the time-stamped messages are archived. |
 | `xroad.auxiliary-service.message-log.clean-cron` | `0 0 0/12 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the old message log records are cleaned up. |
-| `xroad.auxiliary-service.message-log.command-path` | /usr/share/xroad/bin/xroad-message-log-archiver (containers: /usr/share/xroad/scripts/containerised/message_log_archiver.sh) | Path to the message log archiver executable. |
+| `xroad.auxiliary-service.message-log.command-path` | /usr/share/xroad/bin/xroad-message-log-archiver | Path to the message log archiver executable. |
 | `xroad.auxiliary-service.rpc.enabled` | true | Enable the auxiliary service gRPC server. |
-| `xroad.auxiliary-service.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the auxiliary service gRPC server listens. |
+| `xroad.auxiliary-service.rpc.listen-address` | 127.0.0.1 | IP address on which the auxiliary service gRPC server listens. |
 | `xroad.auxiliary-service.rpc.port` | 5666 | Port on which the auxiliary service gRPC server listens. |
 | `xroad.auxiliary-service.readiness-check.kubernetes.service-host` | (empty) | Kubernetes API server hostname for readiness checks (leave empty to disable). |
 | `xroad.auxiliary-service.readiness-check.kubernetes.service-port` | (empty) | Kubernetes API server port for readiness checks. |
@@ -766,7 +759,7 @@ These parameters control how the control plane and the identity hub keep and ref
 | **Parameter**                                              | **Default value** | **Description** |
 |------------------------------------------------------------|-------------------|-----------------|
 | `xroad.dsp.issuer-data.download-wait`                      | PT2S              | When no fresh copy of a statuslist or an issuer DID document is in memory, a check starts a download from the Issuer Service and waits for it up to this time. Checks that need the same data at the same time share one download. When the download does not finish in this time, the check uses the copy stored in the database until the copy expires (see *issuerDataFreshnessSeconds* in section [4.7.2](#472-settings)). A longer wait gives a slow Issuer Service more time to answer, but a check that needs a download can take this long. The value must be above 0. Reasonable values are from 1 to 10 seconds. Accepted formats are an ISO-8601 duration (for example `PT2S`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `2s`) and a bare number of seconds (for example `2`). |
-| `xroad.dsp.issuer-data.download-retry-seconds`             | 5,10,15,20,30,60  | After a failed download, the service waits this number of seconds before it downloads the same data again. During the wait, checks use the stored copy and do not call the Issuer Service, so an outage does not cause a download for each check. Entry n of the comma-separated list is the wait after failure n in a row. The last entry repeats for all later failures. With the default value, the waits are 5, 10, 15, 20 and 30 seconds, and then 60 seconds after each later failure. Every entry is a positive whole number. An entry longer than `download-expire-after` has no effect. When *issuerDataFreshnessSeconds* is 0, this wait also decides how long the checks fail after a failed download (see section [4.7.2](#472-settings)). |
+| `xroad.dsp.issuer-data.download-retry-seconds`             | 5, 10, 15, 20, 30, 60 | After a failed download, the service waits this number of seconds before it downloads the same data again. During the wait, checks use the stored copy and do not call the Issuer Service, so an outage does not cause a download for each check. Entry n of the comma-separated list is the wait after failure n in a row. The last entry repeats for all later failures. With the default value, the waits are 5, 10, 15, 20 and 30 seconds, and then 60 seconds after each later failure. Every entry is a positive whole number. An entry longer than `download-expire-after` has no effect. When *issuerDataFreshnessSeconds* is 0, this wait also decides how long the checks fail after a failed download (see section [4.7.2](#472-settings)). |
 | `xroad.dsp.issuer-data.download-expire-after`              | PT10M             | The longest time that the service remembers the failed downloads of the same data. The time starts at the check that started the first of these downloads. After this time the failures expire: the next check starts a new download, and the wait starts again from the first entry of `download-retry-seconds`. A download that still runs at that time does not stop, but the next check starts another download. The value must be above 0. Reasonable values are from PT5M to PT10M. Accepted formats are an ISO-8601 duration (for example `PT10M`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `10m`) and a bare number of seconds (for example `600`). |
 | `xroad.dsp.issuer-data.download-timeout`                   | PT30S             | The longest time that one download of a statuslist or an issuer DID document takes, from the start of the request to the end of the response. The limit covers the whole download, also when the Issuer Service sends the answer slowly. A download that takes longer stops and counts as a failed download. The service does not repeat a download within the limit; the wait in `download-retry-seconds` applies after it. The value must be above 0. Reasonable values are from PT10S to PT30S. A DID document of a participant is not affected by this limit. Accepted formats are an ISO-8601 duration (for example `PT30S`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `30s`) and a bare number of seconds (for example `30`). |
 | `xroad.dsp.issuer-data.cache.statuslist.size`              | 1000              | The most statuslists that the service keeps in memory. A statuslist in memory is used without a new download for the time `edc.iam.credential.revocation.cache.validity` (see the second table below). When memory holds this number of statuslists, the service removes one from memory to add a new one. The removed statuslist stays in the database. With the value 0, the service keeps no statuslist in memory. Outage tolerance still works: every check needs a download, but checks that run at the same time share one download, after a failed download the checks use the stored copy, and the wait of `download-retry-seconds` still limits the calls to the Issuer Service. Allowed values are whole numbers of 0 or more. |
@@ -792,7 +785,7 @@ The Connector admin service calls the identity hub through a gRPC connection. Th
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.dataspace.identity-hub-provisioning.rpc.host` | 127.0.0.1 (containers: ds-identity-hub) | Host name or IP address that the Connector admin service uses to connect to the gRPC server of the identity hub. |
+| `xroad.dataspace.identity-hub-provisioning.rpc.host` | 127.0.0.1 | Host name or IP address that the Connector admin service uses to connect to the gRPC server of the identity hub. |
 | `xroad.dataspace.identity-hub-provisioning.rpc.port` | 5460 | Port that the Connector admin service uses to connect to the gRPC server of the identity hub. The value must match the gRPC server port of the identity hub. |
 | `xroad.dataspace.identity-hub-provisioning.rpc.deadline-after` | 60000 | Time in milliseconds after which a gRPC call to the identity hub times out. |
 
@@ -806,7 +799,7 @@ The Connector admin service calls the identity hub through a gRPC connection. Th
 | `xroad.env-monitor.system-metrics-sensor-interval` | 5s | Interval at which the system metrics sensor collects data. The value is a duration, for example `5s`. |
 | `xroad.env-monitor.limit-remote-data-set` | false | Controls the data set that the environmental monitoring returns to a remote requester.<br/>`true` – only the owner of the Connector can request and get the full data set;<br/>`false` – the optional monitoring data is not filtered out. |
 | `xroad.env-monitor.rpc.enabled` | true | Enable the env-monitor gRPC server. |
-| `xroad.env-monitor.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the env-monitor gRPC server listens. |
+| `xroad.env-monitor.rpc.listen-address` | 127.0.0.1 | IP address on which the env-monitor gRPC server listens. |
 | `xroad.env-monitor.rpc.port` | 2552 | Port on which the env-monitor gRPC server listens. |
 
 ### 3.12 Operational monitoring parameters
@@ -850,7 +843,7 @@ The admin service runs the Registry UI and the management REST API. It reads the
 | `xroad.admin-service.strict-identifier-checks` | true | Configures the validation of the identifiers (Participant code, subsystem code and so on) that the management REST API receives.<br/>`true` – an identifier must match the pattern `^[a-zA-Z0-9'()+,-.=?]*`;<br/>`false` – an identifier must not contain a colon (`:`), a semicolon (`;`), a slash (`/`), a backslash (`\`), a percent sign (`%`) or a control character. |
 | `xroad.admin-service.request-size-limit-regular` | 50KB | Maximum size of management REST API requests. |
 | `xroad.admin-service.request-size-limit-binary-upload` | 10MB | Maximum size of management REST API requests for file uploads. |
-| `xroad.admin-service.certificate-allowed-extensions` | der,crt,pem,cer | File extensions that are allowed when a certificate file is uploaded. To disable this check, leave the value empty. |
+| `xroad.admin-service.certificate-allowed-extensions` | der, crt, pem, cer | File extensions that are allowed when a certificate file is uploaded. To disable this check, leave the value empty. |
 | `xroad.admin-service.certificate-allowed-content-types` | application/x-x509-cert,text/plain | Content types that are allowed when a certificate file is uploaded. The service finds the content type from the file extension and the file contents. To disable this check, leave the value empty. |
 | `xroad.admin-service.xml-allowed-extensions` | xml | File extensions that are allowed when an XML file is uploaded. To disable this check, leave the value empty. |
 | `xroad.admin-service.xml-allowed-content-types` | text/xml,application/xml | Content types that are allowed when an XML file is uploaded. The service finds the content type from the file extension and the file contents. To disable this check, leave the value empty. |
@@ -968,7 +961,7 @@ The signer of the Registry manages the keys and the certificates of the Registry
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 ### 4.4 Registration service parameters: `xroad.registration-service`
@@ -1208,7 +1201,7 @@ The Registry Proxy also reads the parameters of the prefixes `xroad.common`, `xr
 | `xroad.signer.pin-hasher.hash-length` | 32 | Length in bytes of the hash that the signer creates when it hashes token PINs. |
 | `xroad.signer.pin-hasher.salt-length` | 16 | Length in bytes of the random salt that the signer uses when it hashes token PINs. The possible values are 8 to 64. |
 | `xroad.signer.rpc.enabled` | true | Controls whether the signer gRPC server is enabled. |
-| `xroad.signer.rpc.listen-address` | 127.0.0.1 (containers: 0.0.0.0) | IP address on which the signer gRPC server listens. |
+| `xroad.signer.rpc.listen-address` | 127.0.0.1 | IP address on which the signer gRPC server listens. |
 | `xroad.signer.rpc.port` | 5560 | TCP port on which the signer gRPC server listens. |
 
 ## 6 Parameters of several servers
@@ -1256,30 +1249,30 @@ Services with different values of these parameters cannot connect to each other.
 | `xroad.common-rpc.certificate-provisioning.wait-duration`                  | 5s                                      | Delay before the first retry after a failed load of the gRPC TLS certificate from the secret store. |
 | `xroad.common-rpc.certificate-provisioning.exponential-backoff-multiplier` | 1.5                                     | Multiplier applied to the retry delay after each consecutive failed load of the gRPC TLS certificate. |
 | `xroad.common-rpc.certificate-provisioning.exponential-max-wait-duration`  | 5m                                      | Upper limit for the retry delay after failed loads of the gRPC TLS certificate. |
-| `xroad.common-rpc.channel.signer.host`                                     | 127.0.0.1 (containers: signer)          | Host name or IP address that the services use to connect to the Signer gRPC server. |
+| `xroad.common-rpc.channel.signer.host`                                     | 127.0.0.1                               | Host name or IP address that the services use to connect to the Signer gRPC server. |
 | `xroad.common-rpc.channel.signer.port`                                     | 5560                                    | Port that the services use to connect to the Signer gRPC server. |
 | `xroad.common-rpc.channel.signer.deadline-after`                           | 60000                                   | Time in milliseconds after which a gRPC call to the Signer times out. |
-| `xroad.common-rpc.channel.softtoken-signer.host`                           | 127.0.0.1 (containers: softtoken-signer) | Host name or IP address that the services use to connect to the soft token signer gRPC server. |
+| `xroad.common-rpc.channel.softtoken-signer.host`                           | 127.0.0.1                               | Host name or IP address that the services use to connect to the soft token signer gRPC server. |
 | `xroad.common-rpc.channel.softtoken-signer.port`                           | 5561                                    | Port that the services use to connect to the soft token signer gRPC server. |
 | `xroad.common-rpc.channel.softtoken-signer.deadline-after`                 | 60000                                   | Time in milliseconds after which a gRPC call to the soft token signer times out. |
 | `xroad.common-rpc.channel.softtoken-signer.enabled`                        | false                                   | When *true*, the services send the signing requests for keys on a software token to the soft token signer instead of the Signer. |
-| `xroad.common-rpc.channel.op-monitor.host`                                 | 127.0.0.1 (containers: op-monitor)      | Host name or IP address that the services use to connect to the operational monitoring daemon gRPC server. |
+| `xroad.common-rpc.channel.op-monitor.host`                                 | 127.0.0.1                               | Host name or IP address that the services use to connect to the operational monitoring daemon gRPC server. |
 | `xroad.common-rpc.channel.op-monitor.port`                                 | 2081                                    | Port that the services use to connect to the operational monitoring daemon gRPC server. |
 | `xroad.common-rpc.channel.op-monitor.deadline-after`                       | 60000                                   | Time in milliseconds after which a gRPC call to the operational monitoring daemon times out. |
 | `xroad.common-rpc.channel.op-monitor.max-inbound-message-size`             | 16777216                                | Maximum size in bytes of a response that the operational monitoring daemon channel accepts, for example the response of a monitoring query. The minimum value is 4194304 (4 MiB). A query response over the limit fails with an error: lower `xroad.op-monitor.max-records-in-payload` or raise this limit. |
-| `xroad.common-rpc.channel.env-monitor.host`                                | 127.0.0.1 (containers: monitor)         | Host name or IP address that the services use to connect to the environmental monitoring gRPC server. |
+| `xroad.common-rpc.channel.env-monitor.host`                                | 127.0.0.1                               | Host name or IP address that the services use to connect to the environmental monitoring gRPC server. |
 | `xroad.common-rpc.channel.env-monitor.port`                                | 2552                                    | Port that the services use to connect to the environmental monitoring gRPC server. |
 | `xroad.common-rpc.channel.env-monitor.deadline-after`                      | 60000                                   | Time in milliseconds after which a gRPC call to the environmental monitoring times out. |
-| `xroad.common-rpc.channel.configuration-client.host`                       | 127.0.0.1 (containers: configuration-client) | Host name or IP address that the services use to connect to the Configuration Client gRPC server. |
+| `xroad.common-rpc.channel.configuration-client.host`                       | 127.0.0.1                               | Host name or IP address that the services use to connect to the Configuration Client gRPC server. |
 | `xroad.common-rpc.channel.configuration-client.port`                       | 5665                                    | Port that the services use to connect to the Configuration Client gRPC server. |
 | `xroad.common-rpc.channel.configuration-client.deadline-after`             | 60000                                   | Time in milliseconds after which a gRPC call to the Configuration Client times out. |
-| `xroad.common-rpc.channel.proxy.host`                                      | 127.0.0.1 (containers: proxy)           | Host name or IP address that the services use to connect to the proxy gRPC server. |
+| `xroad.common-rpc.channel.proxy.host`                                      | 127.0.0.1                               | Host name or IP address that the services use to connect to the proxy gRPC server. |
 | `xroad.common-rpc.channel.proxy.port`                                      | 5567                                    | Port that the services use to connect to the proxy gRPC server. |
 | `xroad.common-rpc.channel.proxy.deadline-after`                            | 60000                                   | Time in milliseconds after which a gRPC call to the proxy times out. |
-| `xroad.common-rpc.channel.auxiliary-service.host`                          | 127.0.0.1 (containers: auxiliary-service) | Host name or IP address that the services use to connect to the Auxiliary Service gRPC server. |
+| `xroad.common-rpc.channel.auxiliary-service.host`                          | 127.0.0.1                               | Host name or IP address that the services use to connect to the Auxiliary Service gRPC server. |
 | `xroad.common-rpc.channel.auxiliary-service.port`                          | 5666                                    | Port that the services use to connect to the Auxiliary Service gRPC server. |
 | `xroad.common-rpc.channel.auxiliary-service.deadline-after`                | 60000                                   | Time in milliseconds after which a gRPC call to the Auxiliary Service times out. |
-| `xroad.common-rpc.channel.control-plane.host`                              | 127.0.0.1 (containers: ds-control-plane) | Host name or IP address that the services use to connect to the dataspace control plane gRPC server. |
+| `xroad.common-rpc.channel.control-plane.host`                              | 127.0.0.1                               | Host name or IP address that the services use to connect to the dataspace control plane gRPC server. |
 | `xroad.common-rpc.channel.control-plane.port`                              | 5461                                    | Port that the services use to connect to the dataspace control plane gRPC server. |
 | `xroad.common-rpc.channel.control-plane.deadline-after`                    | 65000                                   | Time in milliseconds after which a gRPC call to the dataspace control plane times out. |
 
@@ -1289,7 +1282,7 @@ Read on: Connector, Registry and Registry Proxy.
 
 | **Parameter**                                  | **Default value**                         | **Description** |
 |------------------------------------------------|-------------------------------------------|-----------------|
-| `xroad.common-global-conf.source`              | FILESYSTEM (containers: REMOTE)           | Where a service reads the global configuration from. *FILESYSTEM* reads the files in `xroad.common-global-conf.configuration-path`. *REMOTE* requests the global configuration from the Configuration Client over gRPC. The value is not case-sensitive. |
+| `xroad.common-global-conf.source`              | FILESYSTEM                                | Where a service reads the global configuration from. *FILESYSTEM* reads the files in `xroad.common-global-conf.configuration-path`. *REMOTE* requests the global configuration from the Configuration Client over gRPC. The value is not case-sensitive. |
 | `xroad.common-global-conf.refresh-rate`        | 60s (Connector admin service: -1)         | Time between two refreshes of the global configuration that a service keeps in memory. A value of less than 1 second turns the refresh off. The Connector admin service sets `-1` in code, because it reloads the global configuration in its own job every 30 seconds. A value stored in the database for the admin service replaces the `-1`. |
 | `xroad.common-global-conf.configuration-path`  | /etc/xroad/globalconf                     | Absolute path to the directory where the global configuration is stored. |
 
@@ -1307,7 +1300,7 @@ Read on: Connector, Registry and Registry Proxy. The Signer reads the parameter 
 
 | **Parameter**                                  | **Default value**                | **Description** |
 |------------------------------------------------|----------------------------------|-----------------|
-| `xroad.health-check.memory.threshold-percent`  | (not set) (containers: 95)       | Maximum percentage (0 to 100) of used heap memory before the liveness health check reports DOWN. When the parameter is not set, the heap liveness check never reports DOWN. |
+| `xroad.health-check.memory.threshold-percent`  | (not set)                        | Maximum percentage (0 to 100) of used heap memory before the liveness health check reports DOWN. When the parameter is not set, the heap liveness check never reports DOWN. |
 
 ### 6.6 Configuration Client: `xroad.configuration-client`
 
@@ -1325,7 +1318,7 @@ Read on: Connector and Registry. The Registry Proxy reads only these six paramet
 | `xroad.configuration-client.configuration-anchor-file`         | /etc/xroad/configuration-anchor.xml                | Absolute file name of the configuration anchor that is used to download the global configuration. |
 | `xroad.configuration-client.configuration-anchor-storage`      | DB                                                 | Storage of the configuration anchor: *DB* or *FILE*. |
 | `xroad.configuration-client.rpc.enabled`                       | true                                               | Whether the Configuration Client starts its gRPC server. |
-| `xroad.configuration-client.rpc.listen-address`                | 127.0.0.1 (containers: 0.0.0.0)                    | IP address on which the Configuration Client gRPC server listens. |
+| `xroad.configuration-client.rpc.listen-address`                | 127.0.0.1                                          | IP address on which the Configuration Client gRPC server listens. |
 | `xroad.configuration-client.rpc.port`                          | 5665                                               | Port on which the Configuration Client gRPC server listens. |
 
 ## 7 Adding command line arguments
