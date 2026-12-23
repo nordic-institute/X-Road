@@ -2,8 +2,8 @@
 
 **Analysis**
 
-Version: 1.13  
-14.12.2026
+Version: 1.14  
+23.12.2026
 <!-- 38 pages -->
 Doc. ID: UC-MESS
 
@@ -32,6 +32,7 @@ Doc. ID: UC-MESS
 | 07.01.2025 | 1.11    | Update references                                                                                                                                                                                                                                                        | Petteri Kivimäki   |
 | 19.10.2026 | 1.12    | Operational monitoring store and query over gRPC                                                                                                                                                                                                                         | Eneli Reimets      |
 | 14.12.2026 | 1.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                      | Egidijus Milierius |
+| 23.12.2026 | 1.14    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                     | Eneli Reimets      |
 
 ## Table of Contents
 

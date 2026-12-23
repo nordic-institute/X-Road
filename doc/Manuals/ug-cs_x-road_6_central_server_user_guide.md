@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.69  
+Version: 2.70  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -95,6 +95,7 @@ Doc. ID: UG-CS
 | 14.12.2026 | 2.67    | Use the Registry file names for the automatic backup cron job and the audit log rotation                                                                                                                                                                                                                                                                                                                                               | Egidijus Milierius   |
 | 15.12.2026 | 2.68    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 | 21.12.2026 | 2.69    | The logs of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services (section 16 and the correlation id note)                                                                                                                                                                                                                                                       | Justas Samuolis      |
+| 23.12.2026 | 2.70    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                                                                                                                                                                                         | Eneli Reimets        |
 
 ## Table of Contents <!-- omit in toc -->
 

@@ -2,8 +2,8 @@
 
 **Technical Specification**
 
-Version: 1.7
-16.12.2026
+Version: 1.8
+23.12.2026
 
 Doc. ID: ARC-TM
 
@@ -21,6 +21,7 @@ Doc. ID: ARC-TM
  09.12.2026 | 1.5     | Clarify in the TM-04 control that all metaservices, including `getWsdl` and `getOpenAPI`, are answered to any X-Road member by design; clarify in the TM-03 control that unexpired earlier configuration is accepted and that the Configuration Proxy signs it again with its own validity period, and in the TM-05 control that management requests carry no replay protection of their own and which request types take effect on arrival | Petteri Kivimäki
  14.12.2026 | 1.6     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                                                                                                                                                                                         | Egidijus Milierius 
  16.12.2026 | 1.7     | Updated the section references to the Registry architecture document | Justas Samuolis
+ 23.12.2026 | 1.8     | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets
 
 ## Table of Contents
 

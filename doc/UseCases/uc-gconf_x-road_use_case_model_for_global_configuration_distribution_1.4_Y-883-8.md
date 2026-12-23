@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Global Configuration Distribution
 **Analysis**
 
-Version: 1.9  
-14.12.2026
+Version: 1.10  
+23.12.2026
 Doc. ID: UC-GCONF
 
 -----------------
@@ -28,6 +28,7 @@ Doc. ID: UC-GCONF
 | 25.08.2021 | 1.7     | Update X-Road references from version 6 to 7                                                                                                                                                                                                                                     | Caro Hautamäki     |
 | 07.02.2023 | 1.8     | Updates regarding the validation-program property for optional configuration parts                                                                                                                                                                                               | Justas Samuolis    |
 | 14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                              | Egidijus Milierius |
+| 23.12.2026 | 1.10    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                             | Eneli Reimets      |
 
 
 ## Table of Contents

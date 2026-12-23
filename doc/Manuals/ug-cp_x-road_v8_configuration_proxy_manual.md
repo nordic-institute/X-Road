@@ -1,6 +1,6 @@
 # X-Road 8: Registry Proxy Manual
 
-Version: 1.1  
+Version: 1.2  
 Doc. ID: UG-CP-8
 
 ## Version History
@@ -9,6 +9,7 @@ Doc. ID: UG-CP-8
 |------------|---------|-----------------|-----------------|
 | 11.12.2026 | 1.0     | Initial version | Justas Samuolis |
 | 21.12.2026 | 1.1     | The log file is named `registry-proxy.log` | Justas Samuolis |
+| 23.12.2026 | 1.2     | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets   |
 
 ## Table of Contents
 

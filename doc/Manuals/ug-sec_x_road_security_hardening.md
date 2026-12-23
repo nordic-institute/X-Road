@@ -1,6 +1,6 @@
 # X-Road: Security hardening guidelines <!-- omit in toc -->
 
-Version: 0.9  
+Version: 0.10  
 Doc. ID: UG-SEC
 
 ## Version history <!-- omit in toc -->
@@ -16,6 +16,7 @@ Doc. ID: UG-SEC
 | 22.04.2026 | 0.7     | Remove RHEL 8 and add RHEL 10 support                                                                                              | Eneli Reimets     |
 | 17.08.2026 | 0.8     | Restructure by audience, add software token PIN policy, backup encryption, message log, audit log forwarding and deployment models | Petteri Kivimäki  |
 | 14.12.2026 | 0.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                | Egidijus Milierius |
+| 23.12.2026 | 0.10    | Updated the references to the X-Road 8: System Parameters User Guide                                                               | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 <!-- toc -->
@@ -277,7 +278,7 @@ The software token PIN protects the private keys that the signer holds on a soft
 
 X-Road ships with the PIN policy switched off. The system parameter `enforce-token-pin-policy` defaults to `false` in the `[signer]` section on all three components, so a software token PIN of any length and composition is accepted. This is a deliberate exception to the deny-by-default principle that X-Road otherwise follows \[[ARC-TM](#Ref_ARC-TM)\], and it is recommended to enable the policy.
 
-Some country-specific meta-packages set the parameter already. For example, the Finnish and Estonian Connector packages both ship `enforce-token-pin-policy = true`, so on those installations the policy is in force without further configuration. Check the effective value before assuming it is unset. The parameter is described for each component in [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) sections "Signer parameters: [signer]".
+Some country-specific meta-packages set the parameter already. For example, the Finnish and Estonian Connector packages both ship `enforce-token-pin-policy = true`, so on those installations the policy is in force without further configuration. Check the effective value before assuming it is unset. The parameter is described for each component in [UG-SYSPAR-8](#Ref_UG-SYSPAR-8), in the sections [3.4.1](ug-syspar_x-road_v8_system_parameters.md#341-signer-parameters-xroadsigner) (Connector), [4.3](ug-syspar_x-road_v8_system_parameters.md#43-signer-parameters-xroadsigner) (Registry) and [5.2](ug-syspar_x-road_v8_system_parameters.md#52-signer-parameters-xroadsigner) (Registry Proxy), all titled "Signer parameters: `xroad.signer`".
 
 To enable it, add the following to `/etc/xroad/conf.d/local.ini` and then restart signer:
 
@@ -404,7 +405,7 @@ Copy the `.crt` file (PEM or DER) into the `/etc/pki/ca-trust/source/anchors` fo
 
 Run `sudo update-ca-trust extract`.
 
-It is possible to disable the verification of the global configuration endpoint’s TLS certificate via system properties. The verification may be disabled in test and development environments. Instead, the verification must always be enabled in production environments. System parameters are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section "Configuration Client parameters: [configuration-client]".
+It is possible to disable the verification of the global configuration endpoint’s TLS certificate via system properties. The verification may be disabled in test and development environments. Instead, the verification must always be enabled in production environments. System parameters are specified in the [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) section [6.6](ug-syspar_x-road_v8_system_parameters.md#66-configuration-client-xroadconfiguration-client) "Configuration Client: `xroad.configuration-client`".
 
 <a id="ug-sec-message-log" class="anchor"></a>
 

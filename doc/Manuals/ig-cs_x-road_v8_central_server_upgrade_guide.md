@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.14
+Version: 1.15
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -26,6 +26,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 | 21.12.2026 | 1.14    | The log and logback files of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services: step 13, troubleshooting and the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
+| 23.12.2026 | 1.15    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                          | Eneli Reimets      |
 
 ## License
 

@@ -2,7 +2,7 @@
 
 # User Guide
 
-Version: 0.12  
+Version: 0.13  
 Doc ID: UG-OPMONSYSPAR
 
 | Date       | Version | Description                                                                                                             | Author             |
@@ -18,6 +18,7 @@ Doc ID: UG-OPMONSYSPAR
 | 11.11.2026 | 0.10    | Added the parameters of the file-based TLS identity of an external operational monitoring daemon                        | Eneli Reimets      |
 | 23.11.2026 | 0.11    | Added the column *Set on*. Documented the default of *xroad.proxy.addon.op-monitor.enabled* in the country profiles     | Eneli Reimets      |
 | 14.12.2026 | 0.12    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                     | Egidijus Milierius |
+| 23.12.2026 | 0.13    | Updated the references to the X-Road 8: System Parameters User Guide                                                    | Eneli Reimets      |
 
 ## Table of Contents
 

@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.35
+Version: 1.36
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -43,6 +43,7 @@ Doc. ID: UG-SS-SIDECAR
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
 | 10.12.2026 | 1.34    | Document external secret store trust variables, contents and the 7.8.3 migration's external store connection | Marc David                |
 | 14.12.2026 | 1.35    | Use the image name `xroad-connector-sidecar`                     | Egidijus Milierius        |
+| 23.12.2026 | 1.36    | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets             |
 
 ## License
 

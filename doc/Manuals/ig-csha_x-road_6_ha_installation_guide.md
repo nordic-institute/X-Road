@@ -1,7 +1,7 @@
 # Central Server High Availability Installation Guide <!-- omit in toc -->
 **X-ROAD 7**
 
-Version: 1.30
+Version: 1.31
 Doc. ID: IG-CSHA
 
 ---
@@ -43,6 +43,7 @@ Doc. ID: IG-CSHA
 | 25.11.2026 | 1.28    | Document the database conditions of a cluster, the connection pools and the installer checks of the database address. Remove the text about secondary database hosts and the PostgreSQL versions below 15. State that the write address is set at the first installation, add the OpenBao and admin service connection pool defaults, preseed the database address and describe the upgrade with an existing host list | Ričardas Bučiūnas  |
 | 08.12.2026 | 1.29    | Use the Registry package and unit names                                                                                                                                                                                                                                                                                                                                                                                | Egidijus Milierius |
 | 10.12.2026 | 1.30    | Link the X-Road 7.8.3 cluster upgrade path of the upgrade guide                                       | Ričardas Bučiūnas  |
+| 23.12.2026 | 1.31    | Updated the references to the X-Road 8: System Parameters User Guide                                  | Eneli Reimets      |
 
 
 ## Table of Contents <!-- omit in toc -->

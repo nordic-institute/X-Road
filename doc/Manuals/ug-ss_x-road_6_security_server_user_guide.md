@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 2.129
+Version: 2.130
 Doc. ID: UG-SS
 
 ---
@@ -158,6 +158,7 @@ Doc. ID: UG-SS
 | 14.12.2026 | 2.127   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-connector-address): the dataspace TLS certificate always names the registered address                                                                                                                                                                                                              | Andres Rosenthal           |
 | 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 | 21.12.2026 | 2.129   | The log files in [17.1 System Services](#171-system-services) are named after the services: `confclient.log`, `opmonitor.log`, `auxiliary-service.log`, `clientproxy-access.log`, `serverproxy-access.log` and `proxy-ui-api-access.log` | Justas Samuolis      |
+| 23.12.2026 | 2.130   | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                     | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->

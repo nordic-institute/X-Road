@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Connector Management
 **Analysis**
 
-Version: 1.15
-14.12.2026
+Version: 1.16
+23.12.2026
 <!-- 49 pages -->
 Doc. ID: UC-SS
 
@@ -35,6 +35,7 @@ Date       | Version | Description                                              
 09.11.2021 | 1.13    | Update key deletion use cases to match current implementation | Janne Mattila
 17.03.2025 | 1.14    | Syntax and styling | Pauline Dimmek
 14.12.2026 | 1.15    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius 
+23.12.2026 | 1.16    | Updated the references to the X-Road 8: System Parameters User Guide                | Eneli Reimets      
 
 <!-- tocstop -->
 

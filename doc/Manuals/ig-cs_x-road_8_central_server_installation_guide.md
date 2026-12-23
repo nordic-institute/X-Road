@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.12
+Version: 1.13
 Doc. ID: IG-CS-8
 
 ---
@@ -21,6 +21,7 @@ Doc. ID: IG-CS-8
 | 08.12.2026 | 1.10    | Raise the recommended RAM to 4 GB, add the initial configuration, the installation error handling and the manual database migrations, correct the database properties                                                        | Justas Samuolis   |
 | 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
 | 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
+| 23.12.2026 | 1.13    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                         | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 

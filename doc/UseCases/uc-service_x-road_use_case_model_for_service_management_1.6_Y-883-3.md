@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Service Management
 **Analysis**
 
-Version: 1.11  
-14.12.2026
+Version: 1.12  
+23.12.2026
 <!-- 45 pages -->
   
 Doc.ID: UC-SERVICE
@@ -32,6 +32,7 @@ Doc.ID: UC-SERVICE
 | 25.08.2021 | 1.9     | Update X-Road references from version 6 to 7                                                                          | Caro Hautamäki   |
 | 17.04.2023 | 1.10    | Remove central services support                                                                                       | Justas Samuolis  |
 | 14.12.2026 | 1.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                   | Egidijus Milierius |
+| 23.12.2026 | 1.12    | Updated the references to the X-Road 8: System Parameters User Guide                                                  | Eneli Reimets      |
 
 <!-- toc -->
 

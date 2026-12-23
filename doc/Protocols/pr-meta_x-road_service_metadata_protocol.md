@@ -4,7 +4,7 @@
 
 **Technical Specification**
 
-Version: 2.17  
+Version: 2.18  
 Doc. ID: PR-META
 
 ---
@@ -35,6 +35,7 @@ Doc. ID: PR-META
 | 29.04.2025 | 2.15    | Update JSON Schema for *listClients* and XML and JSON examples    | Ovidijus Narkevičius |
 | 22.08.2025 | 2.16    | Update Security Server default HTTP and HTTPS ports               | Petteri Kivimäki     |
 | 14.12.2026 | 2.17    | Updated terminology: Connector, Participant and Dataspace; fixed section links; added note on names kept on the wire | Egidijus Milierius   |
+| 23.12.2026 | 2.18    | Updated the references to the X-Road 8: System Parameters User Guide                                                 | Eneli Reimets        |
 
 ## Table of Contents <!-- omit in toc --> 
 
