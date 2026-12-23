@@ -89,7 +89,7 @@ Figure 1 X-Road Security Architecture depicts the X-Road environment and its act
 <a id="_X_Road_security_architecture" class="anchor"></a>
 ![](img/arc-sec_x-road_security_architecture_diagram.svg)
 
-Figure 1. X-Road security architecture.
+Figure 1. X-Road security architecture. The figure does not show federation (see chapter 12).
 
 The identity of each organisation (X-Road Service Provider or Service Consumer) and technical entry point (Connector) is verified using certificates that are issued by a trusted Certification Authority (CA) when an organisation joins an X-Road ecosystem. The identities are maintained centrally, but all the data is exchanged directly between a consumer and provider. Message routing is based on organisation and service level identifiers that are mapped to physical network locations of the services by X-Road. All the evidence regarding data exchange is stored locally by the data exchange parties, and no third parties have access to the data. Time-stamping and digital signature together guarantee non-repudiation of the data sent via X-Road.
 
@@ -97,6 +97,8 @@ X-Road 8 has two kinds of calls:
 
   * An unnegotiated call works like a call in X-Road 7. The provider's Connector checks the access rights when the call arrives.
   * A negotiated call uses the Dataspace Protocol (DSP). The Connectors first agree on access, and then the message is exchanged.
+
+The client Connector selects the kind of call (see chapter 7.1).
 
 For negotiated calls, trust also rests on participant DIDs (decentralised identifiers) and membership credentials. Each Participant that a Connector serves in the Dataspace Protocol has a participant DID. The Issuer Service in the Registry issues a membership credential to that DID. The credential states that the Participant is a member of the Dataspace. For details, refer to \[[ARC-G](#Ref_ARC-G)\] sections 2.1, 2.2 and 3.3.
 
@@ -158,8 +160,9 @@ X-Road messages transmitted over the public Internet are secured using digital s
 The connections are protected as follows:
 
   * **Message transport between Connectors** uses mutual TLS with the authentication certificates of the Connectors. This applies to unnegotiated and negotiated calls.
-  * **Dataspace Protocol (DSP) connections** between Connectors, used to agree on access, use server-side TLS with a Dataspace TLS certificate. The server does not ask for a client certificate. The caller proves its identity with a token of the Decentralized Claims Protocol (DCP). A Connector accepts a Dataspace TLS certificate only from a certification authority that the Dataspace approves for this purpose. Otherwise, the connection fails.
-  * **Connections between the Connector and information systems** that provide and consume services can use HTTP, HTTPS without client authentication, or HTTPS. The Connector administrator selects the connection type. HTTPS uses X-Road-internal TLS certificates. HTTP does not protect the data.
+  * **Dataspace Protocol (DSP) connections** between Connectors, used to agree on access, use server-side TLS with a Dataspace TLS certificate. The server does not ask for a client certificate. The caller proves its identity with a token of the Decentralised Claims Protocol (DCP). A Connector accepts a Dataspace TLS certificate only from a certification authority that the Dataspace approves for this purpose. Otherwise, the connection fails. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 3.3.
+  * **Connections for credential requests, credential delivery, DID documents and status lists** use server-side TLS with a Dataspace TLS certificate. Credential requests and credential delivery carry DCP tokens. DID documents and status lists are public.
+  * **Connections between the Connector and information systems** that provide and consume services can use HTTP, HTTPS without client authentication, or HTTPS with client certificate authentication. The Connector administrator selects the connection type. HTTPS uses X-Road-internal TLS certificates. HTTP does not protect the data.
   * **Internal connections between X-Road services** over gRPC use mutual TLS by default.
 
 Backups are always signed. Encryption of backups is off by default. When it is on, the encryption keys are kept in a GPG keyring on the host. For details, refer to \[[UG-SS](#Ref_UG-SS)\] section 13.4.
@@ -170,9 +173,9 @@ For compliance with the security principle of integrity, the objective is to ens
 
 X-Road incorporates a public key infrastructure (PKI) whereby a certification authority (CA) issues authentication certificates to Connectors and signing certificates to Participant organisations. The CA processes certificate signing requests conforming to \[[PKCS10](#Ref_PKCS10)\].
 
-All X-Road messages are signed by the signing key of the organisations that send the messages. Message logging is enabled by default. This means that both message headers and message bodies are logged. Logging of message bodies may be disabled on Connector level or for selected subsystems. By default, the logs are stored as plaintext on the Connector, but encryption can be enabled by the Connector administrator. The message log is a built-in part of the Connector. It can be turned off with the setting `xroad.proxy.message-log.enabled=false`.
+All X-Road messages are signed by the signing key of the organisations that send the messages. Message logging is enabled by default. Message headers and message bodies are logged by default, but some country profiles turn off the logging of message bodies. Logging of message bodies may be disabled on Connector level or for selected subsystems. By default, the logs are stored as plaintext on the Connector, but encryption can be enabled by the Connector administrator. The message log is a built-in part of the Connector. It can be turned off with the setting `xroad.proxy.message-log.enabled=false`.
 
-The configuration of the Dataspace (global configuration) is signed by the Registry. A Connector checks the signature with the information in its configuration anchor before it uses the configuration. The global configuration has a validity period. After it expires, the Connector stops processing requests.
+The configuration of the Dataspace (global configuration) is signed by the Registry, or by the Registry Proxy that serves it. A Connector checks the signature with the information in its configuration anchor before it uses the configuration. The global configuration has a validity period. After it expires, the Connector stops processing requests.
 
 For negotiated calls, the following data is also signed:
 
@@ -187,18 +190,21 @@ Availability is a cornerstone of critical infrastructure. X-Road is designed so 
 
   * The Connector uses its cached global configuration until the validity period of the configuration ends.
   * Negotiated calls also depend on data that the Issuer Service in the Registry publishes: the DID document of the issuer and the credential status lists. Connectors keep a copy of this data. If the Issuer Service does not answer, a Connector uses the copy for up to 10 minutes (by default) after its normal cache time ends. With the default settings, a copy is used for at most 15 minutes (DID document) or 25 minutes (status list) after the download. After that, negotiated calls that need the data fail.
-  * When the message log is on, message exchange stops if time-stamping fails for longer than the configured period (4 hours by default). Country profiles can set a different period.
+  * When the message log is on, message exchange stops if time-stamping fails for longer than the configured period (4 hours by default). Country profiles can set a different period. A period of 0 turns this check off.
+  * The Connector uses a cached OCSP response for at most the maximum lifetime that the global configuration sets (1 hour by default, counted from the time of the response). The next update time of the response can end this earlier. Without a newer response, the certificate check fails (see chapter 15).
 
-A Connector also depends on its own database and secret store (OpenBao). After a restart, the Signer needs the token PIN before it can sign. Token autologin provides the PIN automatically, but it is not on by default.
+A Connector also depends on its own database and secret store (OpenBao). The secret store keeps the PIN of a token from login until the token is logged out or its PIN is changed. At start-up, the Signer also copies PINs from its configuration to the secret store, even when token autologin is off. The Signer opens a software token when its PIN is in the secret store, also after a restart. Token autologin, off by default, logs in the tokens at start-up with the stored PINs. Without a PIN in the secret store or in the Signer configuration, signing waits until an administrator enters the PIN. When token autologin is off, an administrator must also log in to a hardware token after each restart.
 
 X-Road Connectors incorporate denial-of-service mitigation functionality on the port that receives messages from other Connectors. By default, it limits the number of parallel connections and requires a minimum number of free file handles. Limits for CPU load and memory use also exist, but with their default values they never take effect. The administration APIs limit the number of requests from one IP address. X-Road services restart automatically if they fail. 
 
 To fortify the availability of the entire X-Road system, the service consumer’s/user's and service provider's Connectors may be set up in a redundant configuration as follows:
 
   * One service user can use multiple Connectors in parallel to perform requests.
-  * If a service provider connects multiple Connectors to the network to provide the same services, the client Connector uses the Connector that responds first. For a negotiated call, a Connector with which an agreement already exists is tried first. This is not load balancing.
+  * If a service provider connects multiple Connectors to the network to provide the same services, the client Connector uses the Connector that responds first. For a negotiated call, a Connector with which an agreement already exists is tried first. The load is not divided evenly between the Connectors.
   * If one of the service provider's Connectors is offline, it does not respond, and the client Connector uses another available Connector.
   * A negotiated call that fails with a connection error before any data is sent can be retried on another Connector of the service provider. This requires that the retry setting is on (the default) and that the request can be sent again. The client Connector negotiates access with the other Connector, and that Connector applies its own access rights.
+
+A Registry Proxy can also increase availability, because it is an additional source of the global configuration. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 2.6.
 
 ## 6 Authentication
 
@@ -212,7 +218,7 @@ X-Road enforces organisation-level authentication (and authorization) mechanisms
 
 An X-Road organisation’s client information system Connector acts as the entry point to all the X-Road services. The client information system is responsible for implementing an end user authentication and access control mechanism that complies with the requirements of the particular Dataspace. The identity of the end user may be made available to the service provider by including it in the service request. 
 
-In a negotiated call, the provider side also authenticates the caller with the Decentralized Claims Protocol (DCP). The caller presents a token signed with the key of its participant DID, and its membership credential. The DID keys are kept in the secret store. The Issuer Service signs the credential. A Connector accepts credentials only from the trusted issuers that the global configuration lists. If the check fails, access is not granted.
+In a negotiated call, the two Connectors authenticate each other with the Decentralised Claims Protocol (DCP). Each Connector presents a token signed with the key of its DID, and its membership credential. The DID keys are kept in the secret store. A Connector accepts credentials only from the trusted issuers that the global configuration lists. If the check fails, access is not granted. For details, refer to \[[ARC-G](#Ref_ARC-G)\] sections 2.2 and 3.3.
 
 In case a Connector becomes compromised, its message traffic can be blocked by revoking its authentication certificate or removing it from the Registry's configuration. Similarly, a selected Participant organisation or subsystem can be blocked out centrally without affecting other Connectors, Participants or subsystems.
 
@@ -230,14 +236,16 @@ For compliance with the security principle of least privilege, the objective is 
 
 ### 7.1 Messaging Access Control
 
-X-Road handles access control during data exchange between registered Participants. A service provider is responsible for managing access rights to its services. Publishing services via X-Road does not automatically provide other Participants access to the services. 
+X-Road handles access control during data exchange between registered Participants. A service provider is responsible for managing access rights to its services. Publishing services via X-Road does not automatically provide other Participants access to the services. Metadata services are an exception: a Connector answers them for every Participant, without an access rights check.
 
 Access rights are granted separately for each subsystem of the service provider. They can cover a whole service or single endpoints of a service (method and path). They can be granted to subsystems, global groups and local groups.
+
+The client Connector selects the kind of call. It negotiates when the provider has published a participant DID. For monitoring requests, and for management requests that go through the Management Connector, it negotiates when the provider's Connector has published a system DID. Otherwise, the call is unnegotiated. Calls to metadata services are never negotiated. A failed negotiation never becomes an unnegotiated call. While unnegotiated calls are not refused (the default), a provider's Connector also accepts one from a Connector that could negotiate.
 
 How access is checked depends on the kind of call:
 
   * **Unnegotiated call:** the service provider's Connector checks the access rights when the request arrives. Connectors cache access rights for up to 60 seconds by default.
-  * **Negotiated call:** the Connectors first agree on access over the Dataspace Protocol (DSP). The call is then authorised by a short-lived agreement token that is signed on the service provider side. The token is valid for 60 seconds by default.
+  * **Negotiated call:** the Connectors first agree on access over the Dataspace Protocol (DSP). The call is then authorised by a short-lived agreement token that is signed on the service provider side. The token is valid for 60 seconds by default. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 3.3.
     * A token for one subsystem carries the endpoints that the access rights granted when the token was issued. At call time, the provider checks the token only. A removed access right therefore stops negotiated calls within about the validity time of the token.
     * For a token that covers a group, or that names only a service, the provider also checks the access rights at call time. The same cache applies to the access rights.
 
@@ -251,7 +259,7 @@ When the end user is successfully authenticated, least privilege-based access co
 
 Details on user roles and associated access controls are described in \[[UG-SS](#Ref_UG-SS)\] section 2 for the Connector and in \[[UG-CS](#Ref_UG-CS)\] section 2 for the Registry.
 
-In X-Road, access control starts by denying all access by default. API requests require authentication, except for the API description, and the creation of the first administrator user and its status check. That creation is possible only with database user accounts, before the first administrator exists. In addition, the API controllers by convention deny all access, and each operation then allows only the users who have the required permission. With this convention, a new operation that has no authorisation rule is not available to any role. The convention is applied in the code of each controller. The common security filter only requires that the caller is authenticated.
+In X-Road, access control starts by denying all access by default. API requests require authentication, except for the API description, and the creation of the first administrator user and its status check. That creation is possible only with database user accounts, before the first administrator exists. In addition, most API controllers by convention deny all access, and each operation then allows only the users who have the required permission. A few controllers have a wider rule. With this convention, a new operation that has no authorisation rule is not available to any role. The convention is applied in the code of each controller. The common security filter only requires that the caller is authenticated.
 
 ### 7.3 Minimum Supported Client Connector Version
 
@@ -282,19 +290,19 @@ Validating the business content of a message is the task of the information syst
 
 ## 9 Logging
 
-For compliance with the security principle of non-repudiation, all messages processed by X-Road are usable as digital evidence. The technical solution complies with requirements for digital seals according to regulation for electronic identification and trust services for electronic transactions \[[EIDAS](#Ref_EIDAS)\]. EIDAS defines two levels for digital seals: 1) advanced and 2) qualified. A qualified seal is an advanced seal that is created by a qualified electronic seal creation device and is based on a qualified certificate for electronic seals. A hardware security module (HSM) meets the device requirement only if it is a qualified device. X-Road supports HSMs, and Dataspace Operators can choose the CAs that are used in their environments. If these requirements are not met, the digital seals created by X-Road are not qualified.
+For compliance with the security principle of non-repudiation, messages that the message log records in full are usable as digital evidence. The technical solution complies with requirements for electronic seals according to regulation for electronic identification and trust services for electronic transactions \[[EIDAS](#Ref_EIDAS)\]. EIDAS defines three levels of electronic seals: 1) electronic seal, 2) advanced electronic seal and 3) qualified electronic seal. A qualified electronic seal is an advanced electronic seal that is created by a qualified electronic seal creation device and is based on a qualified certificate for electronic seals. A qualified certificate is issued by a provider on an EU trusted list. A hardware security module (HSM) meets the device requirement only if it is a qualified device. X-Road supports HSMs, and Dataspace Operators can choose the CAs that are used in their environments. Whether the seals are advanced or qualified depends on the keys and certificates that the Participant uses.
 
 X-Road incorporates the following logs:
 
   * **Audit log** – log where user-configured changes to the system state or configuration (via the user interface or the administration API) are logged, regardless of whether the outcome was a success or failure.
-  * **Message log** – provides the means to prove the reception of a regular request or response message to a third party. Messages exchanged between Connectors are signed, and TLS encrypts them while they are transmitted. For every regular request and response, the Connector produces a complete signed and timestamped document. By default, each message is signed separately. Batch signing, where one signature covers several messages, is a setting that some country profiles turn on. The purpose of the message log is to provide the means to prove to a third party the reception of a request/response message. The Connector messagelog saves each request and response message sent through the Connector to the messagelog database. The request and the response are saved as separate log records. Periodically (by default every six hours), the log archiver reads all time-stamped records that are not archived from the database, writes them to disk, and updates the records in the database, marking them as archived. By default, all the message archives on the disk are grouped together, but it's possible to group them by Participant or subsystem by adjusting the settings.  Every twelve hours, the log cleaner executes a bulk delete removal of all archived records that are older than a configurable age; the default is thirty days. Message archiving interval lengths are configurable via configuration settings. The stored messages can be encrypted at rest; the configuration settings allow switching on encryption for messagelog and message archives separately. The encryption keys are kept in the secret store (OpenBao). The Connector administrator is responsible for transferring the archived log files into long term storage. Such storage components are organisation-specific.
+  * **Message log** – provides the means to prove the reception of a regular request or response message to a third party. Messages exchanged between Connectors are signed, and TLS encrypts them while they are transmitted. While the message log is on, the Connector produces a signed and timestamped document for every regular request and response. By default, the message log record contains the message body, unless a country profile turns this off. A log record without the message body cannot be verified later and cannot be used as evidence. By default, each message is signed separately. Batch signing, where one signature covers several messages, is a setting that some country profiles turn on. The Connector messagelog saves each request and response message sent through the Connector to the messagelog database. The request and the response are saved as separate log records. Periodically (by default every six hours), the log archiver reads all time-stamped records that are not archived from the database, writes them to disk, and updates the records in the database, marking them as archived. By default, all the message archives on the disk are grouped together, but it's possible to group them by Participant or subsystem by adjusting the settings.  Every twelve hours, the log cleaner executes a bulk delete removal of all archived records that are older than a configurable age; the default is thirty days. Message archiving interval lengths are configurable via configuration settings. The stored messages can be encrypted at rest; the configuration settings allow switching on encryption for messagelog and message archives separately. The encryption keys are kept in the secret store (OpenBao). The Connector administrator is responsible for transferring the archived log files into long term storage. Such storage components are organisation-specific.
   * **System service log** – log which is made from a running system service of a Connector, for example from the proxy, signer, configuration client, administration, auxiliary, monitoring, DSP control plane and identity hub services, and from the secret store.
 
-If a message log audit is required, the signed document of each message can be downloaded from the Connector, using the query identifier of the message and the client identifier. The message log archives are ZIP files that contain linking information (a hash chain) between the archived records. When archive encryption is on, the archive files are also encrypted.
+If a message log audit is required, the signed document of a message can be downloaded from the Connector while its record is in the message log database, using the query identifier of the message and the client identifier. After the log cleaner removes the record, the signed document is only in the message log archives. The message log archives are ZIP files that contain linking information (a hash chain) between the archived records. When archive encryption is on, the archive files are also encrypted.
 
 ## 10 Time-Stamping
 
-Also related to the security principle of non-repudiation (and integrity), a time-stamping authority enforces use of a time-stamping protocol by Connectors to ensure long-term proof value of exchanged messages. The issued time stamps certify the existence of the messages at a certain point of time and the Connectors log all of the messages and their signatures. These logs are periodically time-stamped to create long-term proof.
+Also related to the security principle of non-repudiation (and integrity), a time-stamping authority enforces use of a time-stamping protocol by Connectors to ensure long-term proof value of exchanged messages. The issued time stamps certify the existence of the messages at a certain point of time. While the message log is on, the Connectors log the messages and their signatures. These logs are periodically time-stamped to create long-term proof.
 
 X-Road uses batch time-stamping (refer to \[[BATCH-TS](#Ref_BATCH-TS)\]). This reduces the load of the time-stamping service. The load depends mainly on the number of Connectors in the system, not on the number of messages exchanged over the X-Road.
 
@@ -302,7 +310,7 @@ X-Road supports creating time-stamps synchronously for each message too. Using s
 
 The time-stamping feature is directly related to message logging. If the message log is turned off, no time-stamping will occur. However, disabling only message body logging does not affect time-stamping.
 
-While the message log is on, a time-stamping authority must be configured on the Connector. Without it, the Connector refuses messages. If time-stamping fails for longer than the configured period, message exchange stops (see chapter 5).
+While the message log is on, a time-stamping authority must be configured on the Connector. Without it, the Connector refuses messages. Chapter 5 describes what happens when time-stamping keeps failing.
 
 ## 11 Updatability
 
@@ -316,7 +324,7 @@ To make the federating systems aware of each other, the external configuration a
 
 The trusted anchors are distributed to the Connectors as a part of the internal configuration. A Connector uses the trusted anchors to download external configuration from the federation partners only when the Connector administrator allows it. By default, a Connector does not allow any federation partner. The external configuration contains the information that the Connectors of the partner Dataspaces need to communicate with each other. For details, refer to \[[UG-SS](#Ref_UG-SS)\] section 18.
 
-Dataspace trust for negotiated calls covers only the credential issuers and the Dataspace TLS certification authorities of the own Dataspace. Negotiated calls to a federated Dataspace are therefore not supported in X-Road 8.0. Except for metaservice requests, a Connector always negotiates when the provider's Connector has published a participant DID. Calls between X-Road 8 Connectors of federated Dataspaces can therefore fail, even when unnegotiated calls are allowed. A service provider that refuses unnegotiated calls (see chapter 7) cannot serve consumers of a federated Dataspace.
+Dataspace trust for negotiated calls covers only the credential issuers and the Dataspace TLS certification authorities of the own Dataspace. Negotiated calls to a federated Dataspace are therefore not supported in X-Road 8.0. Except for metaservice requests, a Connector always negotiates when the provider's Connector has published the DID that applies to the call (see chapter 7.1). Calls between X-Road 8 Connectors of federated Dataspaces can therefore fail, even when unnegotiated calls are allowed. A service provider that refuses unnegotiated calls (see chapter 7) cannot serve consumers of a federated Dataspace.
 
 To end a federation relationship with a Dataspace, the trusted anchor of that Dataspace must be deleted from the Registry.
 
@@ -324,7 +332,7 @@ For further information on X-Road Trust Federation, refer to \[[UC-FED](#Ref_UC-
 
 ## 13 Standardised Protocols
 
-For compliance with security principle of economy of mechanism, Participant organisations are not required to implement security-dependent methods for data exchange; they are able to connect to any number of service providers via the following standardized protocols that ensure security-supportive functional consistency. For details of X-Road protocols, refer to the Technical Architecture \[[ARC-G](#Ref_ARC-G)\]. Summaries of the protocols are as follows:
+For compliance with security principle of economy of mechanism, Participant organisations are not required to implement security-dependent methods for data exchange; they are able to connect to any number of service providers via the following standardized protocols that ensure security-supportive functional consistency. For details of X-Road protocols, refer to the X-Road Architecture \[[ARC-G](#Ref_ARC-G)\]. Summaries of the protocols are as follows:
 
   * Message Protocol is used by service client and service provider information systems for communicating with the X-Road Connector. It has a SOAP and a REST variant.
   * Message Transport Protocol is used by Connector to exchange service requests and service responses. The protocol is based on HTTPS and uses mutual certificate-based TLS authentication. A negotiated call also carries an agreement token.
@@ -333,11 +341,11 @@ For compliance with security principle of economy of mechanism, Participant orga
   * Download Signed Document Protocol may be used by the information systems to download signed containers from the Connector's message log. In addition, the service provides a convenience method for downloading global configuration that may be used to verify the signed containers.
   * Management Services Protocol is used by Connectors to perform management tasks such as registering a Connector client or deleting an authentication certificate. The Management Services Protocol is implemented by two web services: Participant Management Web Service and Registration Web Service. The Participant Management Web Service is implemented as a standard X-Road service that is offered by the organisation managing the Dataspace. The Participant Management Web Service is accessed by Connectors through the Management Connector. Instead, the Registration Web Service is implemented as a separate web service that is accessed directly by Connectors. Both web services translate the incoming SOAP requests to REST calls for the Registry management REST API. Management requests also register the DIDs that a Connector uses. The registration of the system DID goes to the Registration Web Service. The registration of a participant DID goes through the Management Connector. 
   * Online Certificate Status Protocol (OCSP) is used by the Connectors to query the validity information about the signing and authentication certificates. OCSP protocol is a synchronous protocol that is offered by the OCSP responder belonging to a certification authority. In X-Road, each Connector is responsible for downloading and caching the validity information about its certificates. The OCSP responses are sent to the other Connectors as part of the message transport protocol to ensure that the Connectors do not need to discover the OCSP service used by the other party. The Issuer Service also checks the OCSP response in a request for a membership credential. 
-  * Time-Stamping Protocol is used by Connectors to ensure long-term proof value of  exchanged messages. The Connectors log all messages and their signatures. These logs are periodically time-stamped to create long-term proof. By default, time-stamping is used in an asynchronous manner, so a short unavailability of the time-stamping service does not directly affect the X-Road message exchange. If time-stamping fails for longer than the configured period, message exchange stops. With synchronous time-stamping, each message depends on the time-stamping service.
+  * Time-Stamping Protocol is used by Connectors to ensure long-term proof value of  exchanged messages. While the message log is on, the Connectors log the messages and their signatures. These logs are periodically time-stamped to create long-term proof. By default, time-stamping is used in an asynchronous manner, so a short unavailability of the time-stamping service does not directly affect the X-Road message exchange (see chapter 5). With synchronous time-stamping, each message depends on the time-stamping service.
   * Automated Certificate Management Environment \[[ACME](#Ref_ACME)\] protocol is used by the Connectors to partly automate certificate management of the authentication and signing certificates. The Connectors and the Registry can also use it for Dataspace TLS certificates.
   * Dataspace Protocol (DSP) is used between Connectors to find services and to agree on access before a negotiated call. The messages of the call are exchanged over the Message Transport Protocol.
-  * Decentralized Claims Protocol (DCP) is used in DSP to prove identity and membership. It uses participant DIDs of the `did:web` method, membership credentials and credential status lists.
-  * gRPC with mutual TLS is used for internal calls between X-Road services.
+  * Decentralised Claims Protocol (DCP) is used in DSP to prove identity and membership. It also carries the request and the delivery of membership credentials. It uses participant DIDs and the system DID of the `did:web` method, membership credentials and credential status lists.
+  * gRPC is used for internal calls between X-Road services, with mutual TLS by default.
 
 ## 14 Registry
 
@@ -353,7 +361,7 @@ The Registry manages the database of Participants and Connectors. In addition, t
 
 The Participant database also holds the data that negotiated calls need, such as the system DID and the DSP address of each Connector, and the participant DIDs.
    
-Both the Participant database and the security policy are made available to the Connectors over HTTPS or HTTP. HTTPS is preferred. This distributed set of data forms the global configuration. The integrity of the global configuration is guaranteed using digital signatures - the Registry signs the global configuration, and the signature is verified by the Connectors.
+Both the Participant database and the security policy are made available to the Connectors over HTTPS or HTTP. HTTPS is preferred. This distributed set of data forms the global configuration. The integrity of the global configuration is guaranteed using digital signatures - the Registry, or the Registry Proxy that serves it, signs the global configuration, and the signature is verified by the Connectors.
 
 The set of information that is needed to access the configuration source and to verify the downloaded global configuration is distributed to the Connectors using the configuration anchor. The configuration anchor is an XML file, and it is uploaded to the Connector by the Connector administrator during the initialization process. The Dataspace Operator is responsible for providing the configuration anchor to the new Participant organisations.
 
@@ -369,13 +377,13 @@ For Registry roles, refer to \[[UG-CS](#Ref_UG-CS)\] section 2.
 
 The main function of a Connector is to mediate requests in a way that preserves their evidential value. The Connector is connected to the public Internet from one side and to the information system within the organisation's internal network from the other side (refer to Figure 1 X-Road Security Architecture). The Connector is equipped with the functionality required to secure the message exchange between a client and a service provider.
 
-For negotiated calls, a Connector also runs a Dataspace Protocol (DSP) control plane and an identity hub. The control plane agrees on access with other Connectors. The identity hub serves the DID documents of the Participants of the Connector and holds their membership credentials. Both have their own interfaces that other Connectors connect to from the Internet. The messages of a call are still exchanged over the message transport, with mutual TLS and message signatures.
+For negotiated calls, a Connector also runs a Dataspace Protocol (DSP) control plane and an identity hub. The control plane agrees on access with other Connectors. The identity hub serves the DID documents of the Participants of the Connector and holds their membership credentials. Both have their own interfaces that other Connectors connect to from the Internet. The Issuer Service also connects to the identity hub, to deliver credentials. The messages of a call are still exchanged over the message transport, with mutual TLS and message signatures.
 
 A Connector has one participant DID for each Participant that it serves in the Dataspace Protocol, and one system DID for the Connector itself. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 2.2.
 
 A Connector instance is an independent and separately identifiable entity. A Connector identity consist of a server identifier (Participant id + server code). For each server identifier there may be multiple authentication certificates present locally, each of which must be unique. Several authentication certificates can be registered on the Registry for one server identifier. The Signer selects one usable certificate from them. In addition, each Connector has an address (DNS name or IP address) which is not required to be unique. The global configuration binds together the authentication certificate(s), server identifier and address. The server address and the common name or alternate subject names in the authentication certificate may be different. The Dataspace TLS certificate is different in this respect: its subject alternative name must contain the registered Connector address.
 
-Messages transmitted over the public Internet are secured using digital signatures and TLS (HTTPS) encryption. On every connection, the Connector verifies that the authentication certificate of the other Connector:
+Messages transmitted over the public Internet are secured using digital signatures and TLS (HTTPS) encryption. On every message transport connection, the Connector verifies that the authentication certificate of the other Connector:
 
   * is issued by an approved certification authority
   * matches the authentication certificate registered to the Connector on the global configuration
@@ -383,7 +391,7 @@ Messages transmitted over the public Internet are secured using digital signatur
   
 If any of the above verifications fail, the message is not processed further and an error message is returned.
 
-The service provider's Connector applies access control to incoming messages, thus ensuring that only those Participants (consumer information systems) that have been explicitly allowed access can access a service. For an unnegotiated call, it checks the access rights. For a negotiated call, it checks the agreement token (see chapter 7). Managing access rights of a service is the responsibility of the administrator of the service provider's Connector.
+The service provider's Connector applies access control to incoming messages, thus ensuring that only those Participants (consumer information systems) that have been explicitly allowed access can access a service. For an unnegotiated call, it checks the access rights. For a negotiated call, it checks the agreement token (see chapter 7). Metadata services are an exception (see chapter 7.1). For access to monitoring queries, see chapter 17.3. Managing access rights of a service is the responsibility of the administrator of the service provider's Connector.
 
 For Connector components, refer to \[[ARC-SS](#Ref_ARC-SS)\] section 2.
 
@@ -397,17 +405,17 @@ Connector authentication key and certificate are stored on a software token. Reg
 
 Connector authentication and signing certificate management can be partly automated using the \[[ACME](#Ref_ACME)\] protocol. However, the ACME protocol can be used only if the Certification Authority issuing the certificates supports it and the Dataspace Operator has enabled the use of the protocol on the Registry.
 
-The signer component is responsible for managing signing keys and certificates. The signer is called by other components when creating signatures. The signer does not verify signatures. The user interface also calls the signer when generating authentication and signing keys or certificate requests.
+The signer component is responsible for managing signing keys and certificates. The signer is called by other components when creating signatures. The signer does not verify message signatures. The user interface also calls the signer when generating authentication and signing keys or certificate requests.
 
-By default, X-Road utilises 2048 bit RSA keys as authentication and signing keys/certificates. Some country profiles set 3072 bits. ECDSA keys (secp256r1) are also supported. The key length may be configured using the Connector system parameters. Longer keys may be utilised in X-Road without compatibility issues; 2k, 3k and 4k keys may be simultaneously utilised.
+By default, X-Road utilises 2048 bit RSA keys as authentication and signing keys/certificates. Some country profiles set 3072 bits. ECDSA keys (secp256r1) are also supported. In version 8.0, a membership credential can be requested only with an RSA signing key (PKCS #1 v1.5). A Participant that signs with ECDSA gets no membership credential, so it cannot use negotiated calls. It therefore cannot call the services of a provider that has published a participant DID, except metadata services. The key length may be configured using the Connector system parameters. Longer keys may be utilised in X-Road without compatibility issues; 2k, 3k and 4k keys may be simultaneously utilised.
 
 The TLS certificate of the administration application and the internal TLS certificate for connections with information systems are separate. By default, both are issued by the internal certification authority that is kept in the secret store (OpenBao). An administrator can replace the internal TLS certificate with one from another certification authority. The internal gRPC connections also use certificates from the internal certification authority.
 
 ### 16.1 Dataspace Certificates and Keys
 
-The Dataspace Protocol (DSP) connections use Dataspace TLS certificates on the Connectors and the Registry. These certificates have their own list of approved certification authorities on the Registry, separate from the list for authentication and signing certificates.
+A Connector uses a Dataspace TLS certificate for its Dataspace Protocol (DSP) and identity hub interfaces. The Registry uses one for the Issuer Service interfaces. These certificates have their own list of approved certification authorities on the Registry, separate from the list for authentication and signing certificates.
 
-Dataspace TLS certificates can be obtained and renewed over ACME. The first enrolment needs an action from an administrator. The private key is kept in the secret store, not on an HSM. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 2.5 and \[[UG-CS](#Ref_UG-CS)\] section 10.4.
+Dataspace TLS certificates can be obtained and renewed over ACME. The first enrolment needs an action from an administrator. The private key is kept in the secret store, not on an HSM. For details, refer to \[[ARC-G](#Ref_ARC-G)\] section 2.5 and \[[UG-CS](#Ref_UG-CS)\] sections 4.5.3 and 10.4.
 
 Negotiated calls also use these keys and credentials:
 
@@ -422,17 +430,17 @@ The keys of a software token are kept in the database of the Signer, encrypted w
 The secret store (OpenBao) keeps the following:
 
   * token PINs,
-  * the internal certification authority for gRPC,
+  * the internal certification authority, which issues the certificates for gRPC and, by default, the administration and internal TLS certificates,
   * the administration, internal and management TLS keys,
   * message log keys,
   * ACME account keys,
   * DID keys,
-  * client secrets,
+  * client secrets of the token service of the identity hub,
   * the Dataspace TLS key,
   * the agreement token signing key,
   * the key of the Issuer Service.
 
-Some keys are outside the secret store: the TLS key for global configuration download, the TLS key of OpenBao itself, and the GPG keyring for backups. With native packages, the keys that unseal OpenBao and its root token are kept in files that only the `root` account can read.
+Some keys are outside the secret store: the TLS key for global configuration download, the TLS key of OpenBao itself, and the GPG keyring for backups. With native packages, and in the Sidecar with its built-in secret store, the keys that unseal OpenBao and its root token are kept in files that only the `root` account can read. The credentials for ACME external account binding are in the configuration database of the Connector.
 
 For details, refer to \[[ARC-TM](#Ref_ARC-TM)\] section 4, \[[ARC-SS](#Ref_ARC-SS)\] section 2.11 and \[[ARC-CS](#Ref_ARC-CS)\] section 2.9.
 
@@ -465,14 +473,16 @@ For more in-depth technical details of the operation monitoring architecture, re
 
 ### 17.3 Controlling Access to Monitoring 
 
-Both environmental and operational monitoring queries are allowed from
+Queries for environmental monitoring data and for operational records are allowed from
 
   * a client that is the owner of the Connector
   * a central monitoring client (if any have been configured)
   
 In addition, a regular client is allowed to query its own operational monitoring records - records that are associated with the client sending the query.
 
-The central monitoring client is configured via Registry administrator user interface. Attempts to query environmental monitoring data from other clients result in an AccessDenied system response. A regular client that queries operational monitoring data gets only its own records.
+The central monitoring client is configured via Registry administrator user interface. Attempts to query environmental monitoring data from other clients result in an AccessDenied system response. A regular client that queries operational records gets only its own records.
+
+Health data of operational monitoring is different: any client can query it. It holds statistics for the services of the Connector.
 
 ## 18 Privacy
 
@@ -492,7 +502,7 @@ X-Road data purposes and X-Road security policy are Participant organisation and
 
 Data must be limited to what is adequate, relevant and necessary in relation to the purposes for which data are processed. The Participants are responsible for the content of their messages. The following defaults and controls affect the data that X-Road keeps:
 
-  * The message log records message bodies by default. Some country profiles turn body logging off. It can be disabled on Connector level or for selected subsystems.
+  * The message log records message bodies by default. Some country profiles turn body logging off. It can be disabled on Connector level or for selected subsystems. Chapter 9 describes the effect on evidence.
   * Message log encryption is off by default.
   * By default, archived message log records are removed from the database after 30 days. The Connector administrator is responsible for the archive files.
 
