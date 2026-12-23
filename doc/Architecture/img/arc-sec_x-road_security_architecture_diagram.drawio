@@ -105,7 +105,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-30" value="Message Traffic&lt;br&gt;(Management Requests)&lt;br&gt;+ Participant DID&lt;br&gt;Registration" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="VIbD7kYxOJ4_p_2dQ8vP-29" vertex="1" connectable="0">
+        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-30" value="Message Traffic&lt;br&gt;(Management Requests)&lt;br&gt;+ Dataspace Protocol (DSP)&lt;br&gt;+ Participant DID&lt;br&gt;Registration" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="VIbD7kYxOJ4_p_2dQ8vP-29" vertex="1" connectable="0">
           <mxGeometry x="0.28358209" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
@@ -129,7 +129,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-34" value="Message Traffic&lt;br&gt;(Monitoring Requests)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="VIbD7kYxOJ4_p_2dQ8vP-33" vertex="1" connectable="0">
+        <mxCell id="VIbD7kYxOJ4_p_2dQ8vP-34" value="Message Traffic&lt;br&gt;(Monitoring Requests)&lt;br&gt;+ Dataspace Protocol (DSP)" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="VIbD7kYxOJ4_p_2dQ8vP-33" vertex="1" connectable="0">
           <mxGeometry x="0.39756782" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
@@ -308,7 +308,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="ds-credential-edge-label" value="Membership Credential&lt;br&gt;Request and Delivery" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="ds-credential-edge" vertex="1" connectable="0">
+        <mxCell id="ds-credential-edge-label" value="Membership Credential&lt;br&gt;Request and Delivery&lt;br&gt;+ DID Resolution" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontColor=#663CDC;" parent="ds-credential-edge" vertex="1" connectable="0">
           <mxGeometry x="-0.49453978" relative="1" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
