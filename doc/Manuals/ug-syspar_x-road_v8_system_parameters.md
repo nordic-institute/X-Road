@@ -133,15 +133,12 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 3.  <a id="Ref_PR-TARGETSS"></a>\[PR-TARGETSS\] [Security Server Targeting Extension for the X-Road Message Protocol](../Protocols/SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md).
 4.  <a id="Ref_PR-SECTOKEN"></a>\[PR-SECTOKEN\] [Security Token Extension for the X-Road Message Protocol](../Protocols/SecurityTokenExtension/pr-sectoken_security_token_extension_for_the_x-road_protocol.md).
 5.  <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] [X-Road Terms and Abbreviations](../terms_x-road_docs.md).
-6.  <a id="Ref_CRONMAN"></a>\[CRONMAN\] [http://linux.die.net/man/8/cron](http://linux.die.net/man/8/cron).
-7.  <a id="Ref_CRONHOW"></a>\[CRONHOW\] Cron format specifications [https://help.ubuntu.com/community/CronHowto](https://help.ubuntu.com/community/CronHowto).
-8.  <a id="Ref_PR-REST"></a>\[PR-REST\] [X-Road Message Protocol for REST v. 1.0](../Protocols/pr-rest_x-road_message_protocol_for_rest.md).
-9.  <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] X-Road 8. Registry High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
-10. <a id="Ref_UG_SS" class="anchor"></a>\[UG-SS\] X-Road 8: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
-11. <a id="Ref_UG-OPMONSYSPAR" class="anchor"></a>\[UG-OPMONSYSPAR\] X-Road: Operational Monitoring System Parameters User Guide. Document ID: [UG-OPMONSYSPAR](../OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md)
-12. <a id="Ref_IG-SS-8-UPGRADE" class="anchor"></a>\[IG-SS-8-UPGRADE\] Security Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-SS-8-UPGRADE](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-13. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-14. <a id="Ref_IG-CP-8-UPGRADE" class="anchor"></a>\[IG-CP-8-UPGRADE\] Configuration Proxy Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CP-8-UPGRADE](ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
+6.  <a id="Ref_PR-REST"></a>\[PR-REST\] [X-Road Message Protocol for REST v. 1.0](../Protocols/pr-rest_x-road_message_protocol_for_rest.md).
+7.  <a id="Ref_UG_SS" class="anchor"></a>\[UG-SS\] X-Road 8: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+8.  <a id="Ref_UG-OPMONSYSPAR" class="anchor"></a>\[UG-OPMONSYSPAR\] X-Road: Operational Monitoring System Parameters User Guide. Document ID: [UG-OPMONSYSPAR](../OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md)
+9.  <a id="Ref_IG-SS-8-UPGRADE" class="anchor"></a>\[IG-SS-8-UPGRADE\] Security Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-SS-8-UPGRADE](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+10. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+11. <a id="Ref_IG-CP-8-UPGRADE" class="anchor"></a>\[IG-CP-8-UPGRADE\] Configuration Proxy Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CP-8-UPGRADE](ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
 
 ## 2 Changing the System Parameter Values
 
@@ -170,7 +167,7 @@ A parameter can have two kinds of rows in the database:
 
 The node name is the value of the environment variable `XROAD_NODE_NAME`. When the variable is not set or is empty, the node name is `node_0`. A node of a native Registry gets the variable from the file `/etc/xroad/conf.d/node.ini`.
 
-A service that reads node rows takes the row of its node name before the shared row. These services read node rows for all their parameters: `xroad-signer`, `xroad-confclient` and `xroad-auxiliary-service` wherever they run, and on a Registry also `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`. The other services read node rows for some of their parameters only, so use the shared row for them.
+A service that reads node rows takes the row of its node name before the shared row. These services read node rows for all their parameters: `xroad-signer`, `xroad-confclient` and `xroad-auxiliary-service` wherever they run, and on a Registry also `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`. The Issuer Service reads the parameter `xroad.dataspace.issuer.did-port` from the shared row only. The other services read node rows for some of their parameters only, so use the shared row for them.
 
 Use node rows only on a Registry cluster, and on the secondary node of a Connector Sidecar. On the secondary node, the Sidecar sets the node name `secondary` for `xroad-auxiliary-service` only. The service reads the node row `secondary` to turn off the message log archiving on that node. On every other server use the shared row.
 
@@ -207,7 +204,7 @@ The file `/etc/xroad/conf.d/local.yaml` does not set the system parameters of th
 
 ## 3 Connector System Parameters
 
-This chapter describes the system parameters used by the components of the X-Road Security Server. For instructions on how to change the parameter values, see chapter [Changing the System Parameter Values](#2-changing-the-system-parameter-values).
+This chapter describes the system parameters used by the components of the Connector. For instructions on how to change the parameter values, see chapter [Changing the System Parameter Values](#2-changing-the-system-parameter-values).
 
 ### 3.1 Common parameters
 
@@ -247,7 +244,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.proxy.client-proxy.connector-host` | 0.0.0.0 | IP address on which the service client's Connector listens for connections from client applications. The value 0.0.0.0 allows listening on all IPv4 interfaces. The value 127.0.0.1 allows listening on localhost only. NB! Changing this value could make your Connector externally accessible and as such, a firewall rules should be implemented first to limit access to trusted hosts. Country profile value: `EE`: `127.0.0.1`. |
+| `xroad.proxy.client-proxy.connector-host` | 0.0.0.0 | IP address on which the service client's Connector listens for connections from client applications. The value 0.0.0.0 allows listening on all IPv4 interfaces. The value 127.0.0.1 allows listening on localhost only. NB! Changing this value could make your Connector externally accessible and as such, firewall rules should be implemented first to limit access to trusted hosts. Country profile value: `EE`: `127.0.0.1`. |
 | `xroad.proxy.client-proxy.client-http-port` | 8080 | TCP port on which the service client's Connector listens for HTTP requests from client applications. Country profile value: `EE`, `EE-sidecar`: `80`. |
 | `xroad.proxy.client-proxy.client-https-port` | 8443 | TCP port on which the service client's Connector listens for HTTPS requests from client applications. Country profile value: `EE`, `EE-sidecar`: `443`. |
 | `xroad.proxy.client-proxy.jetty-configuration-file` | classpath:jetty/clientproxy.xml | Location of the Jetty configuration file of the service client's Connector. The value `classpath:<path>` loads the file from the classpath; any other value is the absolute file name of a file. For more information about configuring Jetty, see <https://jetty.org/docs/>. |
@@ -257,7 +254,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.client-proxy.client-httpclient-so-linger` | -1 | The SO_LINGER time (in seconds) at the service consuming Connector end for connections between Connectors. A value larger than 0 means that upon closing a connection, the system will allow SO_LINGER seconds for the transmission and acknowledgement of all data written to the peer, at which point the socket is closed gracefully. Upon reaching the linger timeout, the socket is closed forcefully, with a TCP RST. Enabling the option with a timeout of zero does a forceful close immediately. Value of -1 disables the forceful close. |
 | `xroad.proxy.client-proxy.client-httpclient-timeout` | 0 | The maximum time (SO_TIMEOUT, in milliseconds) that connections from a service consuming Connector to a service providing Connector are allowed to wait for a response before the consumer end httpclient gives up. Value of 0 means that an infinite wait time is allowed. This does not affect idle connections. |
 | `xroad.proxy.client-proxy.pool-total-max-connections` | 10000 | The total maximum number of connections that are allowed in the pool. |
-| `xroad.proxy.client-proxy.pool-total-default-max-connections-per-route` | 2500 | The default route specific connection maximum that is set unless a route specific connection limit is set. Due to the current implementation, this is actually the total maximum limit of connections, indepedent of what the above setting is. |
+| `xroad.proxy.client-proxy.pool-total-default-max-connections-per-route` | 2500 | The default route specific connection maximum that is set unless a route specific connection limit is set. Due to the current implementation, this is actually the total maximum limit of connections, independent of what the above setting is. |
 | `xroad.proxy.client-proxy.pool-validate-connections-after-inactivity-of-millis` | 2000 | When reusing a pooled connection to a service providing Connector, check that the connection (the socket) is not half-closed if it has been idle for at least this many milliseconds. This method cannot detect half-open connections. Value of -1 disables the check. |
 | `xroad.proxy.client-proxy.client-idle-connection-monitor-interval` | 30000 | How often (in milliseconds) should the connection monitor go through the pooled connections to see if it can clean up any idle or expired connections. This option requires the connection monitor to be enabled to have any effect. |
 | `xroad.proxy.client-proxy.client-idle-connection-monitor-timeout` | 60000 | The minimum time (in milliseconds) that a pooled connection must be unused (idle) before it can be removed from the pool. Note that removal from the pool also depends on how often the connection monitor runs. This option requires the connection monitor to be enabled to have any effect. |
@@ -278,7 +275,7 @@ The `xroad-proxy` service reads the parameters of the prefix `xroad.proxy`. The 
 | `xroad.proxy.server.listen-port` | 5500 | TCP port on which the service provider's Connector listens for connections from the service client's Connector. |
 | `xroad.proxy.server.connector-initial-idle-time` | 30000 | The initial idle time (in milliseconds) that unauthenticated connections are allowed to be idle before the provider Connector starts closing them. Value of 0 means that an infinite idle time is allowed. |
 | `xroad.proxy.server.jetty-configuration-file` | classpath:jetty/serverproxy.xml | Location of the Jetty configuration file of the service provider's Connector. The value `classpath:<path>` loads the file from the classpath; any other value is the absolute file name of a file. For more information about configuring Jetty, see <https://jetty.org/docs/>. |
-| `xroad.proxy.server.support-clients-pooled-connections` | false | Whether this service providing Connector supports pooled connections from the service consumer side. If set to false, connections are to be closed immediately after each message. This may be a wanted approached for Connectors behind load balancers. Country profile value: `FI`: `true`. |
+| `xroad.proxy.server.support-clients-pooled-connections` | false | Whether this service providing Connector supports pooled connections from the service consumer side. If set to false, connections are to be closed immediately after each message. This may be a wanted approach for Connectors behind load balancers. Country profile value: `FI`: `true`. |
 | `xroad.proxy.server.min-supported-client-version` | (empty) | Minimum version of the client Connector allowed to call services on this provider. Requests from older versions are rejected. Leave empty to allow all versions. Country profile value: `EE`, `EE-sidecar`, `FI`: `7.6.0`. |
 
 #### 3.2.4 OCSP responder parameters: `xroad.proxy.ocsp-responder`
@@ -393,8 +390,8 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy-ui-api.rate-limit-enabled` | true | Controls whether the built-in rate limiting is enabled. |
-| `xroad.proxy-ui-api.rate-limit-requests-per-second` | 20 | Rate limit of the Management REST API requests per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
-| `xroad.proxy-ui-api.rate-limit-requests-per-minute` | 600 | Rate limit of the Management REST API requests per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
+| `xroad.proxy-ui-api.rate-limit-requests-per-second` | 20 | Rate limit of the Management REST API requests per second. The limit applies to each requesting IP address. A value of 0 or less disables this limit. |
+| `xroad.proxy-ui-api.rate-limit-requests-per-minute` | 600 | Rate limit of the Management REST API requests per minute. The limit applies to each requesting IP address. A value of 0 or less disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
 | `xroad.proxy-ui-api.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
 | `xroad.proxy-ui-api.rate-limit-expire-after-access-minutes` | 5 | Time in minutes after which the rate limiter forgets an IP address that has made no requests. |
 | `xroad.proxy-ui-api.cache-default-ttl` | 60 | Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache. |
@@ -403,7 +400,7 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | `xroad.proxy-ui-api.strict-identifier-checks` | true | Configures the validation of the identifiers (Participant code, subsystem code and so on) that the Management REST API receives.<br/>`true` – an identifier must match the pattern `^[a-zA-Z0-9'()+,-.=?]*`;<br/>`false` – an identifier must not contain a colon (`:`), a semicolon (`;`), a slash (`/`), a backslash (`\`), a percent sign (`%`) or a control character. |
 | `xroad.proxy-ui-api.request-size-limit-regular` | 50KB | Maximum size of Management REST API requests |
 | `xroad.proxy-ui-api.request-size-limit-binary-upload` | 10MB | Maximum size of Management REST API requests for file uploads |
-| `xroad.proxy-ui-api.reserved-service-codes` | listClients, listMethods, allowedMethods, getWsdl, getOpenAPI, getSecurityServerMetrics, getSecurityServerOperationalData, getSecurityServerHealthData | Comma-separated list of the service codes that cannot be used for a user-defined service. The codes are reserved for the metaservices. |
+| `xroad.proxy-ui-api.reserved-service-codes` | listClients,listMethods,allowedMethods,getWsdl,getOpenAPI,getSecurityServerMetrics,getSecurityServerOperationalData,getSecurityServerHealthData | Comma-separated list of the service codes that cannot be used for a user-defined service. The codes are reserved for the metaservices. |
 | `xroad.proxy-ui-api.authentication-key-algorithm` | RSA | Key algorithm that is used for an authentication certificate request. The possible values are `RSA` and `EC`. |
 | `xroad.proxy-ui-api.signing-key-algorithm` | RSA | Key algorithm that is used for a signing certificate request. The possible values are `RSA` and `EC`. |
 | `xroad.proxy-ui-api.authentication-provider` | PAM (containers: DATABASE) | Authentication provider used for UI login. Possible values are PAM or DATABASE. |
@@ -461,7 +458,7 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-registration-officer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Registration Officer. The group `xroad-registration-officer` is always mapped to the role and cannot be removed. |
 | `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-service-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Service Administrator. The group `xroad-service-administrator` is always mapped to the role and cannot be removed. |
 | `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-system-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role System Administrator. The group `xroad-system-administrator` is always mapped to the role and cannot be removed. |
-| `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Security Server Observer. The group `xroad-securityserver-observer` is always mapped to the role and cannot be removed. |
+| `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Connector Observer. The group `xroad-securityserver-observer` is always mapped to the role and cannot be removed. |
 | `xroad.proxy-ui-api.complementary-user-role-mappings.xroad-management-service` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Management Service. |
 
 #### 3.3.4 Dataspace provisioning parameters: `xroad.proxy-ui-api.dataspace`
@@ -469,15 +466,15 @@ The admin service runs the Connector UI and the management REST API. It reads th
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.proxy-ui-api.dataspace.provisioning-enabled` | true | Controls whether the background job that provisions the dataspace participants runs. **Warning**: when the value is `false`, new Participants do not get a dataspace identity and credential, and the decommissioned participants are not torn down. |
-| `xroad.proxy-ui-api.dataspace.control-plane-url` | (empty) | Not used by the Security Server admin service. |
+| `xroad.proxy-ui-api.dataspace.control-plane-url` | (empty) | Not used by the Connector admin service. |
 | `xroad.proxy-ui-api.dataspace.identity-hub-sts-port` | 7184 | Port of the Security Token Service API of the identity hub, which the admin service uses to build the STS token URL of a participant. |
 | `xroad.proxy-ui-api.dataspace.identity-hub-credentials-port` | 7185 | Port of the credential service of the identity hub, which the admin service uses to build the credential service URL of a participant. |
 | `xroad.proxy-ui-api.dataspace.credential-definition-id` | xroad-membership-credential-definition | Identifier of the credential definition of the membership credential that the admin service provisions. |
-| `xroad.proxy-ui-api.dataspace.identity_token` | (empty) | Not used by the Security Server admin service. |
-| `xroad.proxy-ui-api.dataspace.control-plane-token` | (empty) | Not used by the Security Server admin service. |
-| `xroad.proxy-ui-api.dataspace.request-timeout-millis` | 15000 | Not used by the Security Server admin service. |
-| `xroad.proxy-ui-api.dataspace.poll-timeout-millis` | 30000 | Not used by the Security Server admin service. |
-| `xroad.proxy-ui-api.dataspace.poll-interval-millis` | 2000 | Not used by the Security Server admin service. |
+| `xroad.proxy-ui-api.dataspace.identity_token` | (empty) | Not used by the Connector admin service. |
+| `xroad.proxy-ui-api.dataspace.control-plane-token` | (empty) | Not used by the Connector admin service. |
+| `xroad.proxy-ui-api.dataspace.request-timeout-millis` | 15000 | Not used by the Connector admin service. |
+| `xroad.proxy-ui-api.dataspace.poll-timeout-millis` | 30000 | Not used by the Connector admin service. |
+| `xroad.proxy-ui-api.dataspace.poll-interval-millis` | 2000 | Not used by the Connector admin service. |
 | `xroad.proxy-ui-api.dataspace.provisioning-tick-ms` | 30000 | Interval in milliseconds at which the provisioning job of the dataspace participants runs. |
 | `xroad.proxy-ui-api.dataspace.provisioning-batch-size` | 100 | Number of participant contexts, including the system context and the Participants, that the provisioning job binds and provisions in one batch. The job runs all batches in each pass, so the value does not limit the amount of work in a pass. The value must be positive. |
 | `xroad.proxy-ui-api.dataspace.publication-submitted-timeout-minutes` | 60 | Time in minutes after which the admin service sends a value again when the global configuration does not contain it yet. The value must be from 5 to 10080. |
@@ -505,8 +502,6 @@ The admin service runs the Connector UI and the management REST API. It reads th
 
 The `xroad-signer` service reads the parameters of the prefix `xroad.signer`. The default values in the table are the default values on the Connector. The Registry and the Registry Proxy have their own default values of some parameters, see chapters [4](#4-registry-system-parameters) and [5](#5-registry-proxy-system-parameters).
 
-Hardware token (HSM) modules are not configured through a file on disk. They are configured as one JSON document in the parameter `xroad.signer.modules`. The fields of the JSON document are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the Registry Proxy Manual.
-
 The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Security Server Sidecar User Guide.
 
 | **Parameter** | **Default value** | **Description** |
@@ -514,7 +509,7 @@ The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of th
 | `xroad.signer.selfsigned-cert-digest-algorithm` | SHA-512 | Digest algorithm that the signer uses when it creates a self-signed certificate. |
 | `xroad.signer.csr-signature-digest-algorithm` | SHA-256 | Digest algorithm of the signature of a certificate signing request.<br/>The possible values are<br/>-   SHA-256,<br/>-   SHA-384,<br/>-   SHA-512. |
 | `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `true`. |
-| `xroad.signer.ocsp-response-retrieval-active` | true | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The Connector has authentication keys, so the default value on the Connector is `true`. The registered default value of the parameter is `false`, and the `ss` profile of the signer sets it to `true`. In a container the configuration seed of the Connector writes the value `true`. |
+| `xroad.signer.ocsp-response-retrieval-active` | true | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The Connector has authentication keys, so the default value on the Connector is `true`. |
 | `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
 | `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
 | `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
@@ -563,8 +558,8 @@ The soft token signer (`xroad-softtoken-signer`) runs only in a containerized Co
 | **Parameter**                            | **Default value** | **Description**                                                                                                                                              |
 |------------------------------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `xroad.anti-dos.enabled`                  | true              | Flag for enabling or disabling the AntiDOS system.                                                                                                           |
-| `xroad.anti-dos.max-cpu-load`             | 1.1               | Maximum allowed CPU load for accepting new connections. If set to &gt; 1.0, then CPU load is not checked.                                                    |
-| `xroad.anti-dos.max-heap-usage`           | 1.1               | Specifies the maximum allowed Java heap usage when accepting new connections. If set to &gt; 1.0, then heap usage is not checked.                            |
+| `xroad.anti-dos.max-cpu-load`             | 1.1               | Maximum allowed CPU load for accepting new connections. If set to > 1.0, then CPU load is not checked.                                                    |
+| `xroad.anti-dos.max-heap-usage`           | 1.1               | Specifies the maximum allowed Java heap usage when accepting new connections. If set to > 1.0, then heap usage is not checked.                            |
 | `xroad.anti-dos.max-parallel-connections` | 5000              | Maximum number of parallel connections for AntiDOS.                                                                                                          |
 | `xroad.anti-dos.min-free-file-handles`    | 100               | Minimum amount of free file handles in the system for accepting new connections. At least one free file handle must be available to accept a new connection. |
 
@@ -675,7 +670,7 @@ The auxiliary service creates and restores the backups and runs the archiving an
 | `xroad.auxiliary-service.backup.generate-gpg-keypair-path` | /usr/share/xroad/scripts/generate_gpg_keypair.sh | Path to the script that generates a GPG key pair for backup encryption. |
 | `xroad.auxiliary-service.backup.gpgkeys-home` | /etc/xroad/gpghome | Directory used as the GNUPGHOME for backup GPG operations. |
 | `xroad.auxiliary-service.backup.encryption-enabled` | false | When enabled, backup archives are encrypted with GPG. |
-| `xroad.auxiliary-service.backup.encryption-keyids` | (empty) | Comma-separated list of the GPG key identifiers that are used to encrypt the backup archives. |
+| `xroad.auxiliary-service.backup.encryption-keyids` | (empty) | Comma-separated list of the identifiers of additional GPG keys. When encryption is enabled, the Connector encrypts the backup archives for its own key and for these keys. |
 | `xroad.auxiliary-service.message-log.archive-cron` | `0 0 0/6 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the time-stamped messages are archived. |
 | `xroad.auxiliary-service.message-log.clean-cron` | `0 0 0/12 1/1 * ?` | Quartz cron expression \[[CRON](#Ref_CRON)\] that defines when the old message log records are cleaned up. |
 | `xroad.auxiliary-service.message-log.command-path` | /usr/share/xroad/bin/xroad-message-log-archiver (containers: /usr/share/xroad/scripts/containerised/message_log_archiver.sh) | Path to the message log archiver executable. |
@@ -711,7 +706,7 @@ The stock EDC settings of section [3.10.8](#3108-issuer-data-outage-tolerance-xr
 | `xroad.dsp.did-port` | 7183 | Port on which the identity hub serves the DID documents. The Connector also uses this port in the DIDs of the Connector. Allowed values are from 1 to 65535. |
 | `xroad.dsp.dsp-port` | 8183 | Port of the Dataspace Protocol endpoint that the control plane serves. The Connector also uses this port in the Dataspace Protocol base URL of the Connector. Allowed values are from 1 to 65535. |
 
-The installer requires different values for the two ports. A change of the ports after the DIDs are bound is not supported. For the choice of the ports at installation, see section [2.7.3 DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#273-did-and-dsp-ports) of the Security Server Installation Guide for Ubuntu.
+The two ports must have different values. A change of the ports after the DIDs are bound is not supported.
 
 #### 3.10.2 Catalog cache parameters: `xroad.dsp.catalog.cache`
 
@@ -725,7 +720,7 @@ The control plane keeps the assets, policy definitions and contract definitions 
 
 #### 3.10.3 Built-in service parameters: `xroad.dsp.builtin-services`
 
-The control plane adds catalog entries for the built-in services of the Security Server, although these services are not in the server configuration.
+The control plane adds catalog entries for the built-in services of the Connector, although these services are not in the server configuration.
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
@@ -780,7 +775,7 @@ These parameters control how the control plane and the identity hub keep and ref
 | `xroad.dsp.issuer-data.cleanup.interval`                   | PT10M             | The time between runs of the cleanup. The cleanup removes the expired statuslists and issuer DID documents from the database, so that the table does not grow. Allowed values are 5 minutes or more. Accepted formats are an ISO-8601 duration (for example `PT10M`), a number with the unit `ms`, `s`, `m`, `h` or `d` (for example `10m`) and a bare number of seconds (for example `600`). |
 | `xroad.dsp.issuer-data.cleanup.enabled`                    | true              | When *false*, the cleanup does not run, and expired statuslists and issuer DID documents stay in the database. A check never uses an expired copy. |
 
-The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database. The packaged configuration does not set them, so the default values apply unless a settings file sets them, see the note at the start of section [3.10](#310-dataspace-parameters). Times are in milliseconds, as whole numbers without a unit.
+The issuer data mechanism also uses the following stock EDC settings. They are not X-Road parameters and they are not rows in the database. The packaged configuration does not set them, so the default values apply. Times are in milliseconds, as whole numbers without a unit.
 
 | **EDC setting**                                | **Default value**        | **What it controls for issuer data** |
 |------------------------------------------------|--------------------------|--------------------------------------|
@@ -845,8 +840,8 @@ The admin service runs the Registry UI and the management REST API. It reads the
 |---|---|---|
 | `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole X-Road instance.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.7](#47-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
 | `xroad.admin-service.rate-limit-enabled` | true | Controls whether the built-in rate limiting of the management REST API is enabled. The service keeps the limit for each client IP address, as the service sees it. |
-| `xroad.admin-service.rate-limit-requests-per-second` | 20 | Rate limit of the management REST API requests per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
-| `xroad.admin-service.rate-limit-requests-per-minute` | 600 | Rate limit of the management REST API requests per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
+| `xroad.admin-service.rate-limit-requests-per-second` | 20 | Rate limit of the management REST API requests per second. The limit applies to each requesting IP address. A value of 0 or less disables this limit. |
+| `xroad.admin-service.rate-limit-requests-per-minute` | 600 | Rate limit of the management REST API requests per minute. The limit applies to each requesting IP address. A value of 0 or less disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
 | `xroad.admin-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
 | `xroad.admin-service.rate-limit-expire-after-access-minutes` | 5 | Time in minutes after which the rate limiter forgets an IP address that has made no requests. |
 | `xroad.admin-service.cache-default-ttl` | 60 | Configures default cache expiration in seconds. Cache is hit during authentication requests. Setting the value to -1 disables the cache. |
@@ -985,8 +980,8 @@ The registration service uses the management REST API of the admin service. It r
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.registration-service.rate-limit-enabled` | true | Enables request rate limiting for the registration service. The service keeps the limit for each client IP address, as the service sees it. |
-| `xroad.registration-service.rate-limit-requests-per-second` | -1 | Registration service request rate limit per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
-| `xroad.registration-service.rate-limit-requests-per-minute` | 10 | Registration service request rate limit per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. |
+| `xroad.registration-service.rate-limit-requests-per-second` | -1 | Registration service request rate limit per second. The limit applies to each requesting IP address. A value of 0 or less disables this limit. |
+| `xroad.registration-service.rate-limit-requests-per-minute` | 10 | Registration service request rate limit per minute. The limit applies to each requesting IP address. A value of 0 or less disables this limit. New requests become available continuously during the period, not once at the end of it. |
 | `xroad.registration-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
 | `xroad.registration-service.rate-limit-expire-after-access-minutes` | 2 | Time in minutes after which the rate limiter forgets an IP address that has made no requests. |
 | `xroad.registration-service.api-base-url` | https://127.0.0.1:4000/api/v1 | Base URL of the management REST API of the admin service. |
@@ -1019,8 +1014,8 @@ The management service handles the SOAP management requests of the Connectors. I
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
 | `xroad.management-service.rate-limit-enabled` | true | Enables request rate limiting for the management service. The service keeps the limit for each client IP address, as the service sees it. |
-| `xroad.management-service.rate-limit-requests-per-second` | -1 | Management service request rate limit per second. The limit applies to each requesting IP address. The value `-1` disables this limit. |
-| `xroad.management-service.rate-limit-requests-per-minute` | 10 | Management service request rate limit per minute. The limit applies to each requesting IP address. The value `-1` disables this limit. New requests become available continuously during the period, not once at the end of it. |
+| `xroad.management-service.rate-limit-requests-per-second` | -1 | Management service request rate limit per second. The limit applies to each requesting IP address. A value of 0 or less disables this limit. |
+| `xroad.management-service.rate-limit-requests-per-minute` | 10 | Management service request rate limit per minute. The limit applies to each requesting IP address. A value of 0 or less disables this limit. New requests become available continuously during the period, not once at the end of it. |
 | `xroad.management-service.rate-limit-cache-size` | 10000 | Number of IP addresses that the rate limiter remembers. A bigger value uses more memory and protects better from a large attack. |
 | `xroad.management-service.rate-limit-expire-after-access-minutes` | 2 | Time in minutes after which the rate limiter forgets an IP address that has made no requests. |
 | `xroad.management-service.api-base-url` | https://127.0.0.1:4000/api/v1 | Base URL of the management REST API of the admin service. |
@@ -1057,7 +1052,7 @@ The Issuer Service also reads the parameters of the prefix `xroad.dsp.outbound-h
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.dataspace.issuer.did-port` | 6183 | Port in the Issuer DID that the Registry publishes. The Issuer Service listens on port 6183, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6183. The Issuer Service also reads this parameter, from the shared row only. A node row gives the Issuer Service a different DID port than the Registry. |
+| `xroad.dataspace.issuer.did-port` | 6183 | Port in the Issuer DID that the Registry publishes. The Issuer Service listens on port 6183, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6183. The Issuer Service also reads this parameter, from the shared row only. A node row changes the port that the Registry publishes on that node. The Issuer Service keeps the value of the shared row, or the default value when the shared row does not exist. |
 | `xroad.dataspace.issuer.issuance-port` | 6185 | Port in the issuance URL `https://<host>:<port>/api/issuance/v1/participants/issuer` that the Registry publishes. The Issuer Service listens on port 6185, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6185. |
 | `xroad.dataspace.issuer.statuslist-port` | 6187 | Port in the statuslist base URL `https://<host>:<port>/statuslist` that the Registry publishes. The Issuer Service listens on port 6187, whatever the value of this parameter. When you change the value, the published address points to a port on which the Issuer Service does not listen, unless a proxy forwards the new port to port 6187. |
 | `xroad.dataspace.issuer.credential-json-schema-url` | https://example.com/schema/XRoadMembershipCredential.json | URL of the JSON schema in the definition of the membership credential that the Registry provisions to the Issuer Service. |
@@ -1370,6 +1365,6 @@ All possible properties to adjust in this file:
 | XROAD_DS_ISSUER_SERVICE_PARAMS       | Parameters for the Issuer Service                        |
 | XROAD_CS_ADMIN_SERVICE_PARAMS        | Parameters for the Registry admin API                    |
 | XROAD_CS_REGISTRATION_SERVICE_PARAMS | Parameters for the Registry registration API             |
-| XROAD_CS_MANAGEMENT_SERVICE_PARAMS   | Parameters for the Registry management API               |
+| XROAD_CS_MANAGEMENT_SERVICE_PARAMS   | Parameters for the Registry management service           |
 | XROAD_CONFPROXY_PARAMS               | Parameters for the Registry Proxy                        |
 | XROAD_CONFPROXY_CLI_PARAMS           | Parameters for the Registry Proxy command line tools     |
