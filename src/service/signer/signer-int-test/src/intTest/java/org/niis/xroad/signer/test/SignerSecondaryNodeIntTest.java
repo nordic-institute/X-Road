@@ -55,15 +55,8 @@ import static org.niis.xroad.signer.test.container.SignerIntTestContainerSetup.S
 
 /**
  * 0400 - Signer: Secondary node tests. Verifies the secondary node's read-only access-control contract,
- * cross-node key propagation via {@code refreshModules}, and that a secondary node never changes the HSM
- * device: key deletion, key generation and deletion of a token-only certificate are refused with
- * {@code signer.access_denied} and leave the device objects untouched. One scenario inserts a key directly
- * on the HSM device (bypassing the signer's own generate-key RPC) to prove the module scanner still picks it
- * up and syncs it to the secondary node. While such a key has no database row, the secondary node skips
- * saving it: login to the token still succeeds, the known keys sign, and the key stays out of the secondary
- * node's key listing and of the database until the primary node saves it. The same holds for correcting a
- * key's label in the database: the secondary node skips it and still lists the key's token-only
- * certificate. The certificate refusal case first deletes all HSM keys.
+ * cross-node key propagation via {@code refreshModules}, and that a secondary node neither changes the HSM
+ * device nor saves what it discovers there to the database.
  */
 @Order(400)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -87,8 +80,6 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
     private String certId;
     private long objectsBefore;
     private Set<String> keysBefore;
-    private String labelBefore;
-    private String publicKeyBefore;
 
     @BeforeEach
     void backgroundSetup() {
@@ -262,41 +253,38 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
 
     @Test
     @Order(8)
-    @DisplayName("Secondary node skips saving an HSM key that has no database row")
-    void secondaryNodeSkipsSavingHsmKeyWithoutDatabaseRow() {
-        Step.given("new RSA key 'key-test-secondary-hsm-known' generated for token '%s' on primary node".formatted(TOKEN_HSM_0),
-                () -> keyId = generateKey(TOKEN_HSM_0, "key-test-secondary-hsm-known", KeyAlgorithm.RSA));
-        Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
-        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
-        Step.when("new key with id '%s' and certificate magically appears on HSM".formatted(OUT_OF_BAND_KEY_ID),
-                () -> newKeyAppearsOnHsm(OUT_OF_BAND_KEY_ID));
-        Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
-        Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
-                () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
-        Step.then("digest can be signed using key 'key-test-secondary-hsm-known' from token '%s' on secondary node".formatted(TOKEN_HSM_0),
-                () -> assertCanSignOnSecondary(TOKEN_HSM_0, "key-test-secondary-hsm-known"));
-        Step.and("token '%s' has 1 key on secondary node".formatted(TOKEN_HSM_0), () -> assertKeyCount(SECONDARY, 1));
-        Step.and("the key with id '%s' is not saved to the database".formatted(OUT_OF_BAND_KEY_ID),
-                () -> assertThat(signerKeyRows(OUT_OF_BAND_KEY_ID)).isZero());
-    }
-
-    @Test
-    @Order(9)
-    @DisplayName("Secondary node lists the HSM key after the primary node has saved it")
-    void secondaryNodeListsHsmKeyAfterPrimarySavedIt() {
+    @DisplayName("Secondary node skips an HSM key without a database row and signs with it once the primary node has saved it")
+    void secondaryNodeSkipsUnsavedHsmKeyAndSignsWithItAfterPrimarySavedIt() {
         try {
-            Step.given("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+            Step.given("new RSA key 'key-test-secondary-hsm-known' generated for token '%s' on primary node".formatted(TOKEN_HSM_0),
+                    () -> keyId = generateKey(TOKEN_HSM_0, "key-test-secondary-hsm-known", KeyAlgorithm.RSA));
+            Step.and("primary node is refreshed", () -> client(PRIMARY).refreshModules());
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.when("new key with id '%s' and certificate magically appears on HSM".formatted(OUT_OF_BAND_KEY_ID),
+                    () -> newKeyAppearsOnHsm(OUT_OF_BAND_KEY_ID));
+            Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
+            Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
+                    () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
+            Step.then("digest can be signed using key 'key-test-secondary-hsm-known' from token '%s' on secondary node"
+                            .formatted(TOKEN_HSM_0),
+                    () -> assertCanSignOnSecondary(TOKEN_HSM_0, "key-test-secondary-hsm-known"));
+            Step.and("token '%s' has 1 key on secondary node".formatted(TOKEN_HSM_0), () -> assertKeyCount(SECONDARY, 1));
+            Step.and("the key with id '%s' is not saved to the database".formatted(OUT_OF_BAND_KEY_ID),
+                    () -> assertThat(signerKeyRows(OUT_OF_BAND_KEY_ID)).isZero());
+            Step.when("primary node is refreshed", () -> client(PRIMARY).refreshModules());
             Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
             Step.then("token '%s' has 2 keys on secondary node".formatted(TOKEN_HSM_0), () -> assertKeyCount(SECONDARY, 2));
             Step.and("the key with id '%s' is saved to the database".formatted(OUT_OF_BAND_KEY_ID),
                     () -> assertThat(signerKeyRows(OUT_OF_BAND_KEY_ID)).isEqualTo(1));
+            Step.and("digest can be signed using the key with id '%s' on secondary node without a new login".formatted(OUT_OF_BAND_KEY_ID),
+                    () -> assertKeyCanSign(SECONDARY, findKeyById(TOKEN_HSM_0, OUT_OF_BAND_KEY_ID, SECONDARY)));
         } finally {
             Step.and("all keys are removed by primary node", () -> deleteKeysOtherThan(Set.of()));
         }
     }
 
     @Test
-    @Order(10)
+    @Order(9)
     @DisplayName("Secondary node discovers a transient certificate of a key whose database label differs from the device")
     void secondaryNodeDiscoversCertificateOfKeyWithDriftedDatabaseLabel() {
         Step.given("new RSA key '%s' generated for token '%s' on primary node".formatted(DRIFT_KEY_LABEL, TOKEN_HSM_0),
@@ -305,13 +293,9 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         Step.and("secondary node sync is forced", () -> client(SECONDARY).refreshModules());
         Step.and("token '%s' is logged in with pin '%s' on secondary node".formatted(TOKEN_HSM_0, HSM_PIN),
                 () -> client(SECONDARY).activateToken(tokenIdByFriendlyName(TOKEN_HSM_0), HSM_PIN.toCharArray()));
-        Step.and("label and public key of the key in the database are recorded", () -> {
-            labelBefore = signerKeyColumn("label", keyId);
-            publicKeyBefore = signerKeyColumn("public_key", keyId);
-        });
         try {
             Step.when("label of the key in the database differs from the device",
-                    () -> updateSignerKey(keyId, DRIFTED_LABEL, publicKeyBefore));
+                    () -> updateSignerKeyLabel(keyId, DRIFTED_LABEL));
             Step.and("secondary node sync is forced to load the changed database values", () -> client(SECONDARY).refreshModules());
             Step.and("secondary node lists the key with the changed label",
                     () -> assertThat(findKeyInToken(TOKEN_HSM_0, DRIFT_KEY_LABEL, SECONDARY).getLabel()).isEqualTo(DRIFTED_LABEL));
@@ -322,20 +306,13 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
                 assertThat(cert.isSavedToConfiguration()).isFalse();
             });
         } finally {
-            Step.and("label and public key of the key in the database are restored",
-                    () -> updateSignerKey(keyId, labelBefore, publicKeyBefore));
             Step.and("all keys are deleted from token '%s' by primary node".formatted(TOKEN_HSM_0), this::deleteAllHsmKeys);
         }
     }
 
-    private String signerKeyColumn(String column, String externalId) {
-        return containerSetup.queryDatabase("SELECT %s FROM signer_keys WHERE external_id = '%s'".formatted(column, externalId));
-    }
-
-    private void updateSignerKey(String externalId, String label, String publicKey) {
+    private void updateSignerKeyLabel(String externalId, String label) {
         var result = containerSetup.queryDatabase(
-                "UPDATE signer_keys SET label = NULLIF('%s', ''), public_key = NULLIF('%s', '') WHERE external_id = '%s'"
-                        .formatted(label, publicKey, externalId));
+                "UPDATE signer_keys SET label = '%s' WHERE external_id = '%s'".formatted(label, externalId));
         assertThat(result).isEqualTo("UPDATE 1");
     }
 
@@ -354,9 +331,19 @@ class SignerSecondaryNodeIntTest extends AbstractSignerIntTest {
         assertCanSign(SECONDARY, tokenFriendlyName, keyName);
     }
 
-    @SneakyThrows
     private void assertCanSign(NodeType nodeType, String tokenFriendlyName, String keyName) {
-        var key = findKeyInToken(tokenFriendlyName, keyName, nodeType);
+        assertKeyCanSign(nodeType, findKeyInToken(tokenFriendlyName, keyName, nodeType));
+    }
+
+    private KeyInfo findKeyById(String tokenFriendlyName, String id, NodeType nodeType) {
+        return tokenInfoByFriendlyName(tokenFriendlyName, nodeType).getKeyInfo().stream()
+                .filter(keyInfo -> id.equals(keyInfo.getId()))
+                .findFirst()
+                .orElseGet(() -> fail("Key with id '%s' not found in token '%s' on %s node".formatted(id, tokenFriendlyName, nodeType)));
+    }
+
+    @SneakyThrows
+    private void assertKeyCanSign(NodeType nodeType, KeyInfo key) {
         var digest = "%s-%d".formatted(UUID.randomUUID(), System.currentTimeMillis());
         byte[] bytes = signClient(nodeType).sign(key.getId(), signAlgorithmFor(key),
                 calculateDigest(SHA256, digest.getBytes(StandardCharsets.UTF_8)));

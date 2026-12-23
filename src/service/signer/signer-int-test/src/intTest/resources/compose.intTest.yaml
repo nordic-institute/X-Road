@@ -164,6 +164,7 @@ services:
              ('xroad.signer.autologin.enabled', 'true', now(), now()),
              ('xroad.signer.autologin.retry.retry-max-attempts', '0', now(), now()),
              ('xroad.signer.ocsp-response-retrieval-active', 'true', now(), now()),
+             ('xroad.signer.module-manager-update-interval', '86400', now(), now()),
              ('xroad.signer.modules', '{\"softhsm2\":{\"library\":\"/usr/lib/softhsm/libsofthsm2.so\",\"os-locking-ok\":true,\"library-cant-create-os-threads\":true}}', now(), now())
            ON CONFLICT DO NOTHING;"
     networks:
