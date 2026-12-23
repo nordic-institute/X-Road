@@ -1,6 +1,6 @@
 # X-Road: External Load Balancer Installation Guide
 
-Version: 1.36
+Version: 1.37
 Doc. ID: IG-XLB
 
 
@@ -43,6 +43,7 @@ Doc. ID: IG-XLB
 | 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
 | 16.12.2026 | 1.35    | Updated the installation and upgrade procedures for X-Road 8 native clusters                                             | Stefan Cvetkovski           |
 | 18.12.2026 | 1.36    | The configuration client on a secondary node only reads `serverconf`                                                     | Justas Samuolis             |
+| 23.12.2026 | 1.37    | Described how a secondary node handles new HSM keys and tokens                                                           | Justas Samuolis             |
 
 ## Table of Contents
 
@@ -957,7 +958,12 @@ psql -h <shared> -U <admin> -l
 ### 6.4 Known limitations
 
 * A native cluster in this release can be used for testing only. It is not supported for production use.
-* Signer: HSM discovery write paths break on secondary nodes.
+* The signer on a secondary node does not save a key or token that it finds on the HSM and that has no database row. It
+  writes a warning to the log and skips the key or token.
+* A key or token that you add to the HSM appears on a secondary node after two steps. First, the signer on the primary
+  node saves it to the shared database. Then the secondary node does its next refresh. No restart is needed. The
+  secondary node can use a new key without a new login, if it is already logged in to the token. After a new token
+  appears on a node, enter its PIN on that node. Do this on every node.
 * In X-Road 7, the signer on a secondary cluster node changes the HSM.
 * The token login state is shared by the cluster: one logout logs out every node. You cannot log out one node only. See
   [5.4 Token PIN and failover](#54-token-pin-and-failover).
