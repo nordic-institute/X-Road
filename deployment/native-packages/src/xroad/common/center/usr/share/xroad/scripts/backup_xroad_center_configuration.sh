@@ -37,9 +37,30 @@ read_backup_property () {
   printf '%s\n' "$value"
 }
 
+trim () {
+  local value=$1
+  value=${value#"${value%%[![:space:]]*}"}
+  value=${value%"${value##*[![:space:]]}"}
+  printf '%s' "$value"
+}
+
+join_key_ids () {
+  local entry entries ids=()
+  IFS=, read -ra entries <<< "$1"
+  for entry in "${entries[@]}"; do
+    entry=$(trim "$entry")
+    if [ -n "$entry" ]; then
+      ids+=("$entry")
+    fi
+  done
+  (IFS=,; printf '%s' "${ids[*]}")
+}
+
 read_backup_encryption_settings () {
   ENCRYPT_BACKUP=$(read_backup_property "xroad.backups.backup-encryption-enabled") || exit 1
   GPG_KEYIDS=$(read_backup_property "xroad.backups.backup-encryption-keyids") || exit 1
+  ENCRYPT_BACKUP=$(trim "$ENCRYPT_BACKUP")
+  GPG_KEYIDS=$(join_key_ids "$GPG_KEYIDS")
 }
 
 execute_backup () {

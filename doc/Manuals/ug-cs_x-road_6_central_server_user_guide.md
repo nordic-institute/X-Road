@@ -1771,8 +1771,8 @@ By default the Registry backs up its configuration automatically once every day.
 
 Backups are always signed, but backup encryption is initially turned off. The backup encryption settings are stored in
 the Registry database, and the backup script reads them each time a backup is taken. A change applies from the next
-backup, from the user interface or from the daily automatic backup, and no restart is needed. A change made without `--node` (see below) applies to every node of a
-Registry cluster.
+backup, whether the backup starts in the user interface or by the daily automatic backup. No restart is needed. The
+settings are shared by every node of a Registry cluster.
 
 There are two settings:
 
@@ -1803,8 +1803,8 @@ curl --request PATCH --header "Authorization: X-Road-ApiKey token=<api key>" --h
   "https://localhost:4000/api/v1/system/property" -k
 ```
 
-A value that is not a boolean is refused for `xroad.backups.backup-encryption-enabled`. The API cannot clear a
-property either.
+A value that is not a boolean is refused for `xroad.backups.backup-encryption-enabled`. The API cannot clear the key
+list.
 
 **Setting the properties with `db_property.sh`**
 
@@ -1816,9 +1816,11 @@ sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.backups.backup-e
 ```
 
 To check a value, run `db_property.sh get <key>`. To clear the key list, run
-`db_property.sh remove --yes -- xroad.backups.backup-encryption-keyids`; the user interface and the REST API cannot
-do this. Without `--node`, a setting applies to every node of a Registry cluster. The user interface and the REST API
-always change the setting for every node.
+`db_property.sh remove --yes -- xroad.backups.backup-encryption-keyids`. The user interface and the REST API cannot
+clear the key list.
+
+The backup script reads only the shared value of these two properties. Do not use `--node` for them: a value set with
+`db_property.sh --node` is not used for backups.
 
 **Encryption keys**
 
@@ -1826,6 +1828,9 @@ To turn backup encryption on, set the `xroad.backups.backup-encryption-enabled` 
 encryption keys can be imported in the `/etc/xroad/gpghome` keyring and key identifiers listed using the `xroad.backups.backup-encryption-keyids` property, separated by commas. Spaces after the commas are allowed. It is recommended to set up at least one additional key, otherwise the backups will be unusable in case Registry private key is lost. It is up to the Registry administrator to check that keys used are sufficiently strong, there are no automatic checks.
 
 Warning. All keys listed in `xroad.backups.backup-encryption-keyids` must be present in the gpg keyring or backup fails.
+
+In a Registry cluster, the key list is shared, but each node has its own keyring. Import the additional keys into
+`/etc/xroad/gpghome` on every node. If a listed key is missing on a node, the backup of that node fails.
 
 Additional keys for backup encryption should be generated and stored outside Registry in a secure environment.
 After gpg keypair has been generated, public key can be exported to a file (backupadmin@example.org is the name of the

@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.14
+Version: 1.15
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -26,6 +26,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 14.12.2026 | 1.12    | Corrected the appendix [X-Road 8 artifact names](#x-road-8-artifact-names): the upgrade on Debian and on Red Hat, and the command `xroad-registry-proxy`; marked the X-Road 7.8 names in the version checks and in the service stop step | Egidijus Milierius |
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 | 21.12.2026 | 1.14    | The log and logback files of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services: step 13, troubleshooting and the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
+| 22.12.2026 | 1.15    | Migrated values such as `yes`, `1` and `on` of `backup-encryption-enabled` now turn backup encryption on: step 11 | Justas Samuolis    |
 
 ## License
 
@@ -269,6 +270,8 @@ done
 <a id="step-11" class="anchor"></a>**11. Run migration-CLI sub-steps.** The migration-CLI is shared between Security Server and Central Server. A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`. Pass `--installation=cs` to every sub-command.
 
 `signer-devices` and `ini-to-db` print the list of properties they will write to the database. They then ask `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. The script prints the property lists so that you can check them afterwards. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
+
+`ini-to-db` copies the value of `backup-encryption-enabled` as it is. In X-Road 7.8, only the value `true` turned backup encryption on. In X-Road 8, the values `true`, `t`, `1`, `y`, `yes` and `on` turn it on, in any letter case. A migrated value such as `yes`, `1` or `on` now turns backup encryption on. After the migration, check the value with `/usr/share/xroad/scripts/db_property.sh get xroad.backups.backup-encryption-enabled`, and correct it if you do not want encryption.
 
 Save the following script to a file and run it with `bash`, so that `set -e` does not end your root shell and the soft token PIN does not stay in it. The script stops at the first sub-command that exits with a non-zero status. It reads the node name from `node.ini` with `crudini`, as the script in [step 10](#step-10) does, with `node_0` as the default.
 
