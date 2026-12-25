@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0  
+Version: 1.1  
 Doc. ID: UG-SYSPAR-8
 
 ## Version history
@@ -10,6 +10,7 @@ Doc. ID: UG-SYSPAR-8
 | Date       | Version | Description     | Author        |
 |------------|---------|-----------------|---------------|
 | 22.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| 26.12.2026 | 1.1     | Added the parameters `xroad.signer.ocsp-client-connect-timeout` and `xroad.signer.ocsp-client-read-timeout` | Vugar Gasimov |
 
 ## Table of Contents
 
@@ -1231,6 +1232,8 @@ The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of th
 | `xroad.signer.enforce-token-pin-policy` | false | Controls enforcing the token PIN policy. When the value is `true`, the PIN of the software token must have at least 10 ASCII characters from at least three character classes (lowercase letters, uppercase letters, digits, special characters). Country profile value: `EE`, `EE-sidecar`, `FI`, `FO`: `true`. |
 | `xroad.signer.ocsp-response-retrieval-active` | true (Registry and Registry Proxy: false) | Controls the periodic retrieval of OCSP responses.<br/>`false` – the signer never schedules the OCSP response retrieval jobs;<br/>`true` – the signer retrieves OCSP responses periodically, at the interval `ocspFetchInterval` of the global configuration.<br/>The default value is `true` on the Connector and `false` on the Registry and the Registry Proxy. |
 | `xroad.signer.ocsp-retry-delay` | 60 | Delay in seconds between two attempts to retrieve OCSP responses after an attempt failed. The signer repeats the attempt until it succeeds, and then returns to the normal OCSP refresh schedule defined by `ocspFetchInterval`. If the value is higher than `ocspFetchInterval`, the signer uses the value of `ocspFetchInterval` as the delay. |
+| `xroad.signer.ocsp-client-connect-timeout` | 20000 | Connect timeout (in milliseconds) that the signer uses when it retrieves OCSP responses from the OCSP responders. |
+| `xroad.signer.ocsp-client-read-timeout` | 60000 | Read timeout (in milliseconds) that the signer uses when it retrieves OCSP responses from the OCSP responders. |
 | `xroad.signer.ocsp-cache-path` | /var/cache/xroad/ | Absolute path to the directory where the cached OCSP responses are stored. |
 | `xroad.signer.ocsp-prioritization-strategy` | NONE | Strategy that determines which OCSP responders the signer uses, and in which order, to get OCSP responses.<br/>The possible values are<br/>-   **ONLY_FREE** – only free OCSP responders are used;<br/>-   **ONLY_PAID** – only paid OCSP responders are used;<br/>-   **FREE_FIRST** – free OCSP responders are used first. If no response is received, paid responders are used next, and responders with an undefined cost type last;<br/>-   **PAID_FIRST** – paid OCSP responders are used first. If no response is received, free responders are used next, and responders with an undefined cost type last;<br/>-   **NONE** – the OCSP responders are neither filtered nor reordered. |
 | `xroad.signer.module-manager-update-interval` | 60 | Update interval of the hardware token (HSM) module manager, in seconds. |
