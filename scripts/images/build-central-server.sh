@@ -160,7 +160,7 @@ if [[ -z "$VERSION" ]]; then
 fi
 
 # Determine image name - registry already includes the full path
-IMAGE_NAME="${REGISTRY}/central-server-dev"
+IMAGE_NAME="${REGISTRY}/registry-dev"
 
 log_info "=== X-Road Central Server Dev Image Build ==="
 log_info "Environment: $ENVIRONMENT"
@@ -177,7 +177,7 @@ log_info "Setting up Docker Buildx..."
 ensure_buildx_builder
 
 # Build the image
-log_info "Building central-server-dev image..."
+log_info "Building registry-dev image..."
 build_start=$(date +%s)
 
 build_mirror_args "${XROAD_HOME}" "false"
@@ -219,9 +219,9 @@ if "${build_cmd[@]}"; then
   build_end=$(date +%s)
   build_duration=$((build_end - build_start))
 
-  log_success "Built central-server-dev in $(format_duration $build_duration)"
+  log_success "Built registry-dev in $(format_duration $build_duration)"
 else
-  log_error "Failed to build central-server-dev image"
+  log_error "Failed to build registry-dev image"
   exit 1
 fi
 

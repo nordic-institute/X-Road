@@ -38,7 +38,7 @@ jobs:
       # non-blocking: helm lint chokes on multi-document templates; render assertions below are the real gate
       - name: Helm lint (informational)
         run: |
-          helm lint deployment/central-server/k8s/charts/central-server || true
+          helm lint deployment/central-server/k8s/charts/registry || true
           helm lint development/k8s/charts/e2e-fixtures || true
 
       - name: Helm template render assertions

@@ -2,8 +2,8 @@
 
 **Analysis**
 
-Version: 1.13  
-14.12.2026
+Version: 1.14  
+23.12.2026
 <!-- 38 pages -->
 Doc. ID: UC-MESS
 
@@ -32,6 +32,7 @@ Doc. ID: UC-MESS
 | 07.01.2025 | 1.11    | Update references                                                                                                                                                                                                                                                        | Petteri Kivimäki   |
 | 19.10.2026 | 1.12    | Operational monitoring store and query over gRPC                                                                                                                                                                                                                         | Eneli Reimets      |
 | 14.12.2026 | 1.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                      | Egidijus Milierius |
+| 23.12.2026 | 1.14    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                     | Eneli Reimets      |
 
 ## Table of Contents
 
@@ -93,7 +94,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 5.  <a id="Ref_UC-GCONF" class="anchor"></a>\[UC-GCONF\] X-Road: Use Case Model for Global Configuration Distribution. Document ID: [UC-GCONF](uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md).
 
-6.  <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+6.  <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 7.  <a id="Ref_XAdES" class="anchor"></a>\[XAdES\] XML Advanced Electronic Signatures (XadES). ETSI TS 101 903 V1.3.2.
 
@@ -413,7 +414,7 @@ Figure 1. Communication use case diagram
 
 -   All the fault strings are logged to `/var/log/xroad/proxy.log`.
 
--   The system parameters are described in document “X-Road: System Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\]
+-   The system parameters are described in document “X-Road 8: System Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\]
 
 
 ### 3.4 UC MESS\_03: Process X-Road Request Message
@@ -638,7 +639,7 @@ The system receives a communication request from Client Connector; verifies that
 
 -   All fault strings are logged to `/var/log/xroad/proxy.log`.
 
--   The system parameters are described in document “X-Road: System Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+-   The system parameters are described in document “X-Road 8: System Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 
 ### 3.5 UC MESS\_04: Verify SOAP Message

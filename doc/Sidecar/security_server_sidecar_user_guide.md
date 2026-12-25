@@ -1,6 +1,6 @@
 # Security Server Sidecar User Guide <!-- omit in toc -->
 
-Version: 1.34
+Version: 1.36
 Doc. ID: UG-SS-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -42,6 +42,8 @@ Doc. ID: UG-SS-SIDECAR
 | 17.11.2026 | 1.32    | Document country profile selection and precedence                | Ričardas Bučiūnas         |
 | 01.12.2026 | 1.33    | Documented the ACME account key and token PIN migration steps    | Andres Rosenthal          |
 | 10.12.2026 | 1.34    | Document external secret store trust variables, contents and the 7.8.3 migration's external store connection | Marc David                |
+| 14.12.2026 | 1.35    | Use the image name `xroad-connector-sidecar`                     | Egidijus Milierius        |
+| 23.12.2026 | 1.36    | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets             |
 
 ## License
 
@@ -102,8 +104,8 @@ The Security Server Sidecar has several images with alternative configurations:
 
 | **Image**                                                | **Description**                                                                             |
 |-----------------------------------------------------------|-----------------------------------------------------------------------------------------------|
-| niis/xroad-security-server-sidecar:\<version>            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
-| niis/xroad-security-server-sidecar:\<version>-\<variant> | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
+| niis/xroad-connector-sidecar:\<version>            | Image with message logging, environmental monitoring, operational monitoring and dataspace services. |
+| niis/xroad-connector-sidecar:\<version>-\<variant> | Same image but with the NIIS member/partner country variant (`<cc>`, the country code) configuration settings included. |
 
 All images can act as a provider or consumer Security Server. The images with a country code suffix (`-<cc>`) include NIIS member/partner -specific configuration. See [2.13 Country Profile](#213-country-profile).
 
@@ -116,7 +118,7 @@ The trust settings of the operational monitoring connection are described in [UG
 1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
 2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
 3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
-4. <a id="Ref_UG-SYSPAR">[UG-SYSPAR]</a> [X-Road: System Parameters User Guide](../Manuals/ug-syspar_x-road_v6_system_parameters.md)
+4. <a id="Ref_UG-SYSPAR-8">[UG-SYSPAR-8]</a> [X-Road 8: System Parameters User Guide](../Manuals/ug-syspar_x-road_v8_system_parameters.md)
 
 ## 2 Installation
 
@@ -182,7 +184,7 @@ See also [Docker Networking](https://docs.docker.com/network/)
 
 ### 2.4 Running the Sidecar Container
 
-To run X-Road Security Server Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-security-server-sidecar).
+To run X-Road Security Server Sidecar, use one of the images published in [Docker Hub](https://hub.docker.com/r/niis/xroad-connector-sidecar).
 
 Alternatively, build the images locally with the [docker-build.sh script](../../sidecar/docker-build.sh) (in the
 `sidecar/` directory of the source tree). By default it builds every image variant; pass `--target=full` to build
@@ -225,7 +227,7 @@ docker run --detach \
   -e XROAD_DB_PORT=<database-port> \
   -e XROAD_DB_PWD=<postgres password> \
   # Optional parameters - END
-  niis/xroad-security-server-sidecar:<version[-type[-variant]]>
+  niis/xroad-connector-sidecar:<version[-type[-variant]]>
 ```
 
 Hash for admin user can be generated with multiple tools. Note that yescrypt ( `$y$xxxx` ) hash is not supported in older xroad images.
@@ -241,7 +243,7 @@ In production use, either persistent volumes should be used. Using a separate da
     ```bash
     docker ps --filter "name=<container name>"
     CONTAINER ID   IMAGE                                            COMMAND                 CREATED             STATUS         PORTS     NAMES
-    b3031affa4b7   niis/xroad-security-server-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago      Up 10 minutes  ...       <container name>
+    b3031affa4b7   niis/xroad-connector-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago      Up 10 minutes  ...       <container name>
     ```
 
 2. Ensure from the command line that the X-Road services are running in the container:
@@ -274,7 +276,7 @@ In production use, either persistent volumes should be used. Using a separate da
     ```bash
     docker ps --filter "name=<container name>"
     CONTAINER ID   IMAGE                                            COMMAND                 CREATED         STATUS                   PORTS     NAMES
-    b3031affa4b7   niis/xroad-security-server-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago  Up 10 minutes (healthy)  ...       <container name>
+    b3031affa4b7   niis/xroad-connector-sidecar:<image tag>   "/root/entrypoint.sh"   10 minutes ago  Up 10 minutes (healthy)  ...       <container name>
     ```
    See [Health Checks](#211-health-checks) for what "healthy" means before the server has been initialized.
 
@@ -310,7 +312,7 @@ docker run -d \
 -e XROAD_DB_HOST=remote-db \
 -e XROAD_DB_PWD=<postgres password> \
 --name <container name> \
-niis/xroad-security-server-sidecar:<version[-type[-variant]>
+niis/xroad-connector-sidecar:<version[-type[-variant]>
 ```
 
 X-Road Security Server supports a variety of cloud databases including AWS RDS and Azure Database for PostgreSQL. 
@@ -390,12 +392,12 @@ docker run --detach \
   -v sidecar_config_volume:/etc/xroad \
   -v sidecar_backup_volume:/var/lib/xroad \
   -v sidecar_db_volume:/var/lib/postgresql/18/main \
-  niis/xroad-security-server-sidecar:8.0.0
+  niis/xroad-connector-sidecar:8.0.0
 ```
 
 ### 2.8 Automatic backups
 
-The Security Server backs up its configuration automatically once every day, by default. It can be changed with system parameter `proxy-configuration-backup-cron`, see UG-SYSPAR(#Ref_UG-SYSPAR) for configuration details. Backups older than 30 days are automatically removed from the server.
+The Security Server backs up its configuration automatically once every day, by default. It can be changed with system parameter `xroad.auxiliary-service.backup.autobackup-cron-expression`, see [UG-SYSPAR-8](#Ref_UG-SYSPAR-8) for configuration details. Backups older than 30 days are automatically removed from the server.
 If needed, you can adjust the automatic backup deletion policies by editing the `/etc/cron.d/xroad-proxy` file.
 
 Automatic backups will be stored in the folder `/var/lib/xroad/backup/`.
@@ -514,7 +516,7 @@ Example compose mount:
 ```yaml
 services:
   sidecar:
-    image: niis/xroad-security-server-sidecar:8.0.0
+    image: niis/xroad-connector-sidecar:8.0.0
     volumes:
       - ./entrypoint.d:/etc/xroad/entrypoint.d:ro
 ```
@@ -529,7 +531,7 @@ The profile files are in the X-Road source code, in the directory `src/lib/prope
 
 To choose a country profile, do one of the following:
 
-* Use the image of the country: `niis/xroad-security-server-sidecar:<version>-<variant>`, where `<variant>` is the lower case country code `<cc>`. The image sets `XROAD_COUNTRY_PROFILE` for you.
+* Use the image of the country: `niis/xroad-connector-sidecar:<version>-<variant>`, where `<variant>` is the lower case country code `<cc>`. The image sets `XROAD_COUNTRY_PROFILE` for you.
 * Use the image without a variant and set the variable when you start the container. The value is a country code `<CC>`, in upper or lower case:
     ```bash
       -e XROAD_COUNTRY_PROFILE=<CC> \
@@ -599,7 +601,7 @@ docker run --detach \
   ... \
   -e XROAD_SIGNER_AUTOLOGIN_ENABLED=true \
   -e XROAD_SIGNER_AUTOLOGIN_TOKENS__0__PIN=<token pin> \
-  niis/xroad-security-server-sidecar:<version[-type[-variant]>
+  niis/xroad-connector-sidecar:<version[-type[-variant]>
 ```
 
 The enable flag is written into the server's own configuration only once — the first time the container
@@ -642,7 +644,7 @@ If the prerequisites are met, upgrading is straightforward:
   -e XROAD_ADMIN_USER=<admin user> \
   -e XROAD_ADMIN_PASSWORD=<admin password> \
   --name <container name> \
-  niis/xroad-security-server-sidecar:<new version[-type[-variant]>
+  niis/xroad-connector-sidecar:<new version[-type[-variant]>
   ```
 
 Notes:
@@ -701,7 +703,7 @@ However, due to a newer PostgreSQL version (16, previously 12) used in new sidec
   -e XROAD_ADMIN_USER=<admin user> \
   -e XROAD_ADMIN_PASSWORD=<admin password> \
   --name <container name> \
-  niis/xroad-security-server-sidecar:<new version[-type[-variant]>
+  niis/xroad-connector-sidecar:<new version[-type[-variant]>
   ```
   
   * Restore from backup:
@@ -809,7 +811,7 @@ Add these environment variables to the migration command to change what the migr
       -v <new config volume name>:/etc/xroad \
       -v <new database volume name>:/var/lib/postgresql/18/main \
       -v <7.8.3 archive volume name>:/var/lib/xroad \
-      niis/xroad-security-server-sidecar:8.0.0
+      niis/xroad-connector-sidecar:8.0.0
     ```
 
 4. Check the result as in [Checking the migration result](#checking-the-migration-result).
@@ -863,7 +865,7 @@ The database server must run PostgreSQL 15 or newer. For full compatibility, use
       -v <7.8.3 config volume name>:/mnt/migration-source/etc/xroad \
       -v <new config volume name>:/etc/xroad \
       -v <7.8.3 archive volume name>:/var/lib/xroad \
-      niis/xroad-security-server-sidecar:8.0.0
+      niis/xroad-connector-sidecar:8.0.0
     ```
 
 4. Check the result as in [Checking the migration result](#checking-the-migration-result).

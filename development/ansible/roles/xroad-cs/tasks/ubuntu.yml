@@ -1,7 +1,7 @@
 ---
-- name: debconf xroad-center
+- name: debconf xroad-registry-core
   debconf:
-    name: xroad-center
+    name: xroad-registry-core
     question: "{{ item.question }}"
     vtype: "string" # parametrize if you add a different type of question to item list
     value: "{{ item.value }}"
@@ -45,7 +45,7 @@
 
 - name: install xroad central server package
   apt:
-    name: xroad-centralserver
+    name: xroad-registry
     state: latest
     force: true
   tags:

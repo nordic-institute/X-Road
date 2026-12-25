@@ -259,7 +259,7 @@ for service in "${SERVICES[@]}"; do
   log_info "Building $service ($image_name)..."
   build_start=$(date +%s)
 
-  # Image name from CSV already includes full path (e.g., ss-proxy or base-images/ss-baseline-runtime)
+  # Image name from CSV already includes full path (e.g., connector-proxy or base-images/connector-baseline-runtime)
   full_image_name="${REGISTRY}/${image_name}"
 
   # Prepare build artifact context if specified in CSV

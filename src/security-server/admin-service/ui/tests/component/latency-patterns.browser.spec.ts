@@ -33,7 +33,7 @@ import { specHttp, validateBody } from '../setup/spec-http';
 import { serviceDescriptionSchema } from '../setup/schemas';
 import { submitDialogForm } from '../setup/dialog-helpers';
 import { clientsFixture, createdServiceDescriptionFixture, serviceDescriptionFixture } from '../setup/msw-handlers';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 
 const CLIENT_ID = 'CS:GOV:1234:SUBS1';
 const SERVICES_PATH = `/clients/subsystem/${encodeURIComponent(CLIENT_ID)}/services`;

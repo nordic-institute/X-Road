@@ -92,7 +92,7 @@ const configurablePropertiesFixture: ConfigurablePropertyDto[] = [
     value_source: 'DEFAULT',
     scope: 'admin-service',
     restart_policy: 'SERVICES',
-    restart_services: ['xroad-center'],
+    restart_services: ['xroad-registry-core'],
   },
   {
     property_name: 'xroad.signer.some-param',
@@ -139,7 +139,7 @@ describe('CS System Parameters — restart warning lists service names (Browser 
       ],
     });
 
-  it('shows xroad-center after an admin-service property is edited', async () => {
+  it('shows xroad-registry-core after an admin-service property is edited', async () => {
     await renderPage();
     await page.getByTestId('configurable-properties-panel-title-admin-service').click();
     await page.getByTestId('configurable-properties-panel-title-signer').click();
@@ -155,7 +155,7 @@ describe('CS System Parameters — restart warning lists service names (Browser 
 
     await expect
       .element(page.getByTestId('configurable-properties-restart-services'))
-      .toMatchTextContent(/: xroad-center\.$/);
+      .toMatchTextContent(/: xroad-registry-core\.$/);
   });
 
   it('lists the service names of two edited categories', async () => {
@@ -168,7 +168,7 @@ describe('CS System Parameters — restart warning lists service names (Browser 
 
     await expect
       .element(page.getByTestId('configurable-properties-restart-services'))
-      .toMatchTextContent(/: xroad-center, xroad-signer\.$/);
+      .toMatchTextContent(/: xroad-registry-core, xroad-signer\.$/);
   });
 
   it('shows the restart-all line for a shared property edit', async () => {

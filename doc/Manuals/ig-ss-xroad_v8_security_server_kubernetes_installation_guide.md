@@ -125,7 +125,7 @@ service_registration "kubernetes" {}' \
 ```bash
 # Initialize OpenBao
 helm install openbao-init oci://artifactory.niis.org/xroad8-snapshot-helm/openbao-init \
-  --version 8.0.0-beta2 \
+  --version 8.0.0-rc1 \
   --namespace security-server
 ```
 
@@ -182,8 +182,8 @@ helm install opmonitor-db bitnami/postgresql \
 ### 6. Deploy Security Server
 
 ```bash
-helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/security-server \
-  --version 8.0.0-beta2 \
+helm install connector oci://artifactory.niis.org/xroad8-snapshot-helm/connector \
+  --version 8.0.0-rc1 \
   --namespace security-server \
   --wait \
   --set init.serverconf.dbUsername=serverconf \
@@ -250,7 +250,9 @@ helm install security-server oci://artifactory.niis.org/xroad8-snapshot-helm/sec
   --set 'services.auxiliary-service.extraVolumeMounts[0].name=auxiliary-service-openbao-tls-certificate'
 ```
 
-**Note:** The installation of the `security-server` chart may take up to several minutes to complete.
+**Note:** The installation of the `connector` chart may take up to several minutes to complete.
+
+**Note:** The chart `connector` replaces the chart `security-server`. An existing Helm release named `security-server` upgrades in place: run `helm upgrade security-server oci://artifactory.niis.org/xroad8-snapshot-helm/connector` with the same `--version`, `--namespace` and values as the installation. The names of the Kubernetes resources follow the release name, so they do not change.
 
 >**Note:** On a fresh deployment the Security Server has no admin user. Open the Proxy UI in a browser to create the initial administrator account through the unauthenticated initialisation wizard before completing the rest of the configuration.
 

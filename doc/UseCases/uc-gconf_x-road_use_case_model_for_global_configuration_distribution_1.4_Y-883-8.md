@@ -1,8 +1,8 @@
 # X-Road: Use Case Model for Global Configuration Distribution
 **Analysis**
 
-Version: 1.9  
-14.12.2026
+Version: 1.10  
+23.12.2026
 Doc. ID: UC-GCONF
 
 -----------------
@@ -28,6 +28,7 @@ Doc. ID: UC-GCONF
 | 25.08.2021 | 1.7     | Update X-Road references from version 6 to 7                                                                                                                                                                                                                                     | Caro Hautamäki     |
 | 07.02.2023 | 1.8     | Updates regarding the validation-program property for optional configuration parts                                                                                                                                                                                               | Justas Samuolis    |
 | 14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                              | Egidijus Milierius |
+| 23.12.2026 | 1.10    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                             | Eneli Reimets      |
 
 
 ## Table of Contents
@@ -139,8 +140,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 8.  <a id="Ref_UC-FED" class="anchor"></a>\[UC-FED\] X-Road: Use Case Model for
     Federation. Document ID: [UC-FED](uc-fed_x-road_use_case_model_for_federation_1.1_Y-883-7.md).
 
-9.  <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road:
-    System Parameters. Document ID: [UG-SYSPAR](../Manuals/ug-syspar_x-road_v6_system_parameters.md).
+9.  <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8:
+    System Parameters. Document ID: [UG-SYSPAR-8](../Manuals/ug-syspar_x-road_v8_system_parameters.md).
 
 10. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
@@ -181,7 +182,7 @@ actors.
 Relationships between the actors, systems and use cases are described in
 Figure 1.
 
-![](img/use_case_diagaram_disto_global_conf.png)
+![](img/use_case_diagaram_disto_global_conf.PNG)
 
 Figure 1. Use case diagram for distributing global configuration
 
@@ -1224,7 +1225,7 @@ configuration clients.
 
 **Postconditions**: -
 
-**Trigger**: Configuration generation timer defined in the Registry configuration file /etc/cron.d/xroad-center*.*
+**Trigger**: Configuration generation timer defined in the Registry configuration file /etc/cron.d/xroad-registry-core*.*
 
 **Main Success Scenario**:
 
@@ -1284,7 +1285,7 @@ configuration clients.
 **Related information**:
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[UG-SYSPAR\].
+    Parameters” \[UG-SYSPAR-8\].
 
 -   The contents of the signed directory and the schemas for private
     parameters and shared parameters are described in the document
@@ -1576,7 +1577,7 @@ configuration.
 **Related information**:
 
 -   The system parameters are described in document “X-Road: System
-    Parameters” \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+    Parameters” \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 -   The format of the configuration anchor and configuration directory,
     and the protocol for downloading the configuration are described in

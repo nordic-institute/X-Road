@@ -63,7 +63,7 @@ abstract class IntTestComposeEnvExtension {
   /**
    * Add a Docker image to the .env file
    * @param envVar Environment variable name (e.g., "OP_MONITOR_IMG")
-   * @param imageName Docker image name (e.g., "ss-op-monitor")
+   * @param imageName Docker image name (e.g., "connector-op-monitor")
    */
   fun image(envVar: String, imageName: String) {
     images[envVar] = imageName

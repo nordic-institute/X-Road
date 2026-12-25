@@ -44,7 +44,7 @@ Guidelines for the X-Road contributors are available [here](CONTRIBUTING.md).
 
 **X-Road 8 "Spaceship"**
 
-[X-Road 8 "Spaceship"](https://x-road.global/spaceship) is the next major version of X-Road. The first production release is scheduled for December 2026. X-Road 8 is already available for testing with the [X-Road 8.0.0 Beta 2 release](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/1909587969/X-Road+v8.0.0-beta2+Release+Notes).
+[X-Road 8 "Spaceship"](https://x-road.global/spaceship) is the next major version of X-Road. The first production release is scheduled for December 2026. X-Road 8 is already available for testing with the [X-Road 8.0.0 RC1 release](https://nordic-institute.atlassian.net/wiki/spaces/XRDKB/pages/2452291588/X-Road+v8.0+Release+Notes).
 
 ## X-Road installation
 

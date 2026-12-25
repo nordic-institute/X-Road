@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 
 # Environment variables with defaults
-XROAD_SS_PACKAGE="${XROAD_SS_PACKAGE:-xroad-securityserver}"
+XROAD_SS_PACKAGE=$(resolve_ss_package)
 XROAD_DB_TYPE="${XROAD_DB_TYPE:-local}"
 XROAD_DB_CONNECTION_HOST_PORT="${XROAD_DB_CONNECTION_HOST_PORT:-}"
 XROAD_TLS_HOSTNAME="${XROAD_TLS_HOSTNAME:-}"

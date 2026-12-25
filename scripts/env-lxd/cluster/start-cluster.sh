@@ -76,7 +76,7 @@ check_packages() {
     log_info "Remote package source: no local packages needed"
     return 0
   fi
-  if ! ls "$BUILD_DIR"/ubuntu*/xroad-centralserver_*.deb >/dev/null 2>&1; then
+  if ! ls "$BUILD_DIR"/ubuntu*/xroad-registry_*.deb >/dev/null 2>&1; then
     log_error "No built Central Server packages under $BUILD_DIR; run scripts/build-native-packages.sh first"
     exit 1
   fi

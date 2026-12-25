@@ -88,7 +88,7 @@ spec:
                 mode: 0644
       containers:
         - name: security-server-sidecar-primary-container
-          image: niis/xroad-security-server-sidecar:<version>
+          image: niis/xroad-connector-sidecar:<version>
           imagePullPolicy: "Always"
           volumeMounts:
             - name: config-volume
@@ -209,7 +209,7 @@ spec:
             mode: 0644
       containers:
       - name: secondary-sidecar-balancer-container
-        image: niis/xroad-security-server-sidecar:<version>
+        image: niis/xroad-connector-sidecar:<version>
         imagePullPolicy: "Always"
         volumeMounts:
         - name: secret-ssh-sidecar

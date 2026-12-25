@@ -446,7 +446,7 @@ jobs:
 
       - name: Run secret-store-init-test
         env:
-          CS_IMAGE: ${{ inputs.image_registry }}/central-server-dev:${{ inputs.service_image_tag }}
+          CS_IMAGE: ${{ inputs.image_registry }}/registry-dev:${{ inputs.service_image_tag }}
           OPENBAO_IMAGE: ${{ inputs.image_registry }}/openbao-dev:${{ inputs.service_image_tag }}
         run: ./scripts/images/test-secret-store-init.sh "${OPENBAO_IMAGE}"
 
