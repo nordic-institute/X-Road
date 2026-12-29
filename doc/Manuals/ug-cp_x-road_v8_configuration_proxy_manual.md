@@ -1,6 +1,6 @@
 # X-Road 8: Registry Proxy Manual
 
-Version: 1.2  
+Version: 1.3  
 Doc. ID: UG-CP-8
 
 ## Version History
@@ -10,6 +10,7 @@ Doc. ID: UG-CP-8
 | 11.12.2026 | 1.0     | Initial version | Justas Samuolis |
 | 21.12.2026 | 1.1     | The log file is named `registry-proxy.log` | Justas Samuolis |
 | 23.12.2026 | 1.2     | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets   |
+| 29.12.2026 | 1.3     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -195,7 +196,7 @@ Upon the first installation of the Registry Proxy software, the system asks for 
   Warning: the database address question xroad-common/database-host is not available. OpenBao uses 127.0.0.1:5432 and the Central Server database checks are skipped. Install apt-utils or preseed xroad-common/database-host and xroad-common/skip-cs-db-migrations.
   ```
 
-  With the local database, the address `127.0.0.1:5432` is correct and the Central Server checks do not apply to the Registry Proxy. Ignore the warning; no action is necessary.
+  With the local database, the address `127.0.0.1:5432` is correct and the Registry checks do not apply to the Registry Proxy. Ignore the warning; no action is necessary.
 
 - The TLS certificate subject name for the global configuration distribution over HTTPS (reference data: 1.10). The prompt is "Insert TLS certificate subject name for Global configuration distribution over HTTPS". The host name detected from the operating system is suggested as the default value, in the format `/CN=<host name>`.
 

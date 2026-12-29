@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0  
+Version: 1.1  
 Doc. ID: UG-SYSPAR-8
 
 ## Version history
@@ -10,6 +10,7 @@ Doc. ID: UG-SYSPAR-8
 | Date       | Version | Description     | Author        |
 |------------|---------|-----------------|---------------|
 | 22.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| 29.12.2026 | 1.1     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -131,15 +132,15 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 1.  <a id="Ref_CRON"></a>\[CRON\] Quartz Scheduler
     CRON expression, [http://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/tutorial-lesson-06.html](http://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/tutorial-lesson-06.html).
 2.  <a id="Ref_PR-MESS"></a>\[PR-MESS\] [X-Road Message Protocol v. 4.0](../Protocols/pr-mess_x-road_message_protocol.md).
-3.  <a id="Ref_PR-TARGETSS"></a>\[PR-TARGETSS\] [Security Server Targeting Extension for the X-Road Message Protocol](../Protocols/SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md).
+3.  <a id="Ref_PR-TARGETSS"></a>\[PR-TARGETSS\] [Connector Targeting Extension for the X-Road Message Protocol](../Protocols/SecurityServerExtension/pr-targetss_security_server_targeting_extension_for_the_x-road_protocol.md).
 4.  <a id="Ref_PR-SECTOKEN"></a>\[PR-SECTOKEN\] [Security Token Extension for the X-Road Message Protocol](../Protocols/SecurityTokenExtension/pr-sectoken_security_token_extension_for_the_x-road_protocol.md).
 5.  <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] [X-Road Terms and Abbreviations](../terms_x-road_docs.md).
 6.  <a id="Ref_PR-REST"></a>\[PR-REST\] [X-Road Message Protocol for REST v. 1.0](../Protocols/pr-rest_x-road_message_protocol_for_rest.md).
 7.  <a id="Ref_UG_SS" class="anchor"></a>\[UG-SS\] X-Road 8: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 8.  <a id="Ref_UG-OPMONSYSPAR" class="anchor"></a>\[UG-OPMONSYSPAR\] X-Road: Operational Monitoring System Parameters User Guide. Document ID: [UG-OPMONSYSPAR](../OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md)
-9.  <a id="Ref_IG-SS-8-UPGRADE" class="anchor"></a>\[IG-SS-8-UPGRADE\] Security Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-SS-8-UPGRADE](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-10. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Central Server Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-11. <a id="Ref_IG-CP-8-UPGRADE" class="anchor"></a>\[IG-CP-8-UPGRADE\] Configuration Proxy Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CP-8-UPGRADE](ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
+9.  <a id="Ref_IG-SS-8-UPGRADE" class="anchor"></a>\[IG-SS-8-UPGRADE\] Connector Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-SS-8-UPGRADE](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+10. <a id="Ref_IG-CS-8-UPGRADE" class="anchor"></a>\[IG-CS-8-UPGRADE\] Registry Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CS-8-UPGRADE](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+11. <a id="Ref_IG-CP-8-UPGRADE" class="anchor"></a>\[IG-CP-8-UPGRADE\] Registry Proxy Upgrade Guide: X-Road 7.8 to X-Road 8. Document ID: [IG-CP-8-UPGRADE](ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
 
 ## 2 Changing the System Parameter Values
 
@@ -490,7 +491,7 @@ The admin service runs the Connector UI and the management REST API. It reads th
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.acme` | (empty) | Complete configuration of ACME (the certificate authorities, the external account binding credentials and so on) as one YAML or JSON document. When the value is empty, ACME is disabled. |
+| `xroad.acme` | (empty) | Complete configuration of ACME (the Certification Authorities, the external account binding credentials and so on) as one YAML or JSON document. When the value is empty, ACME is disabled. |
 | `xroad.mail-notification` | (empty) | Complete configuration of the e-mail notifications (the mail server, the contacts and so on) as one YAML or JSON document. When the value is empty, the Connector does not send e-mail notifications. |
 
 ### 3.4 Signer parameters
@@ -588,13 +589,13 @@ REST HTTP headers will be included in the message log.
 
 The logged SOAP headers are the X-Road message headers listed in [Chapter 2.2](../Protocols/pr-mess_x-road_message_protocol.md#22-message-headers) of
 the X-Road Message Protocol document \[[PR-MESS](#Ref_PR-MESS)\], as well as the `representedParty` extension of the X-Road protocol described in the
-extension's [XML schema](http://x-road.eu/xsd/representation.xsd). The Security Server targeting extension for the X-Road message protocol
+extension's [XML schema](http://x-road.eu/xsd/representation.xsd). The Connector targeting extension for the X-Road message protocol
 \[[PR-TARGETSS](#Ref_PR-TARGETSS)\] or the Security Token Extension \[[PR-SECTOKEN](#Ref_PR-SECTOKEN)\] will not be included in the message log.
 
 **REST**
 
 The logged HTTP headers are the X-Road HTTP headers listed in [Chapter 4.3](../Protocols/pr-rest_x-road_message_protocol_for_rest.md#43-use-of-http-headers) of
-the X-Road Message Protocol for REST document \[[PR-REST](#Ref_PR-REST)\], including the Security Server targeting
+the X-Road Message Protocol for REST document \[[PR-REST](#Ref_PR-REST)\], including the Connector targeting
 extension for the X-Road message protocol \[[PR-TARGETSS](#Ref_PR-TARGETSS)\]. All other HTTP headers are excluded from
 the message log.
 
@@ -798,7 +799,7 @@ The admin service runs the Registry UI and the management REST API. It reads the
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole X-Road instance.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.7](#47-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
+| `xroad.admin-service.global-configuration-generation-rate-in-seconds` | 60 | How often, in seconds, the Registry generates the global configuration.<br/>Change the value with extreme care. A wrong value can hinder the operation of the whole Dataspace.<br/>The value must be shorter than the expiration interval of the global configuration (`confExpireIntervalSeconds`, see section [4.7](#47-settings-in-the-system_parameters-table)). Otherwise the global configuration that the configuration clients (Connectors and Registry Proxies) download always expires before a valid one is available. The value should be many times smaller than the expiration interval. |
 | `xroad.admin-service.rate-limit-enabled` | true | Controls whether the built-in rate limiting of the management REST API is enabled. The service keeps the limit for each client IP address, as the service sees it. |
 | `xroad.admin-service.rate-limit-requests-per-second` | 20 | Rate limit of the management REST API requests per second. The limit applies to each requesting IP address. A value of 0 or less disables this limit. |
 | `xroad.admin-service.rate-limit-requests-per-minute` | 600 | Rate limit of the management REST API requests per minute. The limit applies to each requesting IP address. A value of 0 or less disables this limit. New requests become available continuously during the period, not once at the end of it. For example, with the value 600, 10 new requests become available each second. |
@@ -861,15 +862,15 @@ The admin service runs the Registry UI and the management REST API. It reads the
 | `xroad.admin-service.complementary-user-role-mappings.xroad-registration-officer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Registration Officer. The group `xroad-registration-officer` is always mapped to the role and cannot be removed. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-service-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Service Administrator. The role has no permission on the Registry. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-system-administrator` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role System Administrator. The group `xroad-system-administrator` is always mapped to the role and cannot be removed. |
-| `xroad.admin-service.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Security Server Observer. The role has no permission on the Registry. |
+| `xroad.admin-service.complementary-user-role-mappings.xroad-securityserver-observer` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Connector Observer. The role has no permission on the Registry. |
 | `xroad.admin-service.complementary-user-role-mappings.xroad-management-service` | (empty) | Comma-separated list of additional UNIX groups that are mapped to the role Management Service. |
 
 #### 4.2.4 Global configuration generator parameters: `xroad.admin-service.global-conf-generator`
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.admin-service.global-conf-generator.internal-directory` | internalconf | Name of the signed internal configuration directory that is distributed to the configuration clients (Connectors and Registry Proxies) of this X-Road instance. |
-| `xroad.admin-service.global-conf-generator.external-directory` | externalconf | Name of the signed external configuration directory that is distributed to the configuration clients (Connectors and Registry Proxies) of this and federated X-Road instances. |
+| `xroad.admin-service.global-conf-generator.internal-directory` | internalconf | Name of the signed internal configuration directory that is distributed to the configuration clients (Connectors and Registry Proxies) of this Dataspace. |
+| `xroad.admin-service.global-conf-generator.external-directory` | externalconf | Name of the signed external configuration directory that is distributed to the configuration clients (Connectors and Registry Proxies) of this and federated Dataspaces. |
 | `xroad.admin-service.global-conf-generator.generated-conf-dir` | /var/lib/xroad/public | Absolute path to the directory where both the private and shared parameter files are created for distribution. |
 | `xroad.admin-service.global-conf-generator.minimum-global-configuration-version` | 2 | The minimum supported global configuration version on the Registry. The Registry uses this value when it needs to generate several versions of the global configuration. Allowed values are from 1 to 7. The support for global configuration version 1 has been dropped, so use a value of at least 2. |
 
@@ -1000,7 +1001,7 @@ The Registry admin service calls the Issuer Service through a gRPC connection. T
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|
-| `xroad.dsp.did-resolution.fetch-timeout-ms` | 3000 | Time in milliseconds after which the Issuer Service stops the download of one DID document. The Issuer Service resolves the DIDs that Participants submit when it registers and checks member DIDs and system DIDs. The value must be above 0. A value of 0 or less gives a warning, and the default value applies. |
+| `xroad.dsp.did-resolution.fetch-timeout-ms` | 3000 | Time in milliseconds after which the Issuer Service stops the download of one DID document. The Issuer Service resolves the DIDs that Participants submit when it registers and checks Participant DIDs and system DIDs. The value must be above 0. A value of 0 or less gives a warning, and the default value applies. |
 
 ### 4.7 Settings in the `system_parameters` table
 
@@ -1011,7 +1012,7 @@ The settings of this section are:
 * the settings of the global configuration that the Registry distributes to the Connectors and the Registry Proxies;
 * the settings of the SOAP message protocol and of the legacy calls.
 
-The Registry sets the other rows of the table (for example the Registry address and the instance identifier) when it is installed or when you change them in the Registry UI. Do not change these rows.
+The Registry sets the other rows of the table (for example the Registry address and the Dataspace Identifier) when it is installed or when you change them in the Registry UI. Do not change these rows.
 
 The values of *ocspFreshnessSeconds* and *timeStampingIntervalSeconds* are distributed to the Connectors via the global configuration. They determine the interval of calling OCSP responder services and time-stamping services (respectively) by the Connectors.
 
@@ -1062,8 +1063,8 @@ The Registry reads the table each time it needs a value, so a restart is not nee
 | ocspFreshnessSeconds        | integer        | 3600                                    | Defines the validity period (in seconds) for the OCSP responses retrieved from the OCSP responders. OCSP responses older than the validity period are considered expired and cannot be used for certificate verification.                       |
 | timeStampingIntervalSeconds | integer        | 60                                      | Defines the interval of time-stamping service calls. Interval in seconds after which message log records must be timestamped. The interval must be between 60 and 86400 seconds. **Note: this value must be less than *ocspFreshnessSeconds.*** |
 | issuerDataFreshnessSeconds  | integer        | 600                                     | How long Connectors keep using the last good Issuer Service data after it should have been refreshed, when the Issuer Service cannot be reached. 0 = a stored copy is not used after the cache time ends. The value 0 does not give the stock EDC behaviour: after a failed download, the checks fail until the next download, which starts after the wait in `xroad.dsp.issuer-data.download-retry-seconds`, also when the Issuer Service is back. A negative value is treated as 0. A stored copy has a latest end time (`valid_until` in the database), set when the copy is stored from the maximum age at that time. The Connector never uses a copy after this time. A lower value in global configuration ends the use of the copy earlier, so a copy with a `valid_until` in the future can be unusable. |
-| legacyProtocolDisabled      | boolean        | false                                   | If true, every Connector of this X-Road instance refuses legacy calls, that is, calls that made an unnegotiated call. Distributed in global configuration version 7. |
-| soapProtocolVersions        | string         | 4                                       | Comma-separated list of the SOAP message protocol major versions that this X-Road instance enables, for example `4,5`. Distributed in global configuration version 7. A blank or invalid value is replaced by the default value 4 and a warning is written to the log. The value is changed in the database only (see section [4.7.1](#471-changing-a-value-in-the-system_parameters-table)). Connectors of X-Road 8.0 accept only version 4 of the SOAP message protocol. |
+| legacyProtocolDisabled      | boolean        | false                                   | If true, every Connector of this Dataspace refuses legacy calls, that is, calls that made an unnegotiated call. Distributed in global configuration version 7. |
+| soapProtocolVersions        | string         | 4                                       | Comma-separated list of the SOAP message protocol major versions that this Dataspace enables, for example `4,5`. Distributed in global configuration version 7. A blank or invalid value is replaced by the default value 4 and a warning is written to the log. The value is changed in the database only (see section [4.7.1](#471-changing-a-value-in-the-system_parameters-table)). Connectors of X-Road 8.0 accept only version 4 of the SOAP message protocol. |
 
 ## 5 Registry Proxy System Parameters
 
@@ -1222,7 +1223,7 @@ Read on: Connector and Registry. The Registry Proxy reads only these six paramet
 
 Read on: Connector, Registry and Registry Proxy.
 
-The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Security Server Sidecar User Guide.
+The parameter `xroad.signer.autologin.tokens.<token-id>.pin` holds the PIN of the token `<token-id>` for the automatic login. When the signer starts, it stores the PIN in the secret store if the secret store has no PIN for that token. The automatic login reads the PIN from the secret store. The signer does not read this parameter from the configuration database. For an example, see section [3.4 Autologin](../Sidecar/security_server_sidecar_user_guide.md#34-autologin) of the Connector Sidecar User Guide.
 
 | **Parameter** | **Default value** | **Description** |
 |---|---|---|

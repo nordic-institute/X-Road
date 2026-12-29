@@ -1,8 +1,8 @@
-# Central Server Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
+# Registry Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
 
 **X-ROAD 8**
 
-Version: 1.15
+Version: 1.16
 Doc. ID: IG-CS-8-UPGRADE
 
 ---
@@ -27,6 +27,7 @@ Doc. ID: IG-CS-8-UPGRADE
 | 16.12.2026 | 1.13    | Download addresses of the 8.0.0-rc1 migration-CLI jar; removed the note on the beta jar | Eneli Reimets      |
 | 21.12.2026 | 1.14    | The log and logback files of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services: step 13, troubleshooting and the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
 | 23.12.2026 | 1.15    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                          | Eneli Reimets      |
+| 29.12.2026 | 1.16    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace     | Egidijus Milierius |
 
 ## License
 
@@ -44,10 +45,10 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 - [Manual upgrade procedure](#manual-upgrade-procedure)
 - [Log in the software token](#log-in-the-software-token)
 - [Set up the Issuer Service](#set-up-the-issuer-service)
-- [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server)
+- [Enable memberDidReg on the Management Connector](#enable-memberdidreg-on-the-management-connector)
 - [Post-upgrade verification](#post-upgrade-verification)
 - [Clean up after verification](#clean-up-after-verification)
-- [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster)
+- [Upgrade a Registry cluster](#upgrade-a-registry-cluster)
   - [Cluster prerequisites](#cluster-prerequisites)
   - [Before the window](#before-the-window)
   - [In the window](#in-the-window)
@@ -62,27 +63,27 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## Overview
 
-This guide walks you through upgrading an existing X-Road 7.8 Central Server to X-Road 8. There is no Central Server upgrade wizard; the procedure documented here drives `migration-cli.jar` and the package manager directly.
+This guide walks you through upgrading an existing X-Road 7.8 Registry to X-Road 8. There is no Registry upgrade wizard; the procedure documented here drives `migration-cli.jar` and the package manager directly.
 
 ### What this guide covers
 
-- Single-node Central Server instances installed from native packages (DEB on Ubuntu)
-- Central Server clusters installed from native packages, upgraded from X-Road 7.8.3 ([Upgrade a Central Server cluster](#upgrade-a-central-server-cluster))
+- Single-node Registry instances installed from native packages (DEB on Ubuntu)
+- Registry clusters installed from native packages, upgraded from X-Road 7.8.3 ([Upgrade a Registry cluster](#upgrade-a-registry-cluster))
 - Step-by-step manual procedure
 - Logging in the software token and setting up the Issuer Service after the upgrade
-- Enabling the `memberDidReg` management service on the management Security Server
+- Enabling the `memberDidReg` management service on the Management Connector
 - Post-upgrade verification
 - Rollback options
 
 ### What this guide does not cover
 
-- **Security Server upgrades** — see [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-- **Setting up a new cluster** — see the [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md).
+- **Connector upgrades** — see [Connector Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+- **Setting up a new cluster** — see the [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md).
 - Upgrade from X-Road versions older than 7.8.3 — must first be brought to 7.8.3
 
 ### Disclaimer
 
-Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 release. **Central Server upgrades are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
+Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 release. **Registry upgrades are operator-driven**; gaps in the procedure may exist and should be reported as GitHub issues.
 
 ## Prerequisites
 
@@ -93,9 +94,9 @@ Pre-release X-Road 8 software may behave differently from the final X-Road 8.0 r
 | PostgreSQL major version | 15 or newer for the `centerui` database |
 | Java | Java 25 must be installable from the OS package repositories (the X-Road 8 packages depend on it). [Step 8](#step-8) installs it before the package upgrade, because `migration-cli.jar` needs it. |
 | Network reachability | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI), `https://pkgs.openbao.org` (OpenBao packages) and `https://openbao.org` (OpenBao signing key, [step 5](#step-5)) |
-| Hardware | See the hardware requirements in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#23-requirements-to-the-central-server) section 2.3. |
+| Hardware | See the hardware requirements in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#23-requirements-to-the-registry) section 2.3. |
 | Root / sudo access | Required for all steps |
-| Backup | A current backup of the Central Server (configuration, `centerui` database, signer keys) is **mandatory** |
+| Backup | A current backup of the Registry (configuration, `centerui` database, signer keys) is **mandatory** |
 
 Verify the current version:
 
@@ -107,9 +108,9 @@ The output must begin with `7.8.3`. The package `xroad-center` is the 7.8 name o
 
 ## Before you start
 
-1. **Take a full backup.** Use the standard Central Server backup tooling, capture both the `centerui` database and `/etc/xroad/`. Copy the archive off the host. There is no automatic pre-upgrade snapshot for the Central Server upgrade.
+1. **Take a full backup.** Use the standard Registry backup tooling, capture both the `centerui` database and `/etc/xroad/`. Copy the archive off the host. There is no automatic pre-upgrade snapshot for the Registry upgrade.
 2. **Take a host snapshot if possible** (LXD, hypervisor, cloud-provider). This is the only fully-supported rollback path — see [Rollback](#rollback).
-3. **Notify federated members.** Global configuration distribution will be unavailable while the Central Server is stopped. Plan a maintenance window.
+3. **Notify federated Participants.** Global configuration distribution will be unavailable while the Registry is stopped. Plan a maintenance window.
 4. **Stage the migration-CLI artifact.** Use the `migration-cli.jar` that is published with the X-Road 8 release you install. This command set downloads the published jar and checks its checksum:
    ```bash
    curl -fsSL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/migration-cli.jar       -o /var/tmp/migration-cli.jar
@@ -118,7 +119,7 @@ The output must begin with `7.8.3`. The package `xroad-center` is the 7.8 name o
    chmod 600 /var/tmp/migration-cli.jar
    ```
 
-   If no jar is published for your release yet, build it from the same commit as the X-Road 8 packages. Run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree. The jar is created under `src/tool/migration-cli/build/libs/`. Copy it to `/var/tmp/migration-cli.jar` on the Central Server and run `chmod 600` on it. A jar you built has no published checksum, so skip the checksum check.
+   If no jar is published for your release yet, build it from the same commit as the X-Road 8 packages. Run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree. The jar is created under `src/tool/migration-cli/build/libs/`. Copy it to `/var/tmp/migration-cli.jar` on the Registry and run `chmod 600` on it. A jar you built has no published checksum, so skip the checksum check.
 
 ## Manual upgrade procedure
 
@@ -167,7 +168,7 @@ echo "deb [signed-by=/usr/share/keyrings/openbao-keyring.asc] https://pkgs.openb
 apt-get update
 ```
 
-<a id="step-6" class="anchor"></a>**6. Stop all Central Server services.**
+<a id="step-6" class="anchor"></a>**6. Stop all Registry services.**
 
 ```bash
 mapfile -t SERVICES < <(systemctl list-units --type=service --state=active 'xroad-*' \
@@ -178,7 +179,7 @@ for s in "${SERVICES[@]}"; do
 done
 ```
 
-The Central Server service set of X-Road 7.8 typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. These are the 7.8 unit names. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
+The Registry service set of X-Road 7.8 typically includes `xroad-center`, `xroad-center-management-service`, `xroad-center-registration-service` and `xroad-signer`. These are the 7.8 unit names. nginx runs as `nginx`, not as an `xroad-*` unit, so this step does not stop it.
 
 <a id="step-7" class="anchor"></a>**7. Switch the X-Road package repository from V7 to V8.**
 
@@ -202,16 +203,16 @@ java -version 2>&1 | head -n 1
 
 The first line of the output must report version 25. If it reports another version, run `update-alternatives --config java`, choose the Java 25 entry and check again.
 
-Then carry the node name from X-Road 7 into `node.ini`. The option `--installation=cs` tells the tool that the host is a Central Server. The tool then reads the `spring.datasource.*` keys of `db.properties`, and it refuses sub-commands that apply only to a Security Server.
+Then carry the node name from X-Road 7 into `node.ini`. The option `--installation=cs` tells the tool that the host is a Registry. The tool then reads the `spring.datasource.*` keys of `db.properties`, and it refuses sub-commands that apply only to a Connector.
 
 ```bash
 java -jar /var/tmp/migration-cli.jar node-name --installation=cs /etc/xroad/conf.d/local.ini /etc/xroad/conf.d/node.ini
 [ -f /etc/xroad/conf.d/node.ini ] && chown xroad:xroad /etc/xroad/conf.d/node.ini
 ```
 
-Run the `node-name` sub-command before the package upgrade in [step 9](#step-9), so that the package scripts, the TLS step and the first start of the Central Server services see the node name. X-Road 7.8 keeps the node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini`. X-Road 8 reads it from the `name` key of the `[node]` section in `/etc/xroad/conf.d/node.ini`. The sub-command creates `node.ini` if it does not exist and keeps its other keys, such as `[node] type`. It changes nothing when `ha-node-name` is empty or missing, and when `node.ini` already holds the same name. It stops without writing anything when the name is not valid (it must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long, so a host name with dots is not valid) or when `node.ini` holds a different name. If the name is not valid, choose a valid name and set it in `[node] name` of `node.ini` yourself. The data stored under the old name is not moved. The X-Road 7.8 package scripts give the `xroad` user ownership of the files in `/etc/xroad/conf.d`. The `chown` line gives a newly created `node.ini` the same owner.
+Run the `node-name` sub-command before the package upgrade in [step 9](#step-9), so that the package scripts, the TLS step and the first start of the Registry services see the node name. X-Road 7.8 keeps the node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini`. X-Road 8 reads it from the `name` key of the `[node]` section in `/etc/xroad/conf.d/node.ini`. The sub-command creates `node.ini` if it does not exist and keeps its other keys, such as `[node] type`. It changes nothing when `ha-node-name` is empty or missing, and when `node.ini` already holds the same name. It stops without writing anything when the name is not valid (it must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long, so a host name with dots is not valid) or when `node.ini` holds a different name. If the name is not valid, choose a valid name and set it in `[node] name` of `node.ini` yourself. The data stored under the old name is not moved. The X-Road 7.8 package scripts give the `xroad` user ownership of the files in `/etc/xroad/conf.d`. The `chown` line gives a newly created `node.ini` the same owner.
 
-<a id="step-9" class="anchor"></a>**9. Upgrade the Central Server packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from [step 8](#step-8). Stop these services again after the installation.
+<a id="step-9" class="anchor"></a>**9. Upgrade the Registry packages.** The package scripts may start the X-Road services. A service that starts now uses the node name from [step 8](#step-8). Stop these services again after the installation.
 
 ```bash
 DEBIAN_FRONTEND=noninteractive apt-get install -y xroad-registry xroad-secret-store-local
@@ -240,11 +241,11 @@ done
 
 <a id="step-10" class="anchor"></a>**10. Migrate TLS material to the local secret store.** Source `/etc/xroad/services/secret-store-local.conf` to get `XROAD_SECRET_STORE_{SCHEME,HOST,PORT,TOKEN}`, then for each existing pair `/etc/xroad/ssl/{internal,center-admin-service,management-service}.{crt,key}` write a JSON `{"certificate": "...", "privateKey": "..."}` payload to `POST <secret-store>/v1/xrd-secret/tls/<path>`, where `<path>` is `internal`, `admin-service/<node>` (for `center-admin-service`), or `management-service/<node>`.
 
-`<node>` is the name of this Central Server node. Read it with `crudini --get /etc/xroad/conf.d/node.ini node name`, which gives the `name` key of the `[node]` section that [step 8](#step-8) filled in from X-Road 7. If the key is not set, use `node_0`. The name must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long. For example, the node name `node_1` gives the admin service key path `tls/admin-service/node_1`.
+`<node>` is the name of this Registry node. Read it with `crudini --get /etc/xroad/conf.d/node.ini node name`, which gives the `name` key of the `[node]` section that [step 8](#step-8) filled in from X-Road 7. If the key is not set, use `node_0`. The name must start with a letter or a digit, contain only letters, digits, `_` and `-`, and be at most 63 characters long. For example, the node name `node_1` gives the admin service key path `tls/admin-service/node_1`.
 
-The Security Server wizard script `migrate_tls_to_secret_store.sh` shows the same request format, but it writes to the Security Server paths `tls/admin-service` and `tls/management-service`. Do not copy its paths: the Central Server reads `tls/admin-service/<node>` and `tls/management-service/<node>`.
+The Connector wizard script `migrate_tls_to_secret_store.sh` shows the same request format, but it writes to the Connector paths `tls/admin-service` and `tls/management-service`. Do not copy its paths: the Registry reads `tls/admin-service/<node>` and `tls/management-service/<node>`.
 
-The migrated user interface and management services certificates keep their X-Road 7 names. To get certificates with the names stored in the configuration database, delete the key and restart the services as described in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2. After the management services certificate is replaced, the management Security Server must trust the new certificate.
+The migrated user interface and management services certificates keep their X-Road 7 names. To get certificates with the names stored in the configuration database, delete the key and restart the services as described in [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2. After the management services certificate is replaced, the Management Connector must trust the new certificate.
 
 The following script is a tested example of this step. Save it to a file and run it with `bash`, so that `set -e` does not end your root shell and the secret store token does not stay in it. The script skips a certificate pair that does not exist. It exits with a non-zero status when a request returns an HTTP status other than 200 or 204. The node name is read from `node.ini`, with `node_0` as the default.
 
@@ -267,7 +268,7 @@ for name in internal center-admin-service management-service; do
 done
 ```
 
-<a id="step-11" class="anchor"></a>**11. Run migration-CLI sub-steps.** The migration-CLI is shared between Security Server and Central Server. A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`. Pass `--installation=cs` to every sub-command.
+<a id="step-11" class="anchor"></a>**11. Run migration-CLI sub-steps.** The migration-CLI is shared between Connector and Registry. A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. `keyconf` always needs `/etc/xroad/signer/keyconf.xml`. Pass `--installation=cs` to every sub-command.
 
 `signer-devices` and `ini-to-db` print the list of properties they will write to the database. They then ask `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. The script prints the property lists so that you can check them afterwards. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
 
@@ -322,9 +323,9 @@ The command logs the source it used. A script prints, and the PIN file holds, ei
 
 Review the `keyconf` output. On the first run, `keyconf` usually finds the soft token that the signer created during the package upgrade in [step 9](#step-9). It sets the PIN hash on that token and logs `✅ PIN hash set on existing token 0`. If the signer did not start in [step 9](#step-9), `keyconf` creates the token and logs `✅ Token 0 saved` instead. When you run the step again, the PIN hash is already set, and `keyconf` logs `⚠ Token 0 already exists`. That message is expected only on a repeated run. If you see `⚠ Token 0 already exists` on the first run, `keyconf` did not set the PIN hash: stop, and use a `migration-cli.jar` built from the same commit as the X-Road 8 packages (see [Before you start](#before-you-start)). If the soft token was never initialized in X-Road 7.8, `keyconf` logs `⚠ Token 0 was not initialized in 7.8, its PIN hash was not set`. The token stays uninitialized, as it was in X-Road 7.8. Also act on lines marked ❌ and on lines that say a key was skipped. Such a line means that a soft token key file was not migrated; `keyconf` still exits with status 0. To restore the key, put `<keyId>.p12` back under `/etc/xroad/signer/softtoken/` and run `keyconf` again. Running `keyconf` again is safe: it saves only the items that are not yet in the database.
 
-The script stops when a sub-command exits with a non-zero status. A failed sub-command often prints a Java stack trace too. Do not proceed if a command printed an exception. The Security Server wizard looks for the patterns `Error `, `Caused by:`, `Exception in ` and `<Class>Exception:` in the output, and the same patterns are reliable signals here.
+The script stops when a sub-command exits with a non-zero status. A failed sub-command often prints a Java stack trace too. Do not proceed if a command printed an exception. The Connector wizard looks for the patterns `Error `, `Caused by:`, `Exception in ` and `<Class>Exception:` in the output, and the same patterns are reliable signals here.
 
-<a id="step-12" class="anchor"></a>**12. Start Central Server services.** The loop starts only the Central Server units.
+<a id="step-12" class="anchor"></a>**12. Start Registry services.** The loop starts only the Registry units.
 
 ```bash
 for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
@@ -333,43 +334,43 @@ for s in xroad-signer xroad-registry-core xroad-registry-management-service xroa
 done
 ```
 
-On a single server, next [log in the software token](#log-in-the-software-token) if the server had no PIN source, [set up the Issuer Service](#set-up-the-issuer-service) and [enable `memberDidReg`](#enable-memberdidreg-on-the-management-security-server), in the three sections that follow. Then run the [Post-upgrade verification](#post-upgrade-verification). On a cluster, go back to the procedure in [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster) instead. Steps [13](#step-13) and [14](#step-14) follow it, under [Clean up after verification](#clean-up-after-verification).
+On a single server, next [log in the software token](#log-in-the-software-token) if the server had no PIN source, [set up the Issuer Service](#set-up-the-issuer-service) and [enable `memberDidReg`](#enable-memberdidreg-on-the-management-connector), in the three sections that follow. Then run the [Post-upgrade verification](#post-upgrade-verification). On a cluster, go back to the procedure in [Upgrade a Registry cluster](#upgrade-a-registry-cluster) instead. Steps [13](#step-13) and [14](#step-14) follow it, under [Clean up after verification](#clean-up-after-verification).
 
 ## Log in the software token
 
 Do this after [step 12](#step-12), only on a server that had no PIN source in [step 11](#step-11): no `/usr/share/xroad/autologin/custom-fetch-pin.sh`, no `/usr/share/xroad/autologin/default-fetch-pin.sh` and no `/etc/xroad/autologin`, so the server did not use autologin in X-Road 7.8. On such a server the `signer-token-pins` command did not run, the secret store holds no PIN and the signer starts with the software token logged out. A server that had a PIN source needs no login. Do not log in by hand on such a server, because [check 5](#check-5) of the [Post-upgrade verification](#post-upgrade-verification) must see the autologin.
 
-1. Open the Central Server admin UI at `https://<server>:4000/` and sign in.
+1. Open the Registry admin UI at `https://<server>:4000/` and sign in.
 2. Select **Global Configuration** and the **Internal Configuration** sub-tab. In the **Signing Keys** section, expand the software token (token 0), click **Log in** and enter the **Token PIN**.
 3. The token is logged in when its **Log in** button is replaced by **Log out**.
 
-The login stores the PIN for the signer. It does not turn on autologin: after each restart of the signer, including the restarts in [step 14](#step-14), log in again, unless `xroad.signer.autologin.enabled` is `true`. Do the login on every node that had no PIN source (see [cluster step 7](#cluster-step-7) of [Upgrade a Central Server cluster](#upgrade-a-central-server-cluster)).
+The login stores the PIN for the signer. It does not turn on autologin: after each restart of the signer, including the restarts in [step 14](#step-14), log in again, unless `xroad.signer.autologin.enabled` is `true`. Do the login on every node that had no PIN source (see [cluster step 7](#cluster-step-7) of [Upgrade a Registry cluster](#upgrade-a-registry-cluster)).
 
 ## Set up the Issuer Service
 
-The upgrade sets up no Issuer Service. It sets no Issuer Service host, gives the Issuer Service no TLS certificate and does not initialize it. The Central Server serves no Issuer Service port until you do the actions below. Do them once, as in section 4.5 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service): on the server, or on any one node of a cluster. The software token of that server or node must be logged in ([Log in the software token](#log-in-the-software-token)). Do these actions in this order:
+The upgrade sets up no Issuer Service. It sets no Issuer Service host, gives the Issuer Service no TLS certificate and does not initialize it. The Registry serves no Issuer Service port until you do the actions below. Do them once, as in section 4.5 of the [Registry User Guide](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service): on the server, or on any one node of a cluster. The software token of that server or node must be logged in ([Log in the software token](#log-in-the-software-token)). Do these actions in this order:
 
-1. Set the issuer host (section 4.5.2 of the User Guide, or `PUT /api/v1/issuer-service/host` as in section 4.5.6). The host cannot change after the identity is bound. The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the Central Server ([IG-CS](ig-cs_x-road_8_central_server_installation_guide.md) lists the ports).
+1. Set the issuer host (section 4.5.2 of the User Guide, or `PUT /api/v1/issuer-service/host` as in section 4.5.6). The host cannot change after the identity is bound. The name must lead to the Issuer Service ports 6183, 6185 and 6187 of the Registry ([IG-CS](ig-cs_x-road_8_central_server_installation_guide.md) lists the ports).
    - On a single server there is no load balancer. Use a dedicated DNS name that points to the server, for example `cs.example.org`, not the server's own host name. The host cannot change after the identity is bound, and a dedicated name keeps a later move to a cluster possible (section 4.5.2 of the User Guide).
    - On a cluster, use the DNS name of the cluster, never the name of a node. The name must lead to the ports of the nodes ([Before the window](#before-the-window)).
 2. Restart the Issuer Service: `systemctl restart xroad-ds-issuer-service`. On a cluster, restart it on every node, one node at a time. Every node reads the host from the shared database, and the restart makes sure that no node keeps a state from before the host was set.
 3. Get the dataspace TLS certificate for the host (section 4.5.3 of the User Guide). On a cluster, use a certificate signing request and see the known issue about certificate renewal.
 4. Initialize the Issuer Service (section 4.5.4 of the User Guide) and wait until the initialization ends. Once the identity is bound, the Initialize button stays disabled.
 
-## Enable memberDidReg on the management Security Server
+## Enable memberDidReg on the Management Connector
 
-After the upgrade, the upgraded Central Server serves the new management service `memberDidReg`. A Security Server sends the Decentralised Identifiers (DIDs) of its members to the Central Server with this service, through the management Security Server. The management Security Server offers `memberDidReg` only after you do the following three actions on it. The Service Administrator of the management Security Server does them in its admin UI (see "Access rights" in section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector)). Do them once, after the Central Server services start ([step 12](#step-12) of the [Manual upgrade procedure](#manual-upgrade-procedure)). Each change takes effect within about one minute, the cache period of the Security Server configuration.
+After the upgrade, the upgraded Registry serves the new management service `memberDidReg`. A Connector sends the Decentralised Identifiers (DIDs) of its Participants to the Registry with this service, through the Management Connector. The Management Connector offers `memberDidReg` only after you do the following three actions on it. The Service Administrator of the Management Connector does them in its admin UI (see "Access rights" in section 4.2.3 of the [Registry User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector)). Do them once, after the Registry services start ([step 12](#step-12) of the [Manual upgrade procedure](#manual-upgrade-procedure)). Each change takes effect within about one minute, the cache period of the Connector configuration.
 
-1. Refresh the management services WSDL service description. The upgraded Central Server serves it with `memberDidReg`. See section 6.2 "Refreshing a service description" of the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md#62-refreshing-a-service-description). A refresh keeps the address, the timeout and the TLS setting of the existing management services. The new service gets the placeholder address `INSERT_MANAGEMENT_SERVICE_ADDRESS_HERE`, the timeout of 60 seconds, **Verify TLS certificate** on, and no access rights.
-2. Set the address of the `memberDidReg` service. Replace the placeholder address with the address that the other management services use. Give `memberDidReg` the same timeout and **Verify TLS certificate** setting as the other management services, or select **Apply to All in WSDL** for these parameters as in step 4 of section 4.2.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector).
-3. Grant the global group `security-server-owners` access to `memberDidReg`. The group is already a service client of the management service provider subsystem. In the **Service Clients** tab of that subsystem, select the row of `security-server-owners`, click **Add service**, select only `memberDidReg` and save.
+1. Refresh the management services WSDL service description. The upgraded Registry serves it with `memberDidReg`. See section 6.2 "Refreshing a service description" of the [Connector User Guide](ug-ss_x-road_6_security_server_user_guide.md#62-refreshing-a-service-description). A refresh keeps the address, the timeout and the TLS setting of the existing management services. The new service gets the placeholder address `INSERT_MANAGEMENT_SERVICE_ADDRESS_HERE`, the timeout of 60 seconds, **Verify TLS certificate** on, and no access rights.
+2. Set the address of the `memberDidReg` service. Replace the placeholder address with the address that the other management services use. Give `memberDidReg` the same timeout and **Verify TLS certificate** setting as the other management services, or select **Apply to all in WSDL** for these parameters as in step 4 of section 4.2.3 of the [Registry User Guide](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector).
+3. Grant the global group `security-server-owners` access to `memberDidReg`. The group is already a service client of the management service provider subsystem. In the **Service clients** tab of that subsystem, select the row of `security-server-owners`, click **Add service**, select only `memberDidReg` and save.
 
 Note the following:
 
-- **Symptom.** The symptom appears only after the Issuer Service is set up and the Security Servers have their credentials. Until then, the member DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Security Servers show their member DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Security Server REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Security Servers try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The member DIDs are published when the access right is in place and the next try succeeds.
-- **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Security Server are published without this step.
-- **Rate limit.** Member DIDs are published gradually. All `memberDidReg` requests of the instance come from the IP address of the management Security Server, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Security Servers, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Central Server admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.5.1 "General parameters: `xroad.management-service`" of the [System Parameters](ug-syspar_x-road_v8_system_parameters.md#451-general-parameters-xroadmanagement-service) guide.
-- **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Central Server, or `xroad.proxy.legacy-protocol-disabled` on a Security Server, until every upgraded Security Server has published its SYSTEM values and its member DIDs. While legacy calls are refused, a call to a server or member that has no published DID fails with `legacy_call_refused`.
+- **Symptom.** The symptom appears only after the Issuer Service is set up and the Connectors have their credentials. Until then, the Participant DIDs stay unsent and show no reason. After that, and until you do the actions, the upgraded Connectors show their Participant DIDs as not sent (`NOT_SENT`) with a `SEND_FAILURE` reason. The reason is `server.clientproxy.access_denied` before the refresh. After the refresh, it is `server.serverproxy.access_denied` until the access right is granted. The state is visible in the Connector REST API (`GET /api/v1/dataspace/provisioning-status`) and in the admin service log `/var/log/xroad/proxy-ui-api.log`. The Connectors try again on their own, with a longer pause after each failure, up to 5 minutes. No action on them is needed. This is expected until the actions are done, not a fault. The Participant DIDs are published when the access right is in place and the next try succeeds.
+- **SYSTEM values.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of each Connector are published without this step.
+- **Rate limit.** Participant DIDs are published gradually. All `memberDidReg` requests of the Dataspace come from the IP address of the Management Connector, so they share one limit with each other and with the other management requests, for example `clientReg`. The management service accepts 10 requests per minute per IP address by default. For N Connectors, publishing takes about N/10 minutes plus the retry pauses. To raise the limit, change the database property `xroad.management-service.rate-limit-requests-per-minute`. In the Registry admin UI, open the **System Parameters** view (Settings), search for the property and change its value. Or run `sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.management-service.rate-limit-requests-per-minute <value>`. The management service reads the value once at startup, so restart it with `sudo systemctl restart xroad-registry-management-service`. For the meaning of the value, see the parameter `rate-limit-requests-per-minute` in section 4.5.1 "General parameters: `xroad.management-service`" of the [System Parameters](ug-syspar_x-road_v8_system_parameters.md#451-general-parameters-xroadmanagement-service) guide.
+- **Legacy calls.** Keep legacy (unnegotiated) calls allowed during the upgrade window. Do not set `legacyProtocolDisabled` on the Registry, or `xroad.proxy.legacy-protocol-disabled` on a Connector, until every upgraded Connector has published its SYSTEM values and its Participant DIDs. While legacy calls are refused, a call to a server or Participant that has no published DID fails with `legacy_call_refused`.
 
 ## Post-upgrade verification
 
@@ -389,9 +390,9 @@ dpkg-query -W -f='${db:Status-Abbrev} ${Package} ${Version}\n' 'xroad-*' | awk '
 
 The filter hides only the lines with the status `rc` (removed, configuration files remain), `un` (known but not installed) and `pn` (purged). It does not hide a half-configured package (`iF`) or a package on hold (`hi`), so such a line is printed next to the `ii` lines (installed). Investigate every line that is not `ii`. The version in every line must begin with `8.`.
 
-<a id="check-3" class="anchor"></a>**3. Open the Central Server admin UI** at `https://<server>:4000/` and sign in. Verify that the member list, global configuration sources, trusted anchors, and approved CAs/timestamping services are intact.
+<a id="check-3" class="anchor"></a>**3. Open the Registry admin UI** at `https://<server>:4000/` and sign in. Verify that the Participant list, global configuration sources, trusted anchors, and approved CAs/timestamping services are intact.
 
-<a id="check-4" class="anchor"></a>**4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Security Servers in your federation can still fetch global configuration from this Central Server.
+<a id="check-4" class="anchor"></a>**4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Connectors of your Dataspace can still fetch global configuration from this Registry.
 
 <a id="check-5" class="anchor"></a>**5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in [step 11](#step-11). On such a server, the token login of [Log in the software token](#log-in-the-software-token) is the token check.
 
@@ -402,7 +403,7 @@ journalctl -u xroad-signer _SYSTEMD_INVOCATION_ID="$(systemctl show -p Invocatio
 
 The command shows only the messages of the latest signer start. The output must have one line for each token that has a PIN. If a token has no line, keep the PIN files and investigate the signer log.
 
-<a id="check-6" class="anchor"></a>**6. Verify that the Central Server services own ports 4001 and 4002.**
+<a id="check-6" class="anchor"></a>**6. Verify that the Registry services own ports 4001 and 4002.**
 
 ```bash
 ss -ltnp 'sport = :4001 or sport = :4002'
@@ -418,7 +419,7 @@ systemctl show -p NRestarts xroad-registry-management-service xroad-registry-reg
 
 Both lines must show `NRestarts=0`.
 
-<a id="check-8" class="anchor"></a>**8. Verify that a management request succeeds.** Send one real management request from a Security Server, for example the registration of its authentication certificate, or the publication of its data space, which must reach `PUBLISHED`.
+<a id="check-8" class="anchor"></a>**8. Verify that a management request succeeds.** Send one real management request from a Connector, for example the registration of its authentication certificate, or its dataspace publication, which must reach `PUBLISHED`.
 
 ## Clean up after verification
 
@@ -467,7 +468,7 @@ Then purge the `xroad-autologin` package. The package upgrade in [step 9](#step-
 dpkg --purge xroad-autologin
 ```
 
-<a id="step-14" class="anchor"></a>**14. Restart the Central Server services and check them.** Run this after [step 13](#step-13). The restart makes every service read its configuration files again, so a file that [step 13](#step-13) deleted by mistake shows up now and not at the next reboot.
+<a id="step-14" class="anchor"></a>**14. Restart the Registry services and check them.** Run this after [step 13](#step-13). The restart makes every service read its configuration files again, so a file that [step 13](#step-13) deleted by mistake shows up now and not at the next reboot.
 
 ```bash
 for s in xroad-signer xroad-registry-core xroad-registry-management-service xroad-registry-registration-service xroad-ds-issuer-service; do
@@ -485,9 +486,9 @@ The command `systemctl list-units --state=failed` must print nothing: no X-Road 
 
 Then repeat checks [1](#check-1), [5](#check-5) and [7](#check-7) of the [Post-upgrade verification](#post-upgrade-verification). [Check 5](#check-5) then shows the autologin of the restarted signer, which reads the PIN from the secret store only.
 
-## Upgrade a Central Server cluster
+## Upgrade a Registry cluster
 
-This section upgrades an X-Road 7.8.3 Central Server cluster to an X-Road 8 cluster. The X-Road 7 cluster has two or more nodes. Each node has its own `[center] ha-node-name`, and all nodes use one shared database ([IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)). After the upgrade each node keeps its node name, and the OpenBao cluster has one member for each node. Do not run the single-node procedure alone on every node: the nodes share one database and one OpenBao cluster.
+This section upgrades an X-Road 7.8.3 Registry cluster to an X-Road 8 cluster. The X-Road 7 cluster has two or more nodes. Each node has its own `[center] ha-node-name`, and all nodes use one shared database ([IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)). After the upgrade each node keeps its node name, and the OpenBao cluster has one peer for each Registry node. Do not run the single-node procedure alone on every node: the nodes share one database and one OpenBao cluster.
 
 There are two ways to get an X-Road 8 cluster:
 
@@ -506,7 +507,7 @@ Report each difference between this guide and your upgrade as a GitHub issue.
 | Node-to-node reachability | The nodes reach each other on TCP ports 8200 and 8201 ([IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster)) |
 | Database address | Every node uses one database address, the write address of the database ([IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements)). Replace a list of hosts with the one write address before the window (see the check below). |
 | Node names | Every node has a valid node name in `[center] ha-node-name` of `/etc/xroad/conf.d/local.ini` (see [step 8](#step-8)). The names are different on every node. Fix a name that does not follow the rule of [step 8](#step-8) before the window, for example to `node_1` and `node_2`. |
-| Database credentials | `/etc/xroad.properties` on every node holds the database master user password and the Central Server database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them. |
+| Database credentials | `/etc/xroad.properties` on every node holds the database master user password and the Registry database admin credentials ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 4). Every package upgrade needs them. |
 
 Check the database address on every node:
 
@@ -535,7 +536,7 @@ Run all commands as root. Upgrade one node at a time. Node 1 is the node you upg
 
 <a id="cluster-step-1" class="anchor"></a>
 
-#### 1. Stop the Central Server services on every node
+#### 1. Stop the Registry services on every node
 
 Run [step 6](#step-6) on every node, node 2 and further nodes included. A 7.8.3 service must not run against the database while node 1 changes it. A node that is not upgraded yet and restarts writes the old OpenBao access policy back ([IG-CSHA section 4.2](ig-csha_x-road_6_ha_installation_guide.md#42-root-token-file-and-unseal-keys-on-every-node)).
 
@@ -620,9 +621,9 @@ Run these items on node 2, in this order.
 Run steps [9](#step-9) to [12](#step-12) on node 2 with these changes:
 
 - [Step 9](#step-9) joins the OpenBao cluster of node 1 and creates no OpenBao database. Do not preseed the database questions of [cluster step 2](#cluster-step-2).
-- [Step 10](#step-10) uses the node name of node 2, so the keys go to `tls/admin-service/node_2` and `tls/management-service/node_2`. A Central Server has no `/etc/xroad/ssl/internal.crt` and `internal.key` files, so the script skips the `internal` pair and the shared path `tls/internal` does not change.
+- [Step 10](#step-10) uses the node name of node 2, so the keys go to `tls/admin-service/node_2` and `tls/management-service/node_2`. A Registry has no `/etc/xroad/ssl/internal.crt` and `internal.key` files, so the script skips the `internal` pair and the shared path `tls/internal` does not change.
 - In the [step 11](#step-11) script, remove the `signer-devices` block and the `ini-to-db` loop. Node 1 already wrote these shared settings. Keep `validate`, `keyconf` and `signer-token-pins`. They use the node name of node 2.
-- The management service certificate of node 2 is its own certificate. The management Security Server must trust it as well as the one of node 1 (see [cluster step 8](#cluster-step-8)).
+- The management service certificate of node 2 is its own certificate. The Management Connector must trust it as well as the one of node 1 (see [cluster step 8](#cluster-step-8)).
 - After [step 12](#step-12), set each value that you wrote down for node 2 ([Before the window](#before-the-window), item 1) for node 2 only, one command for each value:
   ```bash
   /usr/share/xroad/scripts/db_property.sh set --node node_2 --yes -- <key> <value>
@@ -651,7 +652,7 @@ A node that had no PIN source in [step 11](#step-11) has no PIN in the secret st
 
 #### 8. Set the TLS names of every node
 
-Do this when Security Servers or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the `--node` form of the commands. Use the node name of the node as `<node_name>`, for example `node_2`:
+Do this when Connectors or users reach the nodes by the cluster DNS name. An upgraded node keeps the TLS names of its X-Road 7 installation, which hold the host name of the node and not the cluster name. Follow the steps of [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md#262-provisioning-tls-certificates-for-management-services-and-user-interface) section 2.6.2 on every node, for both certificates (`admin-service` and `management-service`), with the `--node` form of the commands. Use the node name of the node as `<node_name>`, for example `node_2`:
 
 ```bash
 for service in admin-service management-service; do
@@ -661,7 +662,7 @@ for service in admin-service management-service; do
 done
 ```
 
-Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/tls/management-service/<node_name>` with the root token of the node in `/etc/openbao/root-token`, and restart `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`, as in steps 2 and 3 of section 2.6.2. Every node has the root token file: node 1 has its own, and a node that joined with the bundle of [cluster step 4](#cluster-step-4) has the one of the bundle. The management Security Server must trust the management service certificate of every node, because each node has its own. After [cluster step 8](#cluster-step-8), add the certificate of every node as an internal TLS certificate on the management Security Server, as the paragraph about the management service TLS certificate in [IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support) says. Do the same for a node when its certificate changes later.
+Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/tls/management-service/<node_name>` with the root token of the node in `/etc/openbao/root-token`, and restart `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`, as in steps 2 and 3 of section 2.6.2. Every node has the root token file: node 1 has its own, and a node that joined with the bundle of [cluster step 4](#cluster-step-4) has the one of the bundle. The Management Connector must trust the management service certificate of every node, because each node has its own. After [cluster step 8](#cluster-step-8), add the certificate of every node as an internal TLS certificate on the Management Connector, as the paragraph about the management service TLS certificate in [IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support) says. Do the same for a node when its certificate changes later.
 
 <a id="cluster-step-9" class="anchor"></a>
 
@@ -669,7 +670,7 @@ Then delete the keys `xrd-secret/tls/admin-service/<node_name>` and `xrd-secret/
 
 Do these checks after the last node is upgraded and cluster steps [7](#cluster-step-7) and [8](#cluster-step-8) are done:
 
-1. On every node, run the checks [1](#check-1) to [7](#check-7) of the [Post-upgrade verification](#post-upgrade-verification). [Check 5](#check-5) applies only to a node that had a PIN source; on a node that had none, [cluster step 7](#cluster-step-7) is its token check. [Check 8](#check-8) is not a command on a node: a Security Server sends its request to one node. Run it once for the cluster, with the registration of the authentication certificate of a Security Server of a member that exists in your instance (for example `DEV/COM/222`). Do not use the publication of a data space for it: it needs the Issuer Service, which you set up after [cluster step 9](#cluster-step-9).
+1. On every node, run the checks [1](#check-1) to [7](#check-7) of the [Post-upgrade verification](#post-upgrade-verification). [Check 5](#check-5) applies only to a node that had a PIN source; on a node that had none, [cluster step 7](#cluster-step-7) is its token check. [Check 8](#check-8) is not a command on a node: a Connector sends its request to one node. Run it once for the cluster, with the registration of the authentication certificate of a Connector of a Participant that exists in your Dataspace (for example `DEV/COM/222`). Do not use a dataspace publication for it: it needs the Issuer Service, which you set up after [cluster step 9](#cluster-step-9).
 2. On every node, check the node name in `node.ini`:
    ```bash
    crudini --get /etc/xroad/conf.d/node.ini node name
@@ -695,31 +696,31 @@ The upgrade sets up no Issuer Service on any node. Do the actions of [Set up the
 
 The issuer key is in the shared secret store, so every node reads it with its own client token.
 
-Then enable `memberDidReg` as in [Enable memberDidReg on the management Security Server](#enable-memberdidreg-on-the-management-security-server).
+Then enable `memberDidReg` as in [Enable memberDidReg on the Management Connector](#enable-memberdidreg-on-the-management-connector).
 
 ### Join a fresh node to an upgraded node
 
 Use this way for a standalone 7.8.3 server, or when a node cannot be upgraded.
 
-1. Upgrade the standalone server with the single-node procedure above. If other nodes still run 7.8.3, do [cluster step 1](#cluster-step-1) for them first: a 7.8.3 service must not run against the database while node 1 changes it. The shared database must meet the conditions of [IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements) (PostgreSQL 15 or newer, one write address). If the 7.8.3 server uses a local database, move it to a remote database first ([IG-CSHA Appendix B](ig-csha_x-road_6_ha_installation_guide.md#appendix-b-central-server-ha-migration)). Keep the node name of the server. A server that has no `[center] ha-node-name` in X-Road 7.8.3 has no node name in `node.ini` after the upgrade. Before item 2, add these lines to `/etc/xroad/conf.d/node.ini` and restart the X-Road services with `systemctl restart xroad-base`:
+1. Upgrade the standalone server with the single-node procedure above. If other nodes still run 7.8.3, do [cluster step 1](#cluster-step-1) for them first: a 7.8.3 service must not run against the database while node 1 changes it. The shared database must meet the conditions of [IG-CSHA section 3.1.1](ig-csha_x-road_6_ha_installation_guide.md#311-database-requirements) (PostgreSQL 15 or newer, one write address). If the 7.8.3 server uses a local database, move it to a remote database first ([IG-CSHA Appendix B](ig-csha_x-road_6_ha_installation_guide.md#appendix-b-registry-ha-migration)). Keep the node name of the server. A server that has no `[center] ha-node-name` in X-Road 7.8.3 has no node name in `node.ini` after the upgrade. Before item 2, add these lines to `/etc/xroad/conf.d/node.ini` and restart the X-Road services with `systemctl restart xroad-base`:
    ```ini
    [node]
    name=node_0
    ```
    The name `node_0` is the name that the keys and certificates of the server already have ([IG-CSHA section 4](ig-csha_x-road_6_ha_installation_guide.md#4-general-installation-of-ha-support), item 2). Do not skip this: it turns the server into node 1 of the cluster.
-2. Install each further node as a new X-Road 8 node, with the workflow in [IG-CSHA section 3.3](ig-csha_x-road_6_ha_installation_guide.md#33-workflow-for-upgrading-an-existing-x-road-central-server-to-an-ha-configuration), from item 4 on. Give a node that replaces a retired X-Road 7 node the node name of that node. A new name leaves the data of the retired node in the database, with the old `centralServerAddress` value, and `all_nodes_ok` stays `false`.
-3. If the new node has the node name of a retired X-Road 7 node, activate its configuration signing keys. The database keeps the data of the old node under that name. Its old keys are the active keys, so the new keys are created inactive. Activate each new key as in section 5.4.2 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#542-activating-a-configuration-signing-key). The old keys stay in the database; removing them is optional.
+2. Install each further node as a new X-Road 8 node, with the workflow in [IG-CSHA section 3.3](ig-csha_x-road_6_ha_installation_guide.md#33-workflow-for-upgrading-an-existing-registry-to-an-ha-configuration), from item 4 on. Give a node that replaces a retired X-Road 7 node the node name of that node. A new name leaves the data of the retired node in the database, with the old `centralServerAddress` value, and `all_nodes_ok` stays `false`.
+3. If the new node has the node name of a retired X-Road 7 node, activate its configuration signing keys. The database keeps the data of the old node under that name. Its old keys are the active keys, so the new keys are created inactive. Activate each new key as in section 5.4.2 of the [Registry User Guide](ug-cs_x-road_6_central_server_user_guide.md#542-activating-a-configuration-signing-key). The old keys stay in the database; removing them is optional.
 4. Set the TLS names of node 1 as in [cluster step 8](#cluster-step-8), and set up the Issuer Service as in [After the upgrade](#after-the-upgrade).
 5. Run the checks of [cluster step 9](#cluster-step-9) on every node.
 
 ### Rollback of a cluster
 
 Restore the snapshots of all nodes and of the database hosts together. A restore of one node alone leaves the database, the OpenBao cluster and the other nodes in different states. A node that is rebuilt on its own joins the OpenBao cluster again as in [IG-CSHA section 4.3](ig-csha_x-road_6_ha_installation_guide.md#43-joining-the-openbao-cluster).
-1. Stop every node and every database host before you restore any of them. A database host that still runs hands its newer state to the restored hosts. If the database cluster uses a separate store for its leader election, for example etcd, stop all its members too.
-2. Restore the snapshots of all nodes, all database hosts and all members of the leader election store, from the same time.
+1. Stop every node and every database host before you restore any of them. A database host that still runs hands its newer state to the restored hosts. If the database cluster uses a separate store for its leader election, for example etcd, stop all its nodes too.
+2. Restore the snapshots of all nodes, all database hosts and all nodes of the leader election store, from the same time.
 3. Start the database hosts and wait until the database cluster has a leader that accepts writes. Then start the nodes.
 
-The data of OpenBao is in the shared PostgreSQL database, so the database snapshot also restores OpenBao. A load balancer in front of the nodes keeps no state. Take the Central Server nodes out of it during the restore.
+The data of OpenBao is in the shared PostgreSQL database, so the database snapshot also restores OpenBao. A load balancer in front of the nodes keeps no state. Take the Registry nodes out of it during the restore.
 
 If a managed database service has no snapshot that you can restore together with the nodes, restore the backup of the `centerui` database that you took before the window. The upgrade of node 1 also created the OpenBao database `openbao`, the OpenBao database role and the Issuer Service database role `ds-issuer-service` in the shared database server, and the restore does not remove them. Drop the database `openbao` before you run the upgrade again. Drop both roles too:
 
@@ -731,7 +732,7 @@ If a managed database service has no snapshot that you can restore together with
 
 - **`ini-to-db` and `signer-devices` store settings that all nodes share.** On a cluster, they run on node 1 only. The values of the other nodes are not migrated ([Before the window](#before-the-window)).
 - **A 7.8.3 node name that breaks the X-Road 8 rule is not converted.** An example is a name with dots. Set a valid name in `[node] name` of `node.ini` yourself. The data stored under the old name is not moved.
-- **Certificate renewal with ACME does not work on a cluster.** Every node tries to renew the certificate of the cluster DNS name, and the challenge can reach the wrong node. Get the certificate with a certificate signing request and import it on any node (section 4.5.3 of the [Central Server User Guide](ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-dataspace-tls-certificate)). All nodes use it. Renew it by hand before it expires. If the approved CA has an ACME directory URL, turn off the renewal job and restart the admin service on every node:
+- **Certificate renewal with ACME does not work on a cluster.** Every node tries to renew the certificate of the cluster DNS name, and the challenge can reach the wrong node. Get the certificate with a certificate signing request and import it on any node (section 4.5.3 of the [Registry User Guide](ug-cs_x-road_6_central_server_user_guide.md#453-getting-a-dataspace-tls-certificate)). All nodes use it. Renew it by hand before it expires. If the approved CA has an ACME directory URL, turn off the renewal job and restart the admin service on every node:
   ```bash
   /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.dataspace.issuer.acme-renewal-active false
   systemctl restart xroad-registry-core
@@ -745,7 +746,7 @@ The upgrade is destructive once steps [7](#step-7) (repo switch) and [9](#step-9
 
 **Snapshot restore (recommended).** Restore the host snapshot taken in [Before you start](#before-you-start).
 
-**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Central Server. The `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` written in [step 2](#step-2) covers `/etc/xroad/` only; the database must come from your standard CS backup. The `node-name` sub-command in [step 8](#step-8) may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
+**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Registry. The `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` written in [step 2](#step-2) covers `/etc/xroad/` only; the database must come from your standard Registry backup. The `node-name` sub-command in [step 8](#step-8) may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
 
 **The procedure halts before destructive change when preflight fails.** Steps [1](#step-1)–[6](#step-6) can be undone without a rollback procedure: remove the OpenBao sources file, and `systemctl start` the services. X-Road 8 does not support a package-level downgrade as a primary rollback strategy.
 
@@ -781,7 +782,7 @@ X-Road is an open source project. Open a GitHub issue at <https://github.com/nor
 
 ## X-Road 8 artifact names
 
-X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+X-Road 8 renames the packages, units, images and charts of the Connector, the Registry and the Registry Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
 
 On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
 
@@ -825,7 +826,7 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 
 ## References
 
-1. [Central Server Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md)
-2. [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
-3. [Central Server High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md)
+1. [Registry Installation Guide](ig-cs_x-road_8_central_server_installation_guide.md)
+2. [Connector Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
+3. [Registry High Availability Installation Guide](ig-csha_x-road_6_ha_installation_guide.md)
 4. [X-Road Terms and Abbreviations](../terms_x-road_docs.md)

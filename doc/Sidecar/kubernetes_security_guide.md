@@ -1,6 +1,6 @@
-# Kubernetes Security Server Sidecar Security User Guide <!-- omit in toc -->
+# Kubernetes Connector Sidecar Security User Guide <!-- omit in toc -->
 
-Version: 1.10
+Version: 1.11
 Doc. ID: UG-K-SS-SEC-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -18,6 +18,7 @@ Doc. ID: UG-K-SS-SEC-SIDECAR
 | 09.09.2026 | 1.8     | Update token autologin PIN examples           | Ričardas Bučiūnas         |
 | 11.12.2026 | 1.9     | Add secret store token to the Secret example  | Marc David                |
 | 14.12.2026 | 1.10    | Use the image name `xroad-connector-sidecar`  | Egidijus Milierius        |
+| 17.12.2026 | 1.11 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## License
 
@@ -56,22 +57,22 @@ To view a copy of this license, visit <https://creativecommons.org/licenses/by-s
 
 ### 1.1 Target Audience
 
-This User Guide is meant for X-Road Security Server system administrators responsible for installing and using X-Road Security Server Sidecar in Amazon Elastic Kubernetes Service (Amazon EKS) or Azure Kubernetes Service (AKS) environment.
+This User Guide is meant for Connector system administrators responsible for installing and using Connector Sidecar in Amazon Elastic Kubernetes Service (Amazon EKS) or Azure Kubernetes Service (AKS) environment.
 
-This document will discuss how to secure the installation of a Security Server Sidecar cluster explained in the [Kubernetes User Guide](kubernetes_security_server_sidecar_user_guide.md).
+This document will discuss how to secure the installation of a Connector Sidecar cluster explained in the [Kubernetes User Guide](kubernetes_security_server_sidecar_user_guide.md).
 The document is intended for readers with a moderate knowledge of Linux server management, computer networks, Docker, Kubernetes (including it's cloud provider's specialties (Amazon EKS or Azure AKS)) and X-Road.
 
 ### 1.2 Relationship to other security guides
 
-Securing a Security Server Sidecar running in Kubernetes involves three layers, each with its own guide. All three apply; none replaces another.
+Securing a Connector Sidecar running in Kubernetes involves three layers, each with its own guide. All three apply; none replaces another.
 
 | Layer     | What it covers                                                                                                                                                                                                                            | Guide |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------| ----- |
-| X-Road    | The Security Server software itself: software token PIN policy, backup encryption, message log and archive protection, audit log forwarding, minimum supported client Security Server version, trust in the global configuration endpoint | [X-Road: Security hardening guidelines](../Manuals/ug-sec_x_road_security_hardening.md) |
-| Container | The container runtime and, where present, the Docker host and daemon                                                                                                                                                                      | [Security Server Sidecar Security Guide](security_server_sidecar_security_guide.md) |
+| X-Road    | The Connector software itself: software token PIN policy, backup encryption, message log and archive protection, audit log forwarding, minimum supported client Connector version, trust in the global configuration endpoint | [X-Road: Security hardening guidelines](../Manuals/ug-sec_x_road_security_hardening.md) |
+| Container | The container runtime and, where present, the Docker host and daemon                                                                                                                                                                      | [Connector Sidecar Security Guide](security_server_sidecar_security_guide.md) |
 | Cluster   | Kubernetes secrets, cluster and namespace access, network policies, pod security, resource limits — this document                                                                                                                         | This guide |
 
-The X-Road controls are properties of the Security Server rather than of the platform, so they apply to a Sidecar in a cluster exactly as they do to a Security Server installed from native packages. **Applying only this guide leaves the Security Server itself unhardened**: nothing here enables a token PIN policy, encrypts a backup or forwards an audit log.
+The X-Road controls are properties of the Connector rather than of the platform, so they apply to a Sidecar in a cluster exactly as they do to a Connector installed from native packages. **Applying only this guide leaves the Connector itself unhardened**: nothing here enables a token PIN policy, encrypts a backup or forwards an audit log.
 
 Where this guide and the container guide overlap — handling passwords and secrets, user accounts, network restrictions, resource limits — this document gives the Kubernetes-native mechanism and takes precedence for a cluster deployment.
 
@@ -93,7 +94,7 @@ The Secrets can be used with a Pod in three ways:
 * As container environment variable.
 * By the kubectl when pulling images for the Pod.
 
-For the Security Server Sidecar container, the first option is used to store the SSH keys and the second option is used to store the database password. The third option is only required if the Sidecar image would be in a private repository, which is not the case.
+For the Connector Sidecar container, the first option is used to store the SSH keys and the second option is used to store the database password. The third option is only required if the Sidecar image would be in a private repository, which is not the case.
 
 ### 3.1 Secrets as volume
 
@@ -135,7 +136,7 @@ volumes:
 
 ### 3.2 Secrets as environment variables
 
-This example shows how to create a secret for the Security Server Sidecar as environment variables with sensitive data.
+This example shows how to create a secret for the Connector Sidecar as environment variables with sensitive data.
 
 1. Create a manifest file called for example `secret-env-variables.yaml` and fill it with the desired values of the environment variables ( **Reference Data: 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10**):
 
@@ -438,7 +439,7 @@ In this example, it will be shown how to isolate the Primary Pod described in [M
     kubectl delete -f /path/to/file.yaml
     ```
 
-The [security-server-sidecar-network-policy-examples manifest template](files/security-server-sidecar-network-policy-examples.yaml) contains examples of all the above network policies.
+The [`security-server-sidecar-network-policy-examples` manifest template](files/security-server-sidecar-network-policy-examples.yaml) contains examples of all the above network policies.
 
 
 ## 6 Pod Security Admission
@@ -468,7 +469,7 @@ By configuring the CPU requests and limits of the Containers that run in your cl
 Setting a CPU/Memory limit prevents a Container from exhausting all the resources available on the Node.
 Pod scheduling is based on requests. A Pod is scheduled to run on a Node only if the Node has enough CPU/Memory resources available to satisfy the Pod CPU request. If you specify a CPU/Memory limit but you don't specify the corresponding request, Kubernetes will automatically assign a CPU/Memory request that matches the limit. If a Container allocates more memory than its limit, the Container becomes a candidate for termination. If the Container continues to consume memory beyond its limit, the Container is terminated.
 
-To specify a CPU request for a container, include the `resources:requests` field in the Container resource manifest. To specify a CPU limit, include `resources:limits`. Modify the X-Road Security Server deployment manifest to add the resources:
+To specify a CPU request for a container, include the `resources:requests` field in the Container resource manifest. To specify a CPU limit, include `resources:limits`. Modify the Connector deployment manifest to add the resources:
 
 ```yaml
 [...]

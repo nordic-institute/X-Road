@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 2.130
+Version: 2.131
 Doc. ID: UG-SS
 
 ---
@@ -159,6 +159,7 @@ Doc. ID: UG-SS
 | 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 | 21.12.2026 | 2.129   | The log files in [17.1 System Services](#171-system-services) are named after the services: `confclient.log`, `opmonitor.log`, `auxiliary-service.log`, `clientproxy-access.log`, `serverproxy-access.log` and `proxy-ui-api-access.log` | Justas Samuolis      |
 | 23.12.2026 | 2.130   | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                     | Eneli Reimets        |
+| 29.12.2026 | 2.131   | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -402,7 +403,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 9. <a id="Ref_UG-OPMONSYSPAR" class="anchor"></a>\[UG-OPMONSYSPAR\] X-Road: Operational Monitoring System Parameters. Document ID: [PR-OPMONSYSPAR](../OperationalMonitoring/Manuals/ug-opmonsyspar_x-road_operational_monitoring_system_parameters_Y-1099-1.md)
 
-10. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road: Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
+10. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road: Connector Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
 
 11. <a id="Ref_PR-ENVMONMES" class="anchor"></a>\[PR-ENVMONMES\] X-Road: Environmental Monitoring Messages. Document ID: [PR-ENVMONMES](../EnvironmentalMonitoring/Monitoring-messages.md).
 
@@ -2053,7 +2054,7 @@ The message bodies can be encrypted (`xroad.message-log-encryption.db.encryption
 
 In the message log database, there are two separate columns for plaintext (`message`) and encrypted (`ciphermessage`) message body. The message body is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column.
 
-The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secrets vault when the Connector is initialized; there is no keystore file to create or manage.
+The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secret store when the Connector is initialized; there is no keystore file to create or manage.
 
 Change `xroad.message-log-encryption.db.encryption-enabled` as described in Section [10.7](#107-changing-a-system-parameter) and restart all X-Road services on the Connector.
 
@@ -2113,13 +2114,13 @@ mlog-INSTANCE_CLASS_CODE_PROVIDERSUBSYSTEM-20210901102521-20210901102524-b1f2709
 
 #### 11.1.7 Archive Encryption and Grouping
 
-Archive files can be encrypted (when `xroad.message-log-encryption.archive.encryption-enabled = true`) using the OpenPGP \[RFC 4880\] format. Please see [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) for more information. The Connector performs the signing and encryption itself (it does not invoke an external `gpg` binary); the resulting files can still be decrypted with GnuPG ("gpg") or any other OpenPGP-compliant tool. The encryption keys are managed in the Connector's secrets vault, not in a local GnuPG keyring; there is no GPG home directory to configure. The encryption is enabled/disabled on a Connector level - it's not possible to enable/disable it for specific subsystems only.
+Archive files can be encrypted (when `xroad.message-log-encryption.archive.encryption-enabled = true`) using the OpenPGP \[RFC 4880\] format. Please see [RFC 4880](https://www.ietf.org/rfc/rfc4880.txt) for more information. The Connector performs the signing and encryption itself (it does not invoke an external `gpg` binary); the resulting files can still be decrypted with GnuPG ("gpg") or any other OpenPGP-compliant tool. The encryption keys are managed in the Connector's secret store, not in a local GnuPG keyring; there is no GPG home directory to configure. The encryption is enabled/disabled on a Connector level - it's not possible to enable/disable it for specific subsystems only.
 
 By default, the produced archive files contain messages from all the Connector's Participants, but it's possible to group the archives by Participant or by subsystem if needed. The grouping is controlled by the setting `xroad.message-log-encryption.archive.grouping-strategy`. The grouping is enabled/disabled on a Connector level - it is either enabled or disabled for all the Participants and subsystems.
 
 Message log archive encryption and grouping can be configured separately. For example, the archives can be encrypted but not grouped (or vice versa). By default, both features are disabled.
 
-When the Connector is initialized, it generates its own archive signing keypair and stores it in the secrets vault; there is no manual key generation or import step. When archive encryption is enabled, this keypair signs the generated archive files and, when `grouping-strategy` is `NONE`, is also used to encrypt them, so the server can always decrypt its own archives. With archive encryption disabled, the archiver writes plain archive files without an archive-wide signature.
+When the Connector is initialized, it generates its own archive signing keypair and stores it in the secret store; there is no manual key generation or import step. When archive encryption is enabled, this keypair signs the generated archive files and, when `grouping-strategy` is `NONE`, is also used to encrypt them, so the server can always decrypt its own archives. With archive encryption disabled, the archiver writes plain archive files without an archive-wide signature.
 
 The `xroad.message-log-encryption.archive.default-key-id` property names the fallback encryption key id for `MEMBER` and `SUBSYSTEM` grouping; it is used for a Participant that has no key configured in `grouping-keys`. It has no effect when `grouping-strategy` is `NONE`. Like the other `xroad.message-log-encryption.*` parameters, a change takes effect after all X-Road services are restarted.
 
@@ -2135,7 +2136,7 @@ This property is not shown in the **System Parameters** tab of the **Settings** 
 sudo /usr/share/xroad/scripts/db_property.sh set --yes -- xroad.message-log-encryption.archive.grouping-keys '{"DEV/COM/222": ["E93952B01C2D2EA5"]}'
 ```
 
-The key ids named in `grouping-keys` and `default-key-id` must resolve to public keys known to the Connector's secrets vault. Importing additional recipient public keys into the vault is not covered by this guide.
+The key ids named in `grouping-keys` and `default-key-id` must resolve to public keys known to the Connector's secret store. Importing additional recipient public keys into the secret store is not covered by this guide.
 
 Warning. If a Participant's configured key ids do not resolve to a known key, archiving for that Participant falls back to `default-key-id` (if set) and otherwise encrypts to all keys known to the server, rather than failing. Verify that `grouping-keys` and `default-key-id` are correct.
 
@@ -2220,7 +2221,7 @@ The message log database can be located outside of the Connector. The following 
     xroad.db.messagelog.hibernate.connection.password = messagelog_password
     ```
 
-    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-connector-default-database-properties).
 
 6.  Populate the database schema and start the services:
 
@@ -3808,7 +3809,7 @@ Since version `6.22.0` Connector supports using remote databases. In case you ha
     xroad.db.op-monitor.hibernate.hikari.dataSource.currentSchema = opmonitor,public
     ```
 
-    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-security-server-default-database-properties).
+    The property names are listed in [Annex A of the Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#annex-a-connector-default-database-properties).
 
 9. Start again the X-Road services.
 

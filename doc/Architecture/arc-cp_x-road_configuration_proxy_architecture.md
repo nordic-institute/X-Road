@@ -1,7 +1,7 @@
 # X-Road: Registry Proxy Architecture
 **Technical Specification**
 
-Version: 1.10  
+Version: 1.11  
 15.12.2026
 <!-- 1 pages -->
  Doc. ID: ARC-CP
@@ -26,6 +26,7 @@ Version: 1.10
  21.03.2025 | 1.8     | Syntax and styling                                                                                   | Pauline Dimmek
  14.12.2026 | 1.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius 
  15.12.2026 | 1.10    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas
+ 29.12.2026 | 1.11    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius
 
 ## Table of Contents
 
@@ -83,7 +84,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 3. <a id="Ref_PKCS11" class="anchor"></a>\[PKCS11\] Cryptographic Token Interface Standard. RSA Laboratories, PKCS\#11.
 
-4. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road v7 Registry Proxy Manual. Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
+4. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road 7. Configuration Proxy Manual. Document ID: [UG-CP](../Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md).
 
 5. <a id="Ref_ARC-TEC" class="anchor"></a>\[ARC-TEC\] X-Road technologies. Document ID: [ARC-TEC](arc-tec_x-road_technologies.md).
 

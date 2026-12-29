@@ -1,7 +1,7 @@
 # X-Road: Registry Architecture
 **Technical Specification**
 
-Version: 2.12  
+Version: 2.13  
 Doc. ID: ARC-CS
 
 
@@ -33,6 +33,7 @@ Doc. ID: ARC-CS
 | 14.12.2026 | 2.10    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 | 15.12.2026 | 2.11    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
 | 16.12.2026 | 2.12    | Updated to reflect X-Road 8: components, process view, interfaces and figures                        | Justas Samuolis    |
+| 29.12.2026 | 2.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -130,7 +131,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 8. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
 
-9. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 8: Central Server Installation Guide. Document ID: [IG-CS-8](../Manuals/ig-cs_x-road_8_central_server_installation_guide.md).
+9. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 8: Registry Installation Guide. Document ID: [IG-CS-8](../Manuals/ig-cs_x-road_8_central_server_installation_guide.md).
 
 10. <a id="Ref_IG-CSHA" class="anchor"></a>\[IG-CSHA\] Registry High Availability Installation Guide. Document ID: [IG-CSHA](../Manuals/ig-csha_x-road_6_ha_installation_guide.md).
 

@@ -1,6 +1,6 @@
 # X-Road: Registry User Guide <!-- omit in toc -->
 
-Version: 2.70  
+Version: 2.71  
 Doc. ID: UG-CS
 
 ## Version history <!-- omit in toc -->
@@ -96,6 +96,7 @@ Doc. ID: UG-CS
 | 15.12.2026 | 2.68    | Reviewed the guide against X-Road 8.0.0 and corrected outdated content; added section 5.11 on ending X-Road 7 support                                                                                                                                                                                                                                  | Ovidijus Narkevicius |
 | 21.12.2026 | 2.69    | The logs of `xroad-registry-core`, `xroad-registry-registration-service` and `xroad-registry-management-service` are named after the services (section 16 and the correlation id note)                                                                                                                                                                                                                                                       | Justas Samuolis      |
 | 23.12.2026 | 2.70    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                                                                                                                                                                                                                         | Eneli Reimets        |
+| 29.12.2026 | 2.71    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                                                                                                                                                                                                                                                                          | Egidijus Milierius   |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -154,7 +155,7 @@ Doc. ID: UG-CS
   - [5.10 Enabled SOAP message protocol versions](#510-enabled-soap-message-protocol-versions)
   - [5.11 Ending X-Road 7 Support](#511-ending-x-road-7-support)
     - [5.11.1 Legacy Global Configuration Cut-off](#5111-legacy-global-configuration-cut-off)
-    - [5.11.2 Instance-Wide Refusal of Legacy Calls](#5112-instance-wide-refusal-of-legacy-calls)
+    - [5.11.2 Dataspace-Wide Refusal of Legacy Calls](#5112-dataspace-wide-refusal-of-legacy-calls)
     - [5.11.3 Finding Connectors Without Published Values](#5113-finding-connectors-without-published-values)
 - [6. The Management Requests System](#6-the-management-requests-system)
   - [6.1 Registration Requests](#61-registration-requests)
@@ -254,12 +255,12 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. [CSI] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
-2. [IG-CSHA] X-Road: Central Server High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
+1. [CSI] X-Road 8. Registry Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+2. [IG-CSHA] X-Road: Registry High Availability Installation Guide. Document ID: [IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)
 3. [JSON] Introducing JSON, [http://json.org/](http://json.org/)
 4. [SPEC-AL] X-Road: Audit log events. Document ID: SPEC-AL
-5. [SSI] X-Road 8. Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
-6. [IG-CS] X-Road 8. Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
+5. [SSI] X-Road 8. Connector Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v8_security_server_installation_guide.md)
+6. [IG-CS] X-Road 8. Registry Installation Guide. Document ID: [IG-CS](ig-cs_x-road_8_central_server_installation_guide.md)
 7. [UC-GCONF] X-Road: Use Case Model for Global Configuration Distribution. Document ID: [UC-GCONF](../UseCases/uc-gconf_x-road_use_case_model_for_global_configuration_distribution_1.4_Y-883-8.md)
 8. [RFC-OCSP] Online Certificate Status Protocol – OCSP, [https://tools.ietf.org/html/rfc6960](https://tools.ietf.org/html/rfc6960)
 9. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
@@ -896,9 +897,9 @@ If the value is blank or not a list of integers, the Registry uses the default v
 
 ### 5.11 Ending X-Road 7 Support
 
-X-Road 8 lets the administrator end X-Road 7 support in the instance with two independent settings: a cut-off of
+X-Road 8 lets the administrator end X-Road 7 support in the Dataspace with two independent settings: a cut-off of
 the global configuration versions the Registry generates, and a refusal of legacy (unnegotiated) calls that
-reaches every Connector of the instance. An instance can use either setting, or both.
+reaches every Connector of the Dataspace. A Dataspace can use either setting, or both.
 
 #### 5.11.1 Legacy Global Configuration Cut-off
 
@@ -908,7 +909,7 @@ starting. Setting it to `7` ends X-Road 7 support:
 
 - The Registry then generates only global configuration version 7, for both its own and its federated
   configuration.
-- X-Road 7 Connectors of the instance refuse all traffic once their local copy of the global configuration
+- X-Road 7 Connectors of the Dataspace refuse all traffic once their local copy of the global configuration
   expires.
 - Federation with X-Road 7 instances ends.
 
@@ -935,29 +936,29 @@ for each node; exit status 1 means the node uses the shared value. Each node rea
 so restart `xroad-registry-core` on every node.
 
 > **NOTE**: This cut-off has no guard and no warning. Once the restarted admin service picks up the new value,
-> the Registry no longer generates the older global configuration versions. X-Road 7 Connectors of this instance
+> the Registry no longer generates the older global configuration versions. X-Road 7 Connectors of this Dataspace
 > keep working until their copy of the global configuration expires. Connectors of federated X-Road 7 instances
-> can exchange messages with this instance only until their copy of this instance's global configuration expires.
+> can exchange messages with this Dataspace only until their copy of this Dataspace's global configuration expires.
 
-#### 5.11.2 Instance-Wide Refusal of Legacy Calls
+#### 5.11.2 Dataspace-Wide Refusal of Legacy Calls
 
 While the refusal is off, an X-Road 8 Connector accepts a request without a negotiated Dataspace Protocol (DSP)
 agreement from any caller, subject to its access rights, not only from one that has not yet published its
 values, so that X-Road 7 Connectors and not-yet-migrated X-Road 8 Connectors keep working during migration. The
-system parameter *legacyProtocolDisabled* closes this gap for the whole instance. Once it is `true`:
+system parameter *legacyProtocolDisabled* closes this gap for the whole Dataspace. Once it is `true`:
 
-- As a service provider, every Connector of the instance refuses a request that carries no valid DSP agreement
+- As a service provider, every Connector of the Dataspace refuses a request that carries no valid DSP agreement
   token, including a token it cannot verify. Metaservice and monitoring requests are exempt and need no token.
 - As a service consumer, a Connector does not make an unnegotiated call to a service provider in this
-  instance. Only metaservice calls are exempt. The setting of the provider's instance decides: a call to a provider
-  in another instance follows that instance's setting.
+  Dataspace. Only metaservice calls are exempt. The setting of the provider's Dataspace decides: a call to a provider
+  in another Dataspace follows that Dataspace's setting.
 - A refused call fails with an error: the consumer gets `client.legacy_call_refused`; a refusing provider
   returns `server.serverproxy.agreement_token_rejected`.
 
 This setting only adds to the per-Connector setting `xroad.proxy.legacy-protocol-disabled` (default `false`; when
 `true`, that one Connector refuses calls without a negotiated agreement, both as provider and as consumer; set
 in the Connector UI under Settings → System Parameters, or with `db_property.sh`); it never lifts it. A legacy
-call is refused if either setting applies to it, and turning the instance-wide refusal back off does not lift a
+call is refused if either setting applies to it, and turning the Dataspace-wide refusal back off does not lift a
 Connector's own refusal.
 
 The parameter has no user interface in X-Road 8.0.0; set it the same way as the related parameter
@@ -982,20 +983,20 @@ UPDATE system_parameters SET value = 'true', updated_at = (now() at time zone 'u
 
 Each Connector enforces the refusal itself, and the Registry reads the parameter again on every global
 configuration generation cycle; no service restart is needed. The setting reaches every Connector of the
-instance within one global configuration refresh after the next generation cycle. To turn the instance-wide
+Dataspace within one global configuration refresh after the next generation cycle. To turn the Dataspace-wide
 refusal off again, update the parameter to `false`, or delete it from the *system_parameters* table to restore
 the default.
 
-See "Legacy calls", under "Enable memberDidReg on the management Security Server" in the
-[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server),
+See "Legacy calls", under "Enable memberDidReg on the management Connector" in the
+[Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector),
 for keeping legacy calls allowed during an upgrade window.
 
 #### 5.11.3 Finding Connectors Without Published Values
 
-A Connector publishes its SYSTEM Decentralized Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
+A Connector publishes its SYSTEM Decentralised Identifier (DID) and its Dataspace Protocol (DSP) base URL, and
 one DID for each of its Participants, to the Registry (see "SYSTEM values" in the
-[Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server)).
-A Connector that has not yet published these values is cut off as soon as the instance-wide refusal of legacy
+[Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector)).
+A Connector that has not yet published these values is cut off as soon as the Dataspace-wide refusal of legacy
 calls is turned on. Before turning it on, run this query against the Registry database to list the affected
 Connectors:
 
@@ -1039,7 +1040,7 @@ tell the two apart, so confirm with the Participant or the Connector list before
 
 The query reads only this Registry's own tables. It does not cover a federated consumer that calls without a
 negotiated agreement, X-Road 7 ones included: an empty result does not mean every such consumer is accounted
-for, and the instance-wide refusal cuts them off too.
+for, and the Dataspace-wide refusal cuts them off too.
 
 ## 6. The Management Requests System
 ### 6.1 Registration Requests
@@ -1701,7 +1702,7 @@ If something goes wrong while restoring the configuration it is possible to reve
 ### 12.3 Restoring the Configuration from the Command Line
 
 To restore configuration from the command line, the following data must be available:
-- the instance ID of the Registry and,
+- the Dataspace Identifier of the Registry and,
 - in HA setup, the node name of the Registry.
 
 It is expected that the restore command is run by the xroad user.
@@ -1852,7 +1853,7 @@ To export Registries backup encryption public key use the following command:
 gpg --homedir /etc/xroad/gpghome --armor --output server-public-key.gpg --export <instanceId>
 ```
 
-where `<instanceId>` is the Registry instance id,
+where `<instanceId>` is the Registry Dataspace Identifier,
 for example, `EE`.
 
 Resulting file (`server-public-key.gpg`) should then be exported from the Registry and imported to GPG keystore used

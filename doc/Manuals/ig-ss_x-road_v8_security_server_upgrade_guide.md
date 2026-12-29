@@ -1,8 +1,8 @@
-# Security Server Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
+# Connector Upgrade Guide: X-Road 7.8 to X-Road 8 <!-- omit in toc -->
 
 **X-ROAD 8**
 
-Version: 1.16
+Version: 1.17
 Doc. ID: IG-SS-8-UPGRADE
 
 ---
@@ -28,6 +28,7 @@ Doc. ID: IG-SS-8-UPGRADE
 | 17.12.2026 | 1.14    | PostgreSQL client 15 or newer for a remote database: on RHEL 9 enable the `postgresql:16` module stream before the upgrade, new preflight check, master user prerequisite for a remote database | Eneli Reimets      |
 | 17.12.2026 | 1.15    | Added the database master user and Ubuntu database host answer preflight checks and their manual and failure-table entries | Eneli Reimets      |
 | 21.12.2026 | 1.16    | The Security Server log files are named after the services: troubleshooting and the log file rows in the appendix [X-Road 8 artifact names](#x-road-8-artifact-names) | Justas Samuolis    |
+| 29.12.2026 | 1.17    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                                                                             | Egidijus Milierius |
 
 ## License
 
@@ -52,7 +53,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [Migration-CLI sub-steps](#migration-cli-sub-steps)
   - [Edits in the country package settings file](#edits-in-the-country-package-settings-file)
   - [Operational monitoring](#operational-monitoring)
-  - [Operator choices](#operator-choices)
+  - [Administrator choices](#administrator-choices)
   - [Secrets in unattended mode](#secrets-in-unattended-mode)
   - [Resuming after a failed run](#resuming-after-a-failed-run)
   - [Cleanup](#cleanup)
@@ -71,7 +72,7 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 
 ### What this guide covers
 
-- Single Security Server instances installed from native packages (DEB on Ubuntu, RPM on RHEL)
+- Single Connector instances installed from native packages (DEB on Ubuntu, RPM on RHEL)
 - Both interactive (whiptail) and unattended (env-var / config-file) execution modes
 - Step-by-step manual procedure as an alternative to the wizard
 - Post-upgrade verification
@@ -80,8 +81,8 @@ This guide walks you through upgrading an existing X-Road 7.8 Security Server to
 
 ### What this guide does not cover
 
-- **Central Server upgrades** — see [Central Server Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
-- **Security Server cluster upgrades** — see chapter 7 "Upgrading a clustered X-Road Security Server installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-x-road-security-server-installation). Native Security Server clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
+- **Registry upgrades** — see [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
+- **Connector cluster upgrades** — see chapter 7 "Upgrading a clustered Connector installation" of the [External Load Balancer Installation Guide](LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md#7-upgrading-a-clustered-connector-installation). Native Connector clusters are not supported in this release. The chapter describes a workaround procedure. A cluster is upgraded in two phases. First, upgrade every node to X-Road 8, primary first. The nodes keep the X-Road 7 layout. Then move the nodes one by one to the shared database and OpenBao.
 - **Container or Kubernetes deployments** — not covered by this guide
 - Upgrade from X-Road versions older than 7.8.x — must first be brought to 7.8.x
 
@@ -91,7 +92,7 @@ This document applies to the X-Road 8 pre-release packages. Pre-release software
 
 ## Prerequisites
 
-Before starting, confirm the following on the Security Server:
+Before starting, confirm the following on the Connector:
 
 | Requirement              | Notes                                                                                                                                                                                                                                          |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -104,7 +105,7 @@ Before starting, confirm the following on the Security Server:
 | Disk space               | At least 3072 MiB free on `/` and on `/var`.                                                                                                                                                                                                   |
 | Network reachability     | Outbound HTTPS to `https://artifactory.niis.org` (X-Road 8 packages, GPG key, migration CLI, bootstrap script) and `https://pkgs.openbao.org` (OpenBao packages).                                                                              |
 | Root / sudo access       | Required for all steps                                                                                                                                                                                                                         |
-| Backup                   | A current backup of the Security Server (configuration, databases, signer keys) is **strongly recommended** — see [Before you start](#before-you-start). The wizard also creates an automatic `/etc/xroad` snapshot before any on-disk change. |
+| Backup                   | A current backup of the Connector (configuration, databases, signer keys) is **strongly recommended** — see [Before you start](#before-you-start). The wizard also creates an automatic `/etc/xroad` snapshot before any on-disk change. |
 
 Verify your current X-Road version:
 
@@ -118,26 +119,26 @@ rpm -q --queryformat '%{VERSION}\n' xroad-proxy
 
 The output must begin with `7.8.`.
 
-If this Security Server uses an external operational monitoring daemon host, first do step 1 of [Upgrading from X-Road 7](#upgrading-from-x-road-7), then start the wizard.
+If this Connector uses an external operational monitoring daemon host, first do step 1 of [Upgrading from X-Road 7](#upgrading-from-x-road-7), then start the wizard.
 
-**Network ports.** Open the ports below on the firewall, as in the reference data of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#22-reference-data). X-Road 7.8 hosts already allow most of them. The dataspace ports are new: 7183, 7184, 7185 and 8183 for inbound connections, and 7183, 7184, 7185, 8183, 6183, 6185 and 6187 for outbound connections.
+**Network ports.** Open the ports below on the firewall, as in the reference data of the [Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#22-reference-data). X-Road 7.8 hosts already allow most of them. The dataspace ports are new: 7183, 7184, 7185 and 8183 for inbound connections, and 7183, 7184, 7185, 8183, 6183, 6185 and 6187 for outbound connections.
 
 | Direction | Ports | Purpose |
 |-----------|-------|---------|
 | In, from the external network | TCP 80 | Incoming ACME challenge requests from ACME servers |
-| In, from the external network | TCP 5500 | Message exchange between Security Servers |
-| In, from the external network | TCP 5577 | Querying of OCSP responses between Security Servers |
-| In, from the external network | TCP 7183 | DID documents, fetched by the Central Server and by other Security Servers. Default; chosen by the wizard, see [Operator choices](#operator-choices) |
-| In, from the external network | TCP 7184 | Security Token Service, called by the Security Server itself through its public hostname |
-| In, from the external network | TCP 7185 | Credentials API, called by other Security Servers to verify membership credentials and by the Central Server to deliver issued credentials |
-| In, from the external network | TCP 8183 | Dataspace Protocol messages from other Security Servers. Default; chosen by the wizard, see [Operator choices](#operator-choices) |
-| Out, to the external network | TCP 5500 | Message exchange between Security Servers |
-| Out, to the external network | TCP 5577 | Querying of OCSP responses between Security Servers |
-| Out, to the external network | TCP 7183, 7185, 8183 | DID documents, credentials API and Dataspace Protocol messages of other Security Servers (defaults shown) |
-| Out, to the external network | TCP 7184 | Security Token Service of the Security Server itself, reached through its public hostname |
-| Out, to the external network | TCP 4001 | Authentication certificate registration requests to the Central Server |
-| Out, to the external network | TCP 80, 443 | Downloading global configuration from the Central Server |
-| Out, to the external network | TCP 6183, 6185, 6187 | Issuer Service of the Central Server: issuer DID document, membership credential requests and credential status lists |
+| In, from the external network | TCP 5500 | Message exchange between Connectors |
+| In, from the external network | TCP 5577 | Querying of OCSP responses between Connectors |
+| In, from the external network | TCP 7183 | DID documents, fetched by the Registry and by other Connectors. Default; chosen by the wizard, see [Administrator choices](#administrator-choices) |
+| In, from the external network | TCP 7184 | Security Token Service, called by the Connector itself through its public hostname |
+| In, from the external network | TCP 7185 | Credentials API, called by other Connectors to verify membership credentials and by the Registry to deliver issued credentials |
+| In, from the external network | TCP 8183 | Dataspace Protocol messages from other Connectors. Default; chosen by the wizard, see [Administrator choices](#administrator-choices) |
+| Out, to the external network | TCP 5500 | Message exchange between Connectors |
+| Out, to the external network | TCP 5577 | Querying of OCSP responses between Connectors |
+| Out, to the external network | TCP 7183, 7185, 8183 | DID documents, credentials API and Dataspace Protocol messages of other Connectors (defaults shown) |
+| Out, to the external network | TCP 7184 | Security Token Service of the Connector itself, reached through its public hostname |
+| Out, to the external network | TCP 4001 | Authentication certificate registration requests to the Registry |
+| Out, to the external network | TCP 80, 443 | Downloading global configuration from the Registry |
+| Out, to the external network | TCP 6183, 6185, 6187 | Issuer Service of the Registry: issuer DID document, membership credential requests and credential status lists |
 | Out, to the external network | TCP 80, 443 | Most common OCSP and time-stamping services |
 | Out, to the external network | TCP 80, 443 | Communication with ACME servers |
 | Out, to the external network | TCP 587 | Communication with mail servers |
@@ -147,7 +148,7 @@ If this Security Server uses an external operational monitoring daemon host, fir
 | Out, to the internal network | TCP 80, 443, *other* | Producer information system endpoints |
 | Out, to the internal network | TCP 2081 | gRPC connection to the operational data monitoring daemon, only when the daemon runs on another host |
 
-The Central Server fetches the DID documents on the DID port, so the DID port must accept connections from the Central Server and from other Security Servers. When the wizard stores a DID or DSP port that differs from its default, change the firewall rules to match.
+The Registry fetches the DID documents on the DID port, so the DID port must accept connections from the Registry and from other Connectors. When the wizard stores a DID or DSP port that differs from its default, change the firewall rules to match.
 
 **Wizard preflight limits.** The wizard checks the disk, V8 repository, PostgreSQL client, database master user, memory, PostgreSQL and operating system before it changes anything (see [What the wizard does](#what-the-wizard-does)). Two limits matter for the prerequisites:
 - The GPG key check uses plain `curl` on both operating systems, and so does the package index check on Ubuntu. `curl` does not read the `apt` or `dnf` proxy settings. On RHEL the package index check runs `dnf repoquery`, which uses the `dnf` proxy settings. On a host that reaches the repository only through an `apt` or `dnf` proxy, the key check (and on Ubuntu also the index check) reports a problem even though the package download would work.
@@ -155,7 +156,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 
 ## Before you start
 
-1. **Take a full backup.** The upgrade migrates configuration and signer state in place. A pre-upgrade backup is your safety net. Use the standard Security Server backup tooling (see the [Security Server User Guide](#references)) and copy the archive off the host. The wizard additionally writes a timestamped `xroad-pre-v8-backup-*.tar.gz` to `/var/lib/xroad/` before mutating any files, but that snapshot only covers `/etc/xroad` — your full backup also covers the databases and message log.
+1. **Take a full backup.** The upgrade migrates configuration and signer state in place. A pre-upgrade backup is your safety net. Use the standard Connector backup tooling (see the [Connector User Guide](#references)) and copy the archive off the host. The wizard additionally writes a timestamped `xroad-pre-v8-backup-*.tar.gz` to `/var/lib/xroad/` before mutating any files, but that snapshot only covers `/etc/xroad` — your full backup also covers the databases and message log.
 
 2. **Notify users and pause inbound traffic.** Services will be stopped for the duration of the upgrade.
 
@@ -164,7 +165,7 @@ The Central Server fetches the DID documents on the DID port, so the DID port mu
 4. **Decide on execution mode** — interactive for hands-on upgrades, unattended for Ansible or automated runs.
 
 5. **Have these values ready** (you will pass them to the wizard):
-   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. If you build the jar yourself, build it from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Security Server can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
+   - `XROAD_MIGRATION_CLI_URL` — URL to `migration-cli.jar`. The release sets the default, so set this value only to override it. If you build the jar yourself, build it from the same commit as the X-Road 8 packages: run `./gradlew :tool:migration-cli:shadowJar` in the `src/` directory of the X-Road source tree and publish the jar from `src/tool/migration-cli/build/libs/` where the Connector can download it. Publish the checksum file next to the jar, at the same URL followed by `.sha256` (`<URL>.sha256`): step 2 downloads it and stops when it is missing or does not match the jar. Create it with `sha256sum migration-cli.jar > migration-cli.jar.sha256`.
    - `XROAD_REPO_BASE_URL` — base URL of the X-Road 8 package repository (default: `https://artifactory.niis.org`).
    - `XROAD_REPO_MAIN` — repository name for your distribution. Defaults: `xroad8-snapshot-deb` on Ubuntu, `xroad8-snapshot-rpm` on RHEL. On RHEL the wizard adds `/rhel/<major>/current` to the repository name.
    - `OPENBAO_MIRROR` and `OPENBAO_MIRROR_USER` — only if you use a private OpenBao mirror; leave empty for the official `pkgs.openbao.org`.
@@ -181,7 +182,7 @@ sudo bash -c "$(curl -sSfL https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/
 
 The bootstrap downloads `xroad-installer.tar.gz`, extracts it to a temporary directory, and invokes `xroad-upgrade.sh` from there. The wizard writes its log file `xroad-upgrade-<timestamp>.log` into the current directory. To pass arguments, add `-- <args>` after the quoted script, as in the unattended example below; the `--` becomes the shell's `$0` and is not forwarded. For example, add `-- --config-file /path/to/xroad-upgrade.conf` to run unattended (see [Unattended mode (config file)](#unattended-mode-config-file)).
 
-**Offline / air-gapped alternative.** Download the installer tarball on a host with network access and copy it to the target Security Server:
+**Offline / air-gapped alternative.** Download the installer tarball on a host with network access and copy it to the target Connector:
 
 ```bash
 curl -fsSLO https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/xroad-installer.tar.gz
@@ -193,7 +194,7 @@ The wizard expects the bundled helper scripts under `lib/` and the migration tas
 
 ### Interactive mode
 
-Run the wizard as root. It prompts for confirmation at the version gate, before each migration CLI sub-step, for the soft token PIN, for the two operator choices (batch signing, strict identifier checks), and for the DID and DSP ports. The wizard does not ask about batch signing when the country profile already enables it, see [Operator choices](#operator-choices).
+Run the wizard as root. It prompts for confirmation at the version gate, before each migration CLI sub-step, for the soft token PIN, for the two administrator choices (batch signing, strict identifier checks), and for the DID and DSP ports. The wizard does not ask about batch signing when the country profile already enables it, see [Administrator choices](#administrator-choices).
 
 ```bash
 sudo bash /opt/xroad-installer/xroad-upgrade.sh
@@ -271,7 +272,7 @@ The manual procedure uses the same step numbers. After a failure once step 10 ha
 |-----|--------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 1   | **Version gate**                     | Reads installed `xroad-proxy` version; continues for 7.8.x (a fresh run) or for an 8.x server with an interrupted upgrade (a resume), and stops otherwise. In interactive mode it asks for confirmation; in unattended mode it relies on `XROAD_UPGRADE_CONFIRMED=yes`. The wizard then classifies the run as fresh or resumed, see [Resuming after a failed run](#resuming-after-a-failed-run).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 1a  | **Preflight**                        | Checks disk, V8 repository, PostgreSQL client, database master user, memory, PostgreSQL, ACME keystore and operating system, lists all problems at once and writes nothing. See [Preflight](#preflight). While the migration phase is pending, it then asks for the ACME account keystore password when the keystore needs one, see [Secrets in unattended mode](#secrets-in-unattended-mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| 1b  | **Choose DID and DSP ports**         | Only while the DID and DSP port phase is pending. Asks for the ports, or reads `XROAD_DID_PORT` and `XROAD_DSP_PORT`. An invalid port stops the wizard here, before any change. See [Operator choices](#operator-choices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 1b  | **Choose DID and DSP ports**         | Only while the DID and DSP port phase is pending. Asks for the ports, or reads `XROAD_DID_PORT` and `XROAD_DSP_PORT`. An invalid port stops the wizard here, before any change. See [Administrator choices](#administrator-choices).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 2   | **Download migration CLI**           | Fetches `migration-cli.jar` (and `migration-cli.jar.sha256`) from `XROAD_MIGRATION_CLI_URL`, verifies the SHA-256, writes the JAR to `/var/tmp/migration-cli.jar` (mode 600). Every run that still has to run step 12 does this step, a fresh run and a resume alike. A resume downloads the JAR and checks it again even when `/var/tmp/migration-cli.jar` exists, and replaces that file. A resume whose migration phase is finished does not download the JAR. When step 2 fails, it deletes `/var/tmp/migration-cli.jar` and `/var/tmp/migration-cli.jar.sha256`, so a later run never uses a JAR that failed a check.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 3   | **Back up /etc/xroad**               | Snapshots `/etc/xroad` to `/var/lib/xroad/xroad-pre-v8-backup-<timestamp>.tar.gz` readable only by root (mode 600). A repeated run of a failed first attempt keeps the existing snapshot. A resumed run (after step 10) skips this step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 6   | **OpenBao repository setup**         | Adds the OpenBao apt/yum repository so the 8.0 packages can pull in OpenBao dependencies.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -285,7 +286,7 @@ The manual procedure uses the same step numbers. After a failure once step 10 ha
 | 11  | **Migrate TLS to secret store**      | Reads `/etc/xroad/ssl/*.crt` and matching keys for `internal`, `proxy-ui-api`, `center-admin-service` and `management-service`, then writes them to OpenBao under `xrd-secret/tls/{internal,admin-service,management-service}`. Missing pairs are skipped. `opmonitor.crt` and its key are not migrated: a local op-monitor uses the shared internal gRPC identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 12  | **Run migration CLI**                | Runs the migration-CLI sub-steps (see [Migration-CLI sub-steps](#migration-cli-sub-steps)) with sentinel-based idempotency under `/var/lib/xroad-upgrade/`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | 12a | **Write op-monitor flag**            | Writes `xroad.proxy.addon.op-monitor.enabled` as `true` or `false` from the state recorded in step 6a, only when the property has no value yet. See [Operational monitoring](#operational-monitoring).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 12b | **Store DID and DSP ports**          | Runs `write_dsp_ports.sh`: writes the ports chosen in step 1b (see [Operator choices](#operator-choices)) as `xroad.dsp.did-port` and `xroad.dsp.dsp-port`, before the services start. A port equal to its default is not written, an existing row is kept, and a secondary node is skipped. Step 10 keeps `xroad-ds-identity-hub` and `xroad-ds-control-plane` from starting until step 13.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 12b | **Store DID and DSP ports**          | Runs `write_dsp_ports.sh`: writes the ports chosen in step 1b (see [Administrator choices](#administrator-choices)) as `xroad.dsp.did-port` and `xroad.dsp.dsp-port`, before the services start. A port equal to its default is not written, an existing row is kept, and a secondary node is skipped. Step 10 keeps `xroad-ds-identity-hub` and `xroad-ds-control-plane` from starting until step 13.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 13  | **Start X-Road services**            | Unmasks the units masked in step 10, reloads systemd and runs `systemctl preset` for each. Then starts `xroad-signer`, `xroad-ds-identity-hub`, `xroad-ds-control-plane`, `xroad-proxy`, `xroad-opmonitor`, `xroad-monitor`, `xroad-proxy-ui-api`, `xroad-auxiliary-service` in that order, waiting for each to reach active state. Services whose unit files are not installed (for example an absent op-monitor on a minimal installation) are skipped with a warning.                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 14  | **Clean up obsolete V7 files**       | Removes V7 files that V8 no longer reads, purges leftover package configuration and deletes the wizard state. See [Cleanup](#cleanup) for the full list. Interactive mode shows the paths and prompts; unattended deletes by default unless `XROAD_DELETE_OBSOLETE_FILES` says no.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
@@ -332,8 +333,8 @@ In interactive mode each sub-step asks for confirmation first. A sub-step that y
 | `pgp-keys`                                | Message-log archive PGP keys from the GPG home directory (per `message-log.archive-gpg-home-directory` in `local.ini`, default `/etc/xroad/gpghome`) into the OpenBao secret store.                                                          |
 | `messagelog-key-mappings`                 | The message-log archive encryption key mapping file (path from `local.ini` `message-log.archive-encryption-keys-config`; no default) into the configuration database.                                                                        |
 | `messagelog-db-encryption-keys`           | The X-Road 7 message-log database encryption key from a PKCS#12 keystore (settings from `local.ini` `[message-log]`: `messagelog-keystore`, `messagelog-keystore-password`, `messagelog-key-id`) into the OpenBao secret store.              |
-| `set-property` (batch signing)            | Sets `xroad.proxy.batch-signing-enabled=true` only if the operator chose to preserve the X-Road 7 behavior. The wizard does not ask about batch signing when the country profile already enables it. See [Operator choices](#operator-choices).                                                                                       |
-| `set-property` (strict identifier checks) | Sets `xroad.proxy.strict-identifier-checks=false` if the operator chose to preserve the X-Road 7 behavior. See [Operator choices](#operator-choices).                                                                                        |
+| `set-property` (batch signing)            | Sets `xroad.proxy.batch-signing-enabled=true` only if the administrator chose to preserve the X-Road 7 behavior. The wizard does not ask about batch signing when the country profile already enables it. See [Administrator choices](#administrator-choices).                                                                                       |
+| `set-property` (strict identifier checks) | Sets `xroad.proxy.strict-identifier-checks=false` if the administrator chose to preserve the X-Road 7 behavior. See [Administrator choices](#administrator-choices).                                                                                        |
 
 `account-keystore-password` is not carried into the `xroad.acme` database value: X-Road 8 has no code path that reads it back out, so the wizard writes a scrubbed copy of `acme.yml` to the database and leaves the file on disk unchanged. If you inspect `xroad.acme` after migration and expect to see that field, this is why it's missing.
 
@@ -351,7 +352,7 @@ Enter each edited value again as a system parameter, in the admin UI (**Settings
 /usr/share/xroad/scripts/db_property.sh set <system parameter name> <value>
 ```
 
-A system parameter that you set takes precedence over the country profile. The **Source** column of the admin UI then shows `Database` for it. For the installation of a country package and the order of precedence, see section 2.7.2 of the [Security Server Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile).
+A system parameter that you set takes precedence over the country profile. The **Source** column of the admin UI then shows `Database` for it. For the installation of a country package and the order of precedence, see section 2.7.2 of the [Connector Installation Guide](ig-ss_x-road_v8_security_server_installation_guide.md#272-country-profile).
 
 ### Operational monitoring
 
@@ -384,18 +385,18 @@ The effective 7.8 `host` value is the last one set in the `override-*.ini` files
 | A remote address, or a name that resolves only to remote addresses | Only the channel host is set. |
 | A name that cannot be resolved, or that resolves to a remote address and also to this server or to a loopback address | Ambiguous. Only the channel host is set and a `[WARN]` line is written to the wizard log. |
 
-For an ambiguous `host` value, the wizard log file has a line of the form `[<timestamp>] [WARN] op-monitor host '<name>' …`. If the daemon runs on this Security Server, follow the instructions in the line: it names the command to run and the services to restart. If the daemon runs on an external host, no change is needed.
+For an ambiguous `host` value, the wizard log file has a line of the form `[<timestamp>] [WARN] op-monitor host '<name>' …`. If the daemon runs on this Connector, follow the instructions in the line: it names the command to run and the services to restart. If the daemon runs on an external host, no change is needed.
 
-The certificate SAN settings are configuration rows. The migration writes only these rows; it does not copy or modify certificate files. The internal gRPC services of the Security Server share these provisioning settings: each service requests its own certificate with them from the local secret store when it starts and when the certificate is refreshed. The IP SAN setting always contains `127.0.0.1`, which the internal services connect to by default. The migration does not change the common name of the certificates.
+The certificate SAN settings are configuration rows. The migration writes only these rows; it does not copy or modify certificate files. The internal gRPC services of the Connector share these provisioning settings: each service requests its own certificate with them from the local secret store when it starts and when the certificate is refreshed. The IP SAN setting always contains `127.0.0.1`, which the internal services connect to by default. The migration does not change the common name of the certificates.
 
 Operational monitoring on and off:
 
 - In X-Road 7.8 the add-on package `xroad-addon-opmonitoring` turns the monitoring on. In X-Road 8 the property `xroad.proxy.addon.op-monitor.enabled` (default `false`; the EE, FI, IS and FO country profiles set it to `true`) does. Step 6a records the 7.8 state and step 12a writes the property: `true` when the add-on was enabled, otherwise `false`. A value that already exists is kept.
 - Resetting `/var/lib/xroad-upgrade` removes the recorded state. A rerun then records the state again from the already upgraded server, where the 7.8 add-on is gone, so monitoring that was enabled in 7.8 is recorded as disabled. If the property was not written yet, set it by hand as in the [manual procedure](#manual-upgrade-procedure), step 12a.
 
-The op-monitor TLS files of X-Road 7.8 are not migrated. A daemon on the Security Server host uses the shared internal gRPC identity of the Security Server, and an external daemon needs a new TLS identity, see [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host).
+The op-monitor TLS files of X-Road 7.8 are not migrated. A daemon on the Connector host uses the shared internal gRPC identity of the Connector, and an external daemon needs a new TLS identity, see [Upgrading External Operational Monitoring Daemon Host](#upgrading-external-operational-monitoring-daemon-host).
 
-### Operator choices
+### Administrator choices
 
 Two semantics changed between X-Road 7 and X-Road 8. The wizard asks once for each (interactive) or applies a documented default (unattended). The wizard also asks for the DID and DSP ports, described last.
 
@@ -410,7 +411,7 @@ Two semantics changed between X-Road 7 and X-Road 8. The wizard asks once for ea
 
 **Strict identifier checks** (`xroad.proxy.strict-identifier-checks`).
 
-- What it validates: X-Road identifier fields (instance, member class, member code, subsystem, etc.). The allowed character set consists of `A–Z`, `a–z`, `0–9`, and the following characters: '()+,-.=?. Any other character (including spaces, slashes, brackets, or accented characters) makes the identifier invalid.
+- What it validates: X-Road identifier fields (Dataspace, Participant Class, Participant Code, subsystem, etc.). The allowed character set consists of `A–Z`, `a–z`, `0–9`, and the following characters: '()+,-.=?. Any other character (including spaces, slashes, brackets, or accented characters) makes the identifier invalid.
 - X-Road 7 behavior: disabled. Invalid characters produce a warning in the proxy log; the request continues.
 - X-Road 8 default: enabled. Invalid characters cause the request to fail with `INVALID_CLIENT_IDENTIFIER`.
 - Interactive prompt default: keep disabled (preserve X-Road 7 behavior). Choose "No" to opt into the stricter X-Road 8 default.
@@ -424,7 +425,7 @@ Two semantics changed between X-Road 7 and X-Road 8. The wizard asks once for ea
 - Pre-set values: `XROAD_DID_PORT` and `XROAD_DSP_PORT`, set in the `--config-file` (`xroad-upgrade.conf`, see `xroad-upgrade.conf.sample`). A port that is set is not asked. An invalid value stops the wizard before it changes anything.
 - Unattended default: with `XROAD_UPGRADE_UNATTENDED=true` the wizard does not ask, and a port that is not set uses its default.
 - Storage: step 12b writes the chosen ports to the configuration database before the services start. A port equal to its default is not written, because a missing row means the default. A port that already has a row keeps the existing value.
-- Secondary node: the wizard does not ask and writes nothing when `/etc/xroad/conf.d/node.ini` has the value `secondary` (the legacy value `slave` also counts) for `type` in the `[node]` section, or when `XROAD_IGNORE_DATABASE_SETUP` is set. The primary node owns the rows. See [2.7.3 DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#273-did-and-dsp-ports) in the Security Server Installation Guide.
+- Secondary node: the wizard does not ask and writes nothing when `/etc/xroad/conf.d/node.ini` has the value `secondary` (the legacy value `slave` also counts) for `type` in the `[node]` section, or when `XROAD_IGNORE_DATABASE_SETUP` is set. The primary node owns the rows. See [2.7.3 DID and DSP ports](ig-ss_x-road_v8_security_server_installation_guide.md#273-did-and-dsp-ports) in the Connector Installation Guide.
 - Choose the ports now. A port cannot change after its DID is bound, and the upgraded server is already registered, so its DIDs are bound soon after X-Road 8 starts.
 
 ### Secrets in unattended mode
@@ -451,7 +452,7 @@ The migration step unsets each secret variable in its own process right after th
 - an interactive run asks for the password in step 1a;
 - an unattended run skips the `acme-account-keys` sub-step with a warning.
 
-The `xroad.acme` database value never holds `account-keystore-password`: the migration strips that line. When the account keys are not migrated, X-Road 8 registers new ACME accounts with the external account binding (EAB) credentials from `xroad.acme`, so check that the EAB values are set there if your certificate authority requires them.
+The `xroad.acme` database value never holds `account-keystore-password`: the migration strips that line. When the account keys are not migrated, X-Road 8 registers new ACME accounts with the external account binding (EAB) credentials from `xroad.acme`, so check that the EAB values are set there if your certification authority requires them.
 
 ### Resuming after a failed run
 
@@ -504,7 +505,7 @@ Step 14 removes the V7 leftovers. The files below are removed whatever the migra
 - `/etc/xroad/conf.d/acme.yml`, `/etc/xroad/conf.d/mail.yml` and `/etc/xroad/db.properties.bak`.
 
 These files hold secrets that were migrated. The wizard removes each one only after its migration finished, and otherwise keeps it with a warning:
-- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, only when both of these hold: the migration CLI reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS`, and the restarted `xroad-signer` logged `Autologin successful for token` in its current run. When the cleanup is going to delete the files, the wizard polls for that line for about 2 minutes. When the proof is missing, the wizard keeps both files and prints a warning. Check the signer, then delete the files by hand, see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Central Server Upgrade Guide. The status `SKIPPED` keeps the files;
+- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, only when both of these hold: the migration CLI reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS`, and the restarted `xroad-signer` logged `Autologin successful for token` in its current run. When the cleanup is going to delete the files, the wizard polls for that line for about 2 minutes. When the proof is missing, the wizard keeps both files and prints a warning. Check the signer, then delete the files by hand, see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Registry Upgrade Guide. The status `SKIPPED` keeps the files;
 - the contents of the soft token directory `/etc/xroad/signer`, when `step-keyconf.done` exists. The directory itself stays, because the X-Road 8 signer package owns it;
 - `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, when the TLS phase is done and both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` exist (a keystore without a key file was not migrated, so it stays);
 - `/etc/xroad/ssl/acme.p12`, when the `acme-account-keys` sub-step is done;
@@ -584,7 +585,7 @@ echo 'GET xroad-common/database-host' | sudo debconf-communicate
 
 The answer must name the same hosts and ports as the host list of the `db.properties` URL, entry by entry and in the same order, and its first host must have a port. A URL host without a port counts as port 5432. If the answer differs, set it to the full host list of the URL with `echo 'xroad-proxy xroad-common/database-host string <host list>' | sudo debconf-set-selections`, for example `db1.example.org:5432,db2.example.org:5432`. Give the first host a port, also when the URL has none.
 
-**1b. Choose the DID and DSP ports.** Decide the two ports now, see [Operator choices](#operator-choices). The defaults are 7183 and 8183. Step 12b writes them.
+**1b. Choose the DID and DSP ports.** Decide the two ports now, see [Administrator choices](#administrator-choices). The defaults are 7183 and 8183. Step 12b writes them.
 
 **2. Download the migration-CLI artifact and verify checksum.**
 
@@ -699,7 +700,7 @@ For example, `jdbc:postgresql://db1.example.org/serverconf?ssl=true&sslmode=requ
 
 **9. Fix duplicate identifiers.** Run the wizard's `tasks/migration/fix_serverconf_identifier_duplicates.sh` from the extracted installer (see [Get the wizard](#get-the-wizard)) as root. It removes duplicate rows from the `serverconf.identifier` table, before the package upgrade runs the database schema migration. If it fails, fix the rows by hand.
 
-**10. Mask the X-Road units and upgrade the Security Server package.** Mask the units on both Ubuntu and RHEL, so that the package scripts do not start them before the migration. `xroad-secret-store-local` is not masked, because the TLS migration in step 11 needs OpenBao. Masking a unit that is not installed is harmless.
+**10. Mask the X-Road units and upgrade the Connector package.** Mask the units on both Ubuntu and RHEL, so that the package scripts do not start them before the migration. `xroad-secret-store-local` is not masked, because the TLS migration in step 11 needs OpenBao. Masking a unit that is not installed is harmless.
 
 ```bash
 UNITS=(xroad-base xroad-signer xroad-confclient xroad-registry-proxy xroad-proxy xroad-proxy-ui-api
@@ -741,7 +742,7 @@ The output must now begin with `8.`.
 
 **11. Migrate TLS material to the local secret store.** For each existing pair `/etc/xroad/ssl/{internal,proxy-ui-api,center-admin-service,management-service}.{crt,key}` write a JSON `{"certificate": "...", "privateKey": "..."}` payload to `POST <secret-store>/v1/xrd-secret/tls/<path>`, where `<path>` is `internal`, `admin-service` (used for both `proxy-ui-api` and `center-admin-service`), or `management-service`. Do not migrate `opmonitor.crt` and its key. Secret-store address and root token come from `/etc/xroad/services/secret-store-local.conf` (`XROAD_SECRET_STORE_{SCHEME,HOST,PORT,TOKEN}`).
 
-**12. Run migration-CLI sub-steps.** A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. The Security Server needs no `--installation` option.
+**12. Run migration-CLI sub-steps.** A sub-command exits with an error when its source file is missing. The `if` checks in the script skip the optional ones. The Connector needs no `--installation` option.
 
 Every sub-command that writes properties or file contents to the database (`signer-devices`, `ini-to-db`, `properties-to-db`, `file-to-db`, `messagelog-key-mappings` and `set-property`) prints the list of properties it will write. It then asks `Proceed with migration? [y/N]`. Without a terminal this prompt fails. The script sets `XROAD_MIGRATION_AUTO_CONFIRM=true`, which answers yes. It writes the values right after it prints each list, so you cannot stop the write. A property that already exists in the database is overwritten, so running the script again overwrites the database values with the values from the files.
 
@@ -826,7 +827,7 @@ XROAD_MIGRATION_MESSAGELOG_KEYSTORE_PASSWORD='<pw>' \
 
 Inspect the output of each command. **Treat any Java stack trace as a failure even if the process exits 0** — do not proceed if a step printed an exception. The wizard looks for the patterns `Error `, `Caused by:`, `Exception in ` and `<Class>Exception:` in the output, and the same patterns are reliable signals here.
 
-Then apply the operator choices documented in [Operator choices](#operator-choices) via `set-property`, for example to preserve the X-Road 7 strict-identifier-checks behavior:
+Then apply the administrator choices documented in [Administrator choices](#administrator-choices) via `set-property`, for example to preserve the X-Road 7 strict-identifier-checks behavior:
 
 ```bash
 java -jar /var/tmp/migration-cli.jar set-property /etc/xroad/db.properties xroad.proxy.strict-identifier-checks false
@@ -891,7 +892,7 @@ dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' 'xroad-*' | awk '$1=="rc" {p
 ```
 
 `node.ini` stays, because it holds the node type. Delete the files that hold migrated secrets only when their migration finished:
-- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, after `signer-token-pins` reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS` and the signer logged `Autologin successful for token` since its last start (see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Central Server Upgrade Guide);
+- the PIN files `/etc/xroad/autologin` and `/usr/share/xroad/autologin/custom-fetch-pin.sh`, after `signer-token-pins` reported `Token PIN migration status: SUCCESS` or `PARTIAL_SUCCESS` and the signer logged `Autologin successful for token` since its last start (see check 5 in [Post-upgrade verification](ig-cs_x-road_v8_central_server_upgrade_guide.md#post-upgrade-verification) of the Registry Upgrade Guide);
 - the contents of the soft token directory `/etc/xroad/signer`, after `keyconf` succeeded. Empty the directory and keep it, because the X-Road 8 signer package owns it: `find /etc/xroad/signer -mindepth 1 -delete`;
 - `/etc/xroad/ssl/proxy-ui-api.key` and `/etc/xroad/ssl/proxy-ui-api.p12`, after step 11 stored the TLS pair, which needs both `/etc/xroad/ssl/proxy-ui-api.crt` and `/etc/xroad/ssl/proxy-ui-api.key` (a keystore without a key file was not migrated, so keep it);
 - `/etc/xroad/ssl/acme.p12`, after `acme-account-keys` succeeded;
@@ -922,15 +923,15 @@ On Ubuntu, the filter hides only the lines with the status `rc` (removed, config
 
 **3. Open the admin UI** at `https://<server>:4000/` and sign in. Verify clients, certificates, and global configuration are intact.
 
-**4. Send a test request** through the Security Server (use your existing client tooling) and confirm a successful response.
+**4. Send a test request** through the Connector (use your existing client tooling) and confirm a successful response.
 
 **5. Inspect the upgrade log** for any warnings. The log file is written to the working directory from which the wizard was invoked, named `xroad-upgrade-<timestamp>.log` (the bootstrap one-liner places it next to where you ran the `curl ... | sudo bash` command).
 
-**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Security Server are published on their own. The member DIDs wait until the management Security Server offers the management service `memberDidReg`. The operator of the management Security Server does that step once for the instance, with the Service Administrator role; the other Security Servers need no action. See [Enable memberDidReg on the management Security Server](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-security-server) in the Central Server Upgrade Guide for the step and the symptoms.
+**6. Check the dataspace publication.** The SYSTEM DID and the Dataspace Protocol (DSP) base URL of the Connector are published on their own. The Participant DIDs wait until the management Connector offers the management service `memberDidReg`. The administrator of the management Connector does that step once for the Dataspace, with the Service Administrator role; the other Connectors need no action. See [Enable memberDidReg on the management Connector](ig-cs_x-road_v8_central_server_upgrade_guide.md#enable-memberdidreg-on-the-management-connector) in the Registry Upgrade Guide for the step and the symptoms.
 
 ## Post-upgrade Dataspace
 
-X-Road 8 adds the dataspace services `xroad-ds-identity-hub` and `xroad-ds-control-plane`. After the upgrade, the server creates its dataspace participant contexts, gets its membership credentials from the Central Server and publishes its identity. Check this after the services are up.
+X-Road 8 adds the dataspace services `xroad-ds-identity-hub` and `xroad-ds-control-plane`. After the upgrade, the server creates its dataspace participant contexts, gets its membership credentials from the Registry and publishes its identity. Check this after the services are up.
 
 **1. ACME challenges on port 80.** The admin service listens on port 80 for ACME challenge requests only when `xroad.proxy-ui-api.acme-challenge-port-enabled` is `true`. The default is `false`; the FI country profile sets it to `true`. Enable it if you use ACME and the challenge must arrive on port 80. Set it to `true` before you order the dataspace TLS certificate from an ACME authority in step 3. Set it as a system parameter in the admin UI (**Settings > System Parameters**) or from the command line, then restart `xroad-proxy-ui-api`:
 
@@ -943,9 +944,9 @@ Port 80 must also be open, see [Prerequisites](#prerequisites).
 
 **2. Identity hub host.** The decentralised identifiers (DIDs) of the server always use the registered address and the DID port. The identity hub host is the host in two URLs: the credential service URL, which the server publishes in its DID document, and the Security Token Service URL. It is also the default subject alternative name (SAN) of the dataspace TLS certificate. The identity hub host is always the registered address from global configuration, normalised to lower case. The server refuses an IPv6 address, because the host of a DID must be a DNS name. The registered address must contain only ASCII characters, because the DIDs carry it as registered. The registered address must not include a port. The server refuses a non-ASCII registered address and a registered address with a port. The participant contexts that are not bound yet show `participant_contexts[].identity_status` `REJECTED`. The participant contexts that are already bound keep `OK`.
 
-There is no setting for the identity hub host. Other parties reach the credential service at the registered address. The Security Server itself calls the Security Token Service through its registered address. Both ports must answer at that address. The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. Provisioning starts only when the server has a registered address, because the DIDs always carry it. Without a registered address, `server.host_status` is `UNKNOWN`. See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals).
+There is no setting for the identity hub host. Other parties reach the credential service at the registered address. The Connector itself calls the Security Token Service through its registered address. Both ports must answer at that address. The registered address must be a DNS name, because the dataspace TLS certificate does not support IP addresses as SANs. Provisioning starts only when the server has a registered address, because the DIDs always carry it. Without a registered address, `server.host_status` is `UNKNOWN`. See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals).
 
-**3. Dataspace TLS certificate.** The identity hub and the control plane serve HTTPS on the ports 7183, 7184, 7185 and 8183 (or the ports you chose) with one dataspace TLS certificate. An upgraded server has none, and the server does not order the first one by itself. Until the server has one, these ports stay closed, the Central Server cannot fetch the DID document, and no membership credential is issued. The log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log` then say "Connector TLS certificate is not available yet". The services write this message to these files, not to the journal. Check the state, as an administrator:
+**3. Dataspace TLS certificate.** The identity hub and the control plane serve HTTPS on the ports 7183, 7184, 7185 and 8183 (or the ports you chose) with one dataspace TLS certificate. An upgraded server has none, and the server does not order the first one by itself. Until the server has one, these ports stay closed, the Registry cannot fetch the DID document, and no membership credential is issued. The log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log` then say "Dataspace TLS certificate is not available yet". The services write this message to these files, not to the journal. Check the state, as an administrator:
 
 ```
 GET /api/v1/ds-tls-certificate
@@ -998,9 +999,9 @@ GET /api/v1/dataspace/provisioning-status
 ```
 
 Expect:
-- `participant_contexts[].credential_status` is `ISSUED` for every participant context. `ABSENT` means no credential request was made yet: the participant context does not exist, or global configuration lists no credential issuer. `ABSENT` also means that the last credential request was issued, but the identity hub holds no credential for the member. `PENDING` means a credential request is in flight, or is retried because the member sign certificate is not usable yet. `ERROR` means the last credential request failed. There is no limit on the number of requests: the identity hub sends a new request after a pause that grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. After you fix the cause, the server requests the credential again by itself within about 15 minutes. You do not need to delete the member client and add it again. The 15 minutes do not apply to a credential that the identity hub holds. The identity hub renews an `EXPIRED` credential by itself. The identity hub checks an `UNUSABLE` credential again by itself (not one that is still being issued), and the status changes when a check gives a new result. A `REVOKED` credential does not change by itself, and the server requests no new credential for it. If `ABSENT`, `PENDING` or `ERROR` stays, see [Troubleshooting](#troubleshooting).
-- `server.publication_state` is `PUBLISHED`. The states are `NOT_SENT`, `SUBMITTED` (accepted by the Central Server, not yet in global configuration), `PUBLISHED` and `REJECTED`. `server.publication_reason` gives the reason when it is not `PUBLISHED`.
-- `server.host_status` is not `UNKNOWN`. While it is `UNKNOWN`, the server has no usable registered address and no participant context is bound. The causes are: this Security Server is not registered yet, or the Security Server owner is not initialised; or global configuration is unavailable (the registered address cannot be read); or the registered address is known but cannot be used (it is not ASCII, it is an IPv6 address, or it is not a valid host name). A registered address with a port does not show `UNKNOWN`: the host status is `OK`, or `DIFFERS` when participant contexts are already bound at another host, but the server refuses provisioning for all participant contexts. The participant contexts that are not bound yet show `identity_status` `REJECTED`. The participant contexts that are already bound keep `OK`, although they are not provisioned either. See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) for the host status values. Fix the cause.
+- `participant_contexts[].credential_status` is `ISSUED` for every participant context. `ABSENT` means no credential request was made yet: the participant context does not exist, or global configuration lists no credential issuer. `ABSENT` also means that the last credential request was issued, but the identity hub holds no credential for the Participant. `PENDING` means a credential request is in flight, or is retried because the Participant signing certificate is not usable yet. `ERROR` means the last credential request failed. There is no limit on the number of requests: the identity hub sends a new request after a pause that grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. After you fix the cause, the server requests the credential again by itself within about 15 minutes. You do not need to delete the Participant client and add it again. The 15 minutes do not apply to a credential that the identity hub holds. The identity hub renews an `EXPIRED` credential by itself. The identity hub checks an `UNUSABLE` credential again by itself (not one that is still being issued), and the status changes when a check gives a new result. A `REVOKED` credential does not change by itself, and the server requests no new credential for it. If `ABSENT`, `PENDING` or `ERROR` stays, see [Troubleshooting](#troubleshooting).
+- `server.publication_state` is `PUBLISHED`. The states are `NOT_SENT`, `SUBMITTED` (accepted by the Registry, not yet in global configuration), `PUBLISHED` and `REJECTED`. `server.publication_reason` gives the reason when it is not `PUBLISHED`.
+- `server.host_status` is not `UNKNOWN`. While it is `UNKNOWN`, the server has no usable registered address and no participant context is bound. The causes are: this Connector is not registered yet, or the Connector owner is not initialised; or global configuration is unavailable (the registered address cannot be read); or the registered address is known but cannot be used (it is not ASCII, it is an IPv6 address, or it is not a valid host name). A registered address with a port does not show `UNKNOWN`: the host status is `OK`, or `DIFFERS` when participant contexts are already bound at another host, but the server refuses provisioning for all participant contexts. The participant contexts that are not bound yet show `identity_status` `REJECTED`. The participant contexts that are already bound keep `OK`, although they are not provisioned either. See the [user guide](ug-ss_x-road_6_security_server_user_guide.md#272-host-status-and-mismatch-signals) for the host status values. Fix the cause.
 
 ## Rollback
 
@@ -1015,7 +1016,7 @@ lxc restore <container> <pre-upgrade-snapshot-name>
 lxc start <container>
 ```
 
-**Restore `/etc/xroad` and the databases from backup.** If no snapshot is available, restore the pre-upgrade Security Server backup (configuration, databases, signer keys) on top of a freshly-reinstalled X-Road 7.8 host, then downgrade or reinstall the V7 packages from a known-good 7.8.x repository. The wizard's automatic `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` covers `/etc/xroad` only — the databases and message log must come from your own backup.
+**Restore `/etc/xroad` and the databases from backup.** If no snapshot is available, restore the pre-upgrade Connector backup (configuration, databases, signer keys) on top of a freshly-reinstalled X-Road 7.8 host, then downgrade or reinstall the V7 packages from a known-good 7.8.x repository. The wizard's automatic `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` covers `/etc/xroad` only — the databases and message log must come from your own backup.
 
 **The wizard halts before destructive change when preflight fails.** Steps 1 to 7 (version gate, preflight, port choice, migration-CLI download, /etc/xroad backup, OpenBao repo setup, op-monitor state and country package recording, service stop) all run before the V8 repository switch and package upgrade. If any of them fails, the host can be returned to its pre-upgrade state without a rollback procedure:
 
@@ -1041,17 +1042,17 @@ The upgrade does not support a package-level downgrade as a primary rollback str
 
 ## Upgrading External Operational Monitoring Daemon Host
 
-An external operational monitoring daemon runs on a host that is not the Security Server. This chapter describes how to upgrade an X-Road 7 external daemon host. The upgrade wizard does not upgrade this host. To install a new external host and to configure the daemon, see section [15.3](ug-ss_x-road_6_security_server_user_guide.md#153-external-operational-monitoring-daemon) of the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md).
+An external operational monitoring daemon runs on a host that is not the Connector. This chapter describes how to upgrade an X-Road 7 external daemon host. The upgrade wizard does not upgrade this host. To install a new external host and to configure the daemon, see section [15.3](ug-ss_x-road_6_security_server_user_guide.md#153-external-operational-monitoring-daemon) of the [Connector User Guide](ug-ss_x-road_6_security_server_user_guide.md).
 
 ### Upgrading from X-Road 7
 
-This section describes how to upgrade an X-Road 7.8 external operational monitoring daemon host and its Security Server together. X-Road 8 does not read `op-monitor.ini` or `local.ini`: the external host gets a settings file and a new TLS identity.
+This section describes how to upgrade an X-Road 7.8 external operational monitoring daemon host and its Connector together. X-Road 8 does not read `op-monitor.ini` or `local.ini`: the external host gets a settings file and a new TLS identity.
 
-The monitoring gap starts in step 1 and ends in step 4. Without a running daemon, the Security Server buffers the operational monitoring records in memory, drops the oldest records when the buffer is full, and loses the buffered records at the proxy restart. Do steps 2 to 4 without a pause.
+The monitoring gap starts in step 1 and ends in step 4. Without a running daemon, the Connector buffers the operational monitoring records in memory, drops the oldest records when the buffer is full, and loses the buffered records at the proxy restart. Do steps 2 to 4 without a pause.
 
 **Prerequisites**
 
-- The external host gets the same X-Road 8 version as the Security Server.
+- The external host gets the same X-Road 8 version as the Connector.
 - Java 25 is the default Java on the external host.
 - The external host has PostgreSQL 15 or later on 127.0.0.1.
 - You have saved the effective `[op-monitor]` values of the X-Road 7 daemon from `/etc/xroad/conf.d/local.ini` and `/etc/xroad/conf.d/op-monitor.ini`, including a package manager backup copy such as `op-monitor.ini.rpmsave`. The package upgrade does not keep an edited `op-monitor.ini` in use.
@@ -1064,7 +1065,7 @@ The monitoring gap starts in step 1 and ends in step 4. Without a running daemon
    systemctl disable --now xroad-opmonitor
    ```
 
-2. **Security Server.** Upgrade the Security Server with the wizard, as described in [Upgrade with the wizard](#upgrade-with-the-wizard). Then read the channel host and port that the wizard migrated:
+2. **Connector.** Upgrade the Connector with the wizard, as described in [Upgrade with the wizard](#upgrade-with-the-wizard). Then read the channel host and port that the wizard migrated:
 
    ```bash
    /usr/share/xroad/scripts/db_property.sh get xroad.common-rpc.channel.op-monitor.host
@@ -1105,7 +1106,7 @@ The monitoring gap starts in step 1 and ends in step 4. Without a running daemon
 
       The upgraded daemon stays disabled and stopped. The transaction keeps `/etc/xroad/db.properties` and the database.
 
-   4. Do steps 2 to 5 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide. The certificate must carry the address that the Security Server uses to connect to this host: the channel host from step 2 if it is an address of this host, otherwise the address that step 4 sets. Write the settings file from the saved X-Road 7 values, as shown in **Settings carry-over** below. The upload of the daemon CA to the Security Server, which is part of step 3 there, is step 4 here.
+   4. Do steps 2 to 5 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Connector User Guide. The certificate must carry the address that the Connector uses to connect to this host: the channel host from step 2 if it is an address of this host, otherwise the address that step 4 sets. Write the settings file from the saved X-Road 7 values, as shown in **Settings carry-over** below. The upload of the daemon CA to the Connector, which is part of step 3 there, is step 4 here.
 
       **Firewall:** open the listening port of the daemon (2081 by default). Do not use the X-Road 7 port 2080: the daemon does not listen on it.
 
@@ -1115,9 +1116,9 @@ The monitoring gap starts in step 1 and ends in step 4. Without a running daemon
       systemctl enable --now xroad-opmonitor
       ```
 
-4. **Security Server.** Do steps 3 (the upload of the daemon CA), 6, 7 and 8 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Security Server User Guide, in this order. Skip step 6 when the channel host and port from step 2 are already the address and the listening port of the external daemon: the wizard has set them and the add-on flag. The monitoring gap ends when the proxy has restarted.
+4. **Connector.** Do steps 3 (the upload of the daemon CA), 6, 7 and 8 of section [15.3.1](ug-ss_x-road_6_security_server_user_guide.md#1531-installing-and-configuring-an-external-operational-monitoring-daemon) of the Connector User Guide, in this order. Skip step 6 when the channel host and port from step 2 are already the address and the listening port of the external daemon: the wizard has set them and the add-on flag. The monitoring gap ends when the proxy has restarted.
 
-5. **Verify.** In the Security Server user interface, open **Diagnostics** > **Traffic** and run a query. The query must return the records of a test request sent after step 4. On the external host, check that `systemctl is-active xroad-opmonitor` prints `active`. Then delete the key copy:
+5. **Verify.** In the Connector user interface, open **Diagnostics** > **Traffic** and run a query. The query must return the records of a test request sent after step 4. On the external host, check that `systemctl is-active xroad-opmonitor` prints `active`. Then delete the key copy:
 
    ```bash
    rm /root/db.properties.x7
@@ -1133,7 +1134,7 @@ Write these X-Road 7 `[op-monitor]` values in the settings file. Do not copy `op
 | `grpc-port` | `xroad.op-monitor.rpc.port` (2081 by default) |
 | `keep-records-for-days`, `clean-interval`, `max-records-in-payload`, `records-available-timestamp-offset-seconds`, `health-statistics-period-seconds` | The same names with the prefix `xroad.op-monitor.` |
 
-The daemon does not use the X-Road 7 REST, TLS and HTTP-timeout settings. If you raised the X-Road 7 timeouts, raise `xroad.common-rpc.channel.op-monitor.deadline-after` on the Security Server instead.
+The daemon does not use the X-Road 7 REST, TLS and HTTP-timeout settings. If you raised the X-Road 7 timeouts, raise `xroad.common-rpc.channel.op-monitor.deadline-after` on the Connector instead.
 
 After the verify step, the X-Road 7 op-monitor key files and the `*.ini` files are no longer used.
 
@@ -1175,8 +1176,8 @@ Each `step-<id>.done` represents a completed migration-CLI sub-step, and each `p
 | `The migration CLI at <URL> does not read the token PIN file /etc/xroad/autologin, which is the only source of the token PIN on this host` (step 2) | The host has only the PIN file `/etc/xroad/autologin`, no custom fetch-PIN script, and the downloaded `migration-cli.jar` cannot read the PIN file. The wizard removes the downloaded jar and stops. On a fresh run it stops before it changes the system. On a resume, the earlier steps have already changed the system | Set `XROAD_MIGRATION_CLI_URL` to the `migration-cli.jar` of the X-Road 8 release you are upgrading to (with its `.sha256` file), see [Before you start](#before-you-start), and re-run the wizard |
 | `X-Road <8.x> is installed, but /var/lib/xroad-upgrade has no record that this wizard finished its package step` | The package step stopped half-way, or the server was upgraded by other means | For a stopped package step, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
 | `Package upgrade failed. V8 repo is active.` (step 10) | A package script failed, memory ran out, or the connection dropped | If the Connector package is still at 7.8, fix the cause and re-run the wizard. If it is 8.x, follow the recovery steps in [Resuming after a failed run](#resuming-after-a-failed-run) |
-| `participant_contexts[].credential_status` stays `ABSENT`, `PENDING` or `ERROR`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no dataspace TLS certificate, so the DID port and the other dataspace ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Central Server, or global configuration does not list a credential issuer yet, or the member sign certificate is not usable yet | Give the server a dataspace TLS certificate, see step 3 of [Post-upgrade Dataspace](#post-upgrade-dataspace). Then read `server.host_status` and `server.publication_reason` in the provisioning status. Check the identity hub host (step 2), the DID port 7183 (or your chosen port) from the Central Server, and the log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log`. Check that the member sign certificate is active and that its OCSP response is good. After you fix any cause, the next credential request follows by itself within about 15 minutes: there is no limit on the number of requests, and the pause between requests grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. You do not need to delete the member client and add it again. See [Post-upgrade Dataspace](#post-upgrade-dataspace) |
-| `server.publication_state` is `REJECTED` | The Central Server refused the published values with a final reason | Read `server.publication_reason`, fix the cause and check the status again |
+| `participant_contexts[].credential_status` stays `ABSENT`, `PENDING` or `ERROR`, or `server.publication_state` stays `NOT_SENT` or `SUBMITTED` | The server has no dataspace TLS certificate, so the DID port and the other dataspace ports are closed (`GET /api/v1/ds-tls-certificate` shows `"key_generated": false` or no `certificate`), or the identity hub host is unknown or not reachable by the Registry, or global configuration does not list a credential issuer yet, or the Participant signing certificate is not usable yet | Give the server a dataspace TLS certificate, see step 3 of [Post-upgrade Dataspace](#post-upgrade-dataspace). Then read `server.host_status` and `server.publication_reason` in the provisioning status. Check the identity hub host (step 2), the DID port 7183 (or your chosen port) from the Registry, and the log files `/var/log/xroad/ds-identity-hub.log` and `/var/log/xroad/ds-control-plane.log`. Check that the Participant signing certificate is active and that its OCSP response is good. After you fix any cause, the next credential request follows by itself within about 15 minutes: there is no limit on the number of requests, and the pause between requests grows with each finished request of the participant context, from 20 seconds to at most 15 minutes. You do not need to delete the Participant client and add it again. See [Post-upgrade Dataspace](#post-upgrade-dataspace) |
+| `server.publication_state` is `REJECTED` | The Registry refused the published values with a final reason | Read `server.publication_reason`, fix the cause and check the status again |
 | A log file such as `/var/log/xroad/confclient.log` or `/var/log/xroad/opmonitor.log` is empty or missing, or your log shipping and alert rules find nothing | Several log files have new names, for example `confclient.log` and `opmonitor.log`. The old log files stay on the disk and get no new lines | Change your log shipping, monitoring and alert rules to the new names in the appendix [X-Road 8 artifact names](#x-road-8-artifact-names). Archive or delete the old log files when you no longer need them |
 
 **Getting help:**
@@ -1185,7 +1186,7 @@ X-Road is an open source project. Open a GitHub issue at <https://github.com/nor
 
 ## X-Road 8 artifact names
 
-X-Road 8 renames the Security Server, the Central Server and the Configuration Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
+X-Road 8 renames the packages, units, images and charts of the Connector, the Registry and the Registry Proxy. The `xroad-` package prefix stays, so repository filters and `xroad-*` patterns keep working. Country suffixes stay ISO codes.
 
 On an upgrade from X-Road 7.x on Debian and Ubuntu, each old package name is shipped once more in X-Road 8.0 as an empty transitional package. It depends on the renamed package at the same version. `apt upgrade` installs the renamed package. `apt-get upgrade` never installs a new package, so it holds the transitional package back; install the renamed package by name instead. Remove the transitional package after the upgrade.
 
@@ -1228,6 +1229,6 @@ The renamed systemd units keep their old names as aliases through X-Road 8.x, so
 
 ## References
 
-1. [Security Server Installation Guide for Ubuntu / RHEL](ig-ss_x-road_v8_security_server_installation_guide.md)
-2. [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md)
+1. [Connector Installation Guide for Ubuntu / RHEL](ig-ss_x-road_v8_security_server_installation_guide.md)
+2. [Connector User Guide](ug-ss_x-road_6_security_server_user_guide.md)
 3. [X-Road Terms and Abbreviations](../terms_x-road_docs.md)

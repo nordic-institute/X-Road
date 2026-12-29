@@ -1,6 +1,6 @@
 # X-Road: External Load Balancer Installation Guide
 
-Version: 1.36
+Version: 1.37
 Doc. ID: IG-XLB
 
 
@@ -9,7 +9,7 @@ Doc. ID: IG-XLB
 | 22.3.2017  | 1.0     | Initial version                                                                                                          | Jarkko Hyöty, Olli Lindgren |
 | 27.4.2017  | 1.1     | Added slave node user group instructions                                                                                 | Tatu Repo                   |
 | 15.6.2017  | 1.2     | Added health check interface maintenance mode                                                                            | Tatu Repo                   |
-| 21.6.2017  | 1.3     | Added chapter 7 on [upgrading the Security Server cluster](#7-upgrading-a-clustered-x-road-security-server-installation) | Olli Lindgren               |
+| 21.6.2017  | 1.3     | Added chapter 7 on [upgrading the Security Server cluster](#7-upgrading-a-clustered-connector-installation) | Olli Lindgren               |
 | 02.03.2018 | 1.4     | Added uniform terms and conditions reference                                                                             | Tatu Repo                   |
 | 15.11.2018 | 1.5     | Updates for Ubuntu 18.04 support                                                                                         | Jarkko Hyöty                |
 | 20.12.2018 | 1.6     | Update upgrade instructions                                                                                              | Jarkko Hyöty                |
@@ -43,6 +43,7 @@ Doc. ID: IG-XLB
 | 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
 | 16.12.2026 | 1.35    | Updated the installation and upgrade procedures for X-Road 8 native clusters                                             | Stefan Cvetkovski           |
 | 18.12.2026 | 1.36    | The configuration client on a secondary node only reads `serverconf`                                                     | Justas Samuolis             |
+| 29.12.2026 | 1.37 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -84,7 +85,7 @@ Doc. ID: IG-XLB
     - [6.2 Verifying the shared configuration](#62-verifying-the-shared-configuration)
     - [6.3 Verifying the database connections and the message logs](#63-verifying-the-database-connections-and-the-message-logs)
     - [6.4 Known limitations](#64-known-limitations)
-  - [7. Upgrading a clustered X-Road Security Server installation](#7-upgrading-a-clustered-x-road-security-server-installation)
+  - [7. Upgrading a clustered Connector installation](#7-upgrading-a-clustered-connector-installation)
     - [7.1 Upgrading from X-Road 7.8 to X-Road 8](#71-upgrading-from-x-road-78-to-x-road-8)
       - [7.1.1 Before you start](#711-before-you-start)
       - [7.1.2 Phase 1: upgrade every node on the old layout](#712-phase-1-upgrade-every-node-on-the-old-layout)
@@ -111,8 +112,8 @@ cluster before you rely on it.
 
 ### 1.1 Target Audience
 
-The intended audience of this installation guide are the X-Road Security Server administrators responsible for installing
-and configuring X-Road Security Servers to use external load balancing. The document is intended for readers with a good
+The intended audience of this installation guide are the Connector administrators responsible for installing
+and configuring Connectors to use external load balancing. The document is intended for readers with a good
 knowledge of Linux server management, computer networks, database administration, clustered environments and the X-Road
 functioning principles.
 
@@ -126,15 +127,15 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 |             Document Id              | Document                                                                                                                                   |
 | :----------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------- |
-|              \[IG-SS\]               | [X-Road: Security Server Installation Guide](../ig-ss_x-road_v8_security_server_installation_guide.md)                                     |
-|            \[IG-SS-RHEL\]            | [X-Road: Security Server Installation Guide for RHEL](../ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md)                   |
-|              \[UG-SS\]               | [X-Road 7 Security Server User Guide](../ug-ss_x-road_6_security_server_user_guide.md)                                                     |
-|         \[UG-K-SS-SIDECAR\]          | [Kubernetes Security Server Sidecar User Guide](../../Sidecar/kubernetes_security_server_sidecar_user_guide.md)                            |
+|              \[IG-SS\]               | [X-Road: Connector Installation Guide](../ig-ss_x-road_v8_security_server_installation_guide.md)                                     |
+|            \[IG-SS-RHEL\]            | [X-Road: Connector Installation Guide for RHEL](../ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md)                   |
+|              \[UG-SS\]               | [X-Road: Connector User Guide](../ug-ss_x-road_6_security_server_user_guide.md)                                                     |
+|         \[UG-K-SS-SIDECAR\]          | [Kubernetes Connector Sidecar User Guide](../../Sidecar/kubernetes_security_server_sidecar_user_guide.md)                            |
 | <a name="Ref_TERMS"></a>\[TA-TERMS\] | [X-Road Terms and Abbreviations](../../terms_x-road_docs.md)                                                                               |
 
 ## 2. Overview
 
-This document describes how to run several X-Road 8 Security Servers as one cluster behind an external load balancer.
+This document describes how to run several X-Road 8 Connectors as one cluster behind an external load balancer.
 All nodes use one shared remote PostgreSQL server and one shared remote OpenBao, so every node has the same
 configuration, keys and certificates. One node, the primary, runs the jobs that change the shared state. The other
 nodes, the secondaries, handle messages.
@@ -144,19 +145,19 @@ of a new cluster. Chapter [4. Shared OpenBao: interim steps](#4-shared-openbao-i
 the nodes to the shared OpenBao. Chapter [5. Load balancer](#5-load-balancer) describes the ports, the health checks and
 the token PIN. Chapter [6. Verifying the setup](#6-verifying-the-setup) describes how to check the cluster.
 
-Chapter [7. Upgrading a clustered X-Road Security Server installation](#7-upgrading-a-clustered-x-road-security-server-installation)
+Chapter [7. Upgrading a clustered Connector installation](#7-upgrading-a-clustered-connector-installation)
 describes how to upgrade a cluster from X-Road 7.8 to X-Road 8, and from one X-Road 8 release to a later one.
 
 ### 2.1 Goals and assumptions
 
 The primary goal of the load balancing support is, as the name suggests, load balancing, not fault tolerance.
-A clustered environment increases fault tolerance but some X-Road messages can still be lost if a Security Server node fails.
+A clustered environment increases fault tolerance but some X-Road messages can still be lost if a Connector node fails.
 
 The implementation does not include a load balancer component. It should be possible to use any external load balancer
 component that supports HTTP-based health checks for the nodes, load balancing at the TCP level and TLS passthrough (e.g., haproxy, nginx,
 AWS NLB or Classic Load Balancer, or a hardware appliance). The health check endpoints that monitor a node's
 status are described in section [5.2 Health checks](#52-health-checks).
-The load balancer must be configured to use TLS passthrough so that TLS termination is performed by the Security Server and
+The load balancer must be configured to use TLS passthrough so that TLS termination is performed by the Connector and
 not by the load balancer.
 
 The load balancing support is implemented with a few assumptions about the environment that users should be aware of.
@@ -191,16 +192,16 @@ Carefully consider these assumptions before deciding if the supported features a
 
 ### 2.2 Communication with external servers and services: The cluster from the point of view of a client or service
 
-When external Security Servers communicate with the cluster, they see only the public IP address of the cluster which is
-registered to the global configuration as the Security Server address. From the caller point of view, this case is analogous
-to making a request to a single Security Server.
+When external Connectors communicate with the cluster, they see only the public IP address of the cluster which is
+registered to the global configuration as the Connector address. From the caller point of view, this case is analogous
+to making a request to a single Connector.
 
 ![inbound traffic](img/load_balancing_traffic.png)
 
-When a Security Server makes a request to an external server (Security Server, OCSP, TSA or a Central Server), the
+When a Connector makes a request to an external server (Connector, OCSP, TSA or a Registry), the
 external server sees only the public IP address. Note that depending on the configuration, the public IP address
-might be different from the one used in the previous scenario. It should also be noted that the Security Servers will
-independently make requests to OCSP and TSA services as well as to the Central Server to fetch the global configuration
+might be different from the one used in the previous scenario. It should also be noted that the Connectors will
+independently make requests to OCSP and TSA services as well as to the Registry to fetch the global configuration
 as needed.
 
 ![outbound traffic](img/load_balancing_traffic-2.png)
@@ -284,7 +285,7 @@ node:
 * An operational monitoring daemon on one external host, if you use operational monitoring.
 * A load balancer that supports TCP load balancing, TLS passthrough and HTTP health checks, see
   [5. Load balancer](#5-load-balancer).
-* A DNS name for the load balancer. This name is the Security Server address that is registered in the global
+* A DNS name for the load balancer. This name is the Connector address that is registered in the global
   configuration.
 * Network access from every node to the PostgreSQL server (tcp port 5432 by default) and to the OpenBao server (tcp
   port 8200 by default). SSH between the nodes is not needed.
@@ -296,7 +297,7 @@ RHEL guide \[[IG-SS-RHEL](#13-references)\]. On a host without internet access, 
 address of `get-xroad.sh` to the node, extract it with `sudo tar -xzf xroad-installer.tar.gz -C /opt/` and run
 `sudo bash <installer>/xroad-installer.sh --config-file <file>`. In this guide `<installer>` is `/opt/xroad-installer`.
 
-1. Prepare the shared PostgreSQL server as in section 2.6.2 of the Security Server installation guide
+1. Prepare the shared PostgreSQL server as in section 2.6.2 of the Connector installation guide
    \[[IG-SS](#13-references)\]. The RHEL guide \[[IG-SS-RHEL](#13-references)\] refers to the same section.
 
    The local OpenBao install of the primary creates the role and the database `openbao` (schema `openbao`) on the
@@ -337,7 +338,7 @@ address of `get-xroad.sh` to the node, extract it with `sudo tar -xzf xroad-inst
    printf '[node]\ntype=primary\n' | sudo tee /etc/xroad/conf.d/node.ini
    ```
    After the packages are installed, change the owner and group of the file to `xroad:xroad` if it is not already.
-4. Install the Security Server with the remote database, see \[[IG-SS](#13-references)\]. Put these keys in the
+4. Install the Connector with the remote database, see \[[IG-SS](#13-references)\]. Put these keys in the
    `--config-file` of the installer:
 
    | Key | Value |
@@ -406,7 +407,7 @@ Repeat the steps for each secondary node. Use the node's own names in place of `
    After the packages are installed, change the owner and group of the file to `xroad:xroad` if it is not already.
 2. Create the `xroad` user and `/etc/xroad/db.properties` as in step 2 of [3.2 The primary](#32-the-primary), with the names of
    this node: `messagelog_node2` for the database and for the role. Do not copy the message log lines of the primary.
-3. Create the OpenBao environment file `/etc/openbao/xroad-openbao.env` of this node. Do this before the Security Server
+3. Create the OpenBao environment file `/etc/openbao/xroad-openbao.env` of this node. Do this before the Connector
    install of step 4.
 
    The package `xroad-secret-store-local` installs a local OpenBao on every node, and its script
@@ -510,7 +511,7 @@ Repeat the steps for each secondary node. Use the node's own names in place of `
       sudo /usr/share/xroad/scripts/secret-store-cluster-config.sh
       sudo systemctl enable --now openbao.service xroad-secret-store-local.service
       ```
-4. **Experimental.** Add the database credentials of the primary and install the Security Server. Without them, the
+4. **Experimental.** Add the database credentials of the primary and install the Connector. Without them, the
    install of a fresh node stops at the database login check, because the roles of the primary exist with another
    password.
    1. Add the lines and keys that you read in step 12 of [3.2 The primary](#32-the-primary) with an editor. Do not use a
@@ -553,7 +554,7 @@ Repeat the steps for each secondary node. Use the node's own names in place of `
    A secondary needs no anchor import. Its `/q/health/ready` returns `HTTP 200` about a minute after the start, once the
    primary is ready.
 7. Restrict the user groups of the admin user interface of the secondary, if you use it. Changes to the configuration of
-   the cluster are made on the primary, so remove these user groups from the secondary Security Server:
+   the cluster are made on the primary, so remove these user groups from the secondary Connector:
 
    * `xroad-registration-officer`
    * `xroad-service-administrator`
@@ -564,13 +565,13 @@ Repeat the steps for each secondary node. Use the node's own names in place of `
    * `xroad-security-officer`: enter token PIN codes.
    * `xroad-system-administrator`: activate tokens and run the connection test (`GET /api/v1/diagnostics/other-security-server-status`).
 
-   After you remove these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Admin UI users are UNIX users that are members of specific privilege groups, so you can add more users to the groups as necessary. The Security Server installation scripts detect the node type of existing installations and modify the user group creation accordingly. However, an Ubuntu package upgrade adds the super user to these groups again. On RHEL, the `xroad-add-admin-user` command adds the user it is given to these groups. Other users keep their groups.
+   After you remove these groups, the super user created during the Connector installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Admin UI users are UNIX users that are members of specific privilege groups, so you can add more users to the groups as necessary. The Connector installation scripts detect the node type of existing installations and modify the user group creation accordingly. However, an Ubuntu package upgrade adds the super user to these groups again. On RHEL, the `xroad-add-admin-user` command adds the user it is given to these groups. Other users keep their groups.
 
-   For more information on user groups and their effect on admin user interface privileges in the Security Server, see the Security Server User Guide \[[UG-SS](#13-references)\].
+   For more information on user groups and their effect on admin user interface privileges in the Connector, see the Connector User Guide \[[UG-SS](#13-references)\].
 
-   You can also use the management REST API of the secondary Security Server to read the configuration of the secondary. Changes to the configuration of the secondary through the management REST API are blocked. For API keys, see the next step.
+   You can also use the management REST API of the secondary Connector to read the configuration of the secondary. Changes to the configuration of the secondary through the management REST API are blocked. For API keys, see the next step.
 
-   For more information on the management REST API, see the Security Server User Guide \[[UG-SS](#13-references)\].
+   For more information on the management REST API, see the Connector User Guide \[[UG-SS](#13-references)\].
 8. API keys and caching:
    * API keys are kept in the shared `serverconf` database, so a key that was created on the primary is also valid on the secondaries.
    * On the secondary, a key has only the rights that step 7 lists for its roles. All other API calls with the key fail.
@@ -612,7 +613,7 @@ Keep the other values.
 
 ## 4. Shared OpenBao: interim steps
 
-The installer cannot yet connect a Security Server to a shared OpenBao. Until it can, connect each node by hand with
+The installer cannot yet connect a Connector to a shared OpenBao. Until it can, connect each node by hand with
 the steps in this chapter. The packages install a local OpenBao on every node and use it. These steps switch the node
 to the remote OpenBao.
 
@@ -781,7 +782,7 @@ section 2.7.1 of \[[IG-SS](#13-references)\].
 
 ## 5. Load balancer
 
-The load balancer works at TCP level with TLS passthrough. The name of the load balancer is the Security Server address
+The load balancer works at TCP level with TLS passthrough. The name of the load balancer is the Connector address
 that is registered in the global configuration. The certificate `tls/ds-https` covers this name.
 
 ### 5.1 Ports
@@ -790,8 +791,8 @@ The load balancer sends these ports to the nodes:
 
 | Port | Used for                                                                          | Load balancer rule                                              |
 | ---- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| 5500 | Service request messages from other Security Servers                              | All nodes                                                       |
-| 5577 | OCSP responses of the authentication certificates, served to other Security Servers | All nodes                                                     |
+| 5500 | Service request messages from other Connectors                              | All nodes                                                       |
+| 5577 | OCSP responses of the authentication certificates, served to other Connectors | All nodes                                                     |
 | 7183 | DID documents (default port, chosen at installation)                              | All nodes                                                       |
 | 7185 | Credentials API                                                                   | All nodes                                                       |
 | 8183 | Dataspace Protocol endpoint (default port, chosen at installation)                | All nodes                                                       |
@@ -803,8 +804,8 @@ connections on these ports in any case, so a successful TCP connect to the load 
 answers. Check `ss -ltn` on the node, or use a client of the dataspace.
 
 The nodes must reach the load balancer name on the ports 7183, 7184 and 7185. Only the nodes call port 7184, through
-the load balancer name. The load balancer accepts it from the addresses of the nodes only. The Security Server
-installation guide lists the port as inbound, because the call arrives at the public address of the Security Server.
+the load balancer name. The load balancer accepts it from the addresses of the nodes only. The Connector
+installation guide lists the port as inbound, because the call arrives at the public address of the Connector.
 
 The ports 5590, 5461, 8181, 8184 and 8185 are node-local. The load balancer does not forward them. The admin user
 interface (port 4000) is also node-local, for the internal network. The load balancer reaches the health check port
@@ -857,14 +858,14 @@ returns `HTTP 503` on `/q/health/ready`.
 
 ### 5.3 Maintenance mode and the memory threshold
 
-You can switch the readiness endpoint of a Security Server to a maintenance mode. This tells the load balancer that the
-Security Server is under maintenance and that it must stop sending traffic to it.
+You can switch the readiness endpoint of a Connector to a maintenance mode. This tells the load balancer that the
+Connector is under maintenance and that it must stop sending traffic to it.
 
 In maintenance mode `/q/health/ready` and `/q/health` return `HTTP 503` with the check `MAINTENANCE_MODE`. The
 endpoint `/q/health/live` is not affected. Maintenance mode is disabled by default and resets to its default when the
 proxy service is restarted.
 
-To enable or disable the maintenance mode, send an `HTTP GET` request from the Security Server to its proxy admin port
+To enable or disable the maintenance mode, send an `HTTP GET` request from the Connector to its proxy admin port
 `5566`. Give the new state in the `targetState` HTTP parameter:
 
 | Command                  | URI                                                   |
@@ -879,7 +880,7 @@ The proxy admin port responds with `200 OK` and a message with the change of sta
 The proxy can also check its own memory use. The system parameter `xroad.health-check.memory.threshold-percent` is an
 integer percentage of the maximum heap memory. If it is set to 80, the liveness check fails when the proxy uses more than
 80% of the maximum. The maximum is set with the java `-Xmx` flag. If the parameter is not set, the check never fails. For
-more info about configuring the Security Server Proxy's memory allocation see [Security Server User Guide](../ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
+more info about configuring the memory allocation of the proxy service of the Connector see [Connector User Guide](../ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
 To set the parameter, see [3.4 Cluster-wide settings](#34-cluster-wide-settings).
 
 ### 5.4 Token PIN and failover
@@ -906,7 +907,7 @@ When you start a new cluster, start the primary first and wait until it is ready
 ## 6. Verifying the setup
 
 This chapter briefly describes how to check that the cluster works. Message delivery is difficult to test without a
-connection to an X-Road instance test environment.
+connection to a Dataspace test environment.
 
 ### 6.1 Verifying the health checks
 
@@ -924,17 +925,17 @@ node, for example `Server b_5500/ss2 is DOWN, reason: Layer7 wrong status, code:
 
 ### 6.2 Verifying the shared configuration
 
-Verifying the cluster setup via the admin interface requires the cluster to be part of an existing X-Road instance like
-`FI-DEV` or `FI-TEST` or using a custom, configured X-Road environment with at least a Central Server and the security
-server cluster behind a load balancer.
+Verifying the cluster setup via the admin interface requires the cluster to be part of an existing Dataspace like
+`FI-DEV` or `FI-TEST` or using a custom, configured X-Road environment with at least a Registry and the Connector
+cluster behind a load balancer.
 
-A new subsystem can be added to the primary node. A registration request can be sent to the Central Server, but it is not
+A new subsystem can be added to the primary node. A registration request can be sent to the Registry, but it is not
 required. The added subsystem should appear on the secondary nodes immediately, because all nodes read the same `serverconf`
 database.
 
 A key can be created in the admin interface of the primary node. In addition, a certificate signing request can be created
 for the key in the UI, downloaded, signed by an external CA and then uploaded back to the admin UI. For help on these
-tasks, see the Security Server User Guide \[[UG-SS](#13-references)\]. The keys and certificates should be visible
+tasks, see the Connector User Guide \[[UG-SS](#13-references)\]. The keys and certificates should be visible
 on the secondary nodes immediately.
 
 Log in to the token on the primary node. Check that the token is logged in on the secondary nodes.
@@ -1010,7 +1011,7 @@ psql -h <shared> -U <admin> -l
 
 The defects behind the workarounds of this guide are tracked as follow-up stories.
 
-## 7. Upgrading a clustered X-Road Security Server installation
+## 7. Upgrading a clustered Connector installation
 
 This chapter describes two upgrades of a cluster: from X-Road 7.8 to X-Road 8 ([7.1](#71-upgrading-from-x-road-78-to-x-road-8)),
 and from one X-Road 8 release to a later one ([7.2](#72-upgrading-from-one-x-road-8-release-to-a-later-one)).
@@ -1052,13 +1053,13 @@ and on the load. Plan for the longer time:
 
 #### 7.1.1 Before you start
 
-1. Upgrade the Central Server first, as described in the [Central Server Upgrade Guide](../ig-cs_x-road_v8_central_server_upgrade_guide.md).
-   Keep the defaults of the legacy call settings until every Security Server of the instance is upgraded:
-   * Do not refuse legacy calls: do not set `legacyProtocolDisabled` on the Central Server or
-     `xroad.proxy.legacy-protocol-disabled` on a Security Server.
+1. Upgrade the Registry first, as described in the [Registry Upgrade Guide](../ig-cs_x-road_v8_central_server_upgrade_guide.md).
+   Keep the defaults of the legacy call settings until every Connector of the Dataspace is upgraded:
+   * Do not refuse legacy calls: do not set `legacyProtocolDisabled` on the Registry or
+     `xroad.proxy.legacy-protocol-disabled` on a Connector.
    * Do not raise the minimum global configuration version.
 
-   The Security Servers of the cluster work in a mix of X-Road 7.8 and X-Road 8 during the upgrade.
+   The nodes of the cluster work in a mix of X-Road 7.8 and X-Road 8 during the upgrade.
 2. Prepare the shared PostgreSQL server and the shared OpenBao as described in
    [3.1 Prerequisites](#31-prerequisites) and [4.1 Prepare the remote OpenBao](#41-prepare-the-remote-openbao). Create the
    OpenBao token of each node. Do not create the `serverconf`, `ds-control-plane` and `ds-identity-hub` databases or their
@@ -1110,7 +1111,7 @@ and on the load. Plan for the longer time:
      health check port, so the check `GET /q/health/ready` works for both versions, see
      [5.2 Health checks](#52-health-checks).
 7. Take a backup of every node and of the databases, as described in the upgrade guide
-   [Security Server Upgrade Guide: X-Road 7.8 to X-Road 8](../ig-ss_x-road_v8_security_server_upgrade_guide.md).
+   [Connector Upgrade Guide: X-Road 7.8 to X-Road 8](../ig-ss_x-road_v8_security_server_upgrade_guide.md).
    1. On the primary, run the backup script as the `xroad` user. `-s` is the server identifier and `-f` is the absolute
       path of the backup file. Without `-f` the script prints its usage:
       ```bash

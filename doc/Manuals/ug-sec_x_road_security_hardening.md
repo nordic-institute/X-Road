@@ -1,6 +1,6 @@
 # X-Road: Security hardening guidelines <!-- omit in toc -->
 
-Version: 0.9  
+Version: 0.10  
 Doc. ID: UG-SEC
 
 ## Version history <!-- omit in toc -->
@@ -16,6 +16,7 @@ Doc. ID: UG-SEC
 | 22.04.2026 | 0.7     | Remove RHEL 8 and add RHEL 10 support                                                                                              | Eneli Reimets     |
 | 17.08.2026 | 0.8     | Restructure by audience, add software token PIN policy, backup encryption, message log, audit log forwarding and deployment models | Petteri Kivimäki  |
 | 14.12.2026 | 0.9     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                | Egidijus Milierius |
+| 29.12.2026 | 0.10    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                                                | Egidijus Milierius |
 
 ## Table of Contents <!-- omit in toc -->
 <!-- toc -->
@@ -114,7 +115,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 4. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md).
 5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
 6. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-7. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road: Registry Proxy Manual. Document ID: [UG-CP](ug-cp_x-road_v6_configuration_proxy_manual.md).
+7. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road 7. Configuration Proxy Manual. Document ID: [UG-CP](ug-cp_x-road_v6_configuration_proxy_manual.md).
 8. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](../Architecture/arc-tm_x-road_threat_model.md).
 9. <a id="Ref_MLAV" class="anchor"></a>\[MLAV\] X-Road: Messagelog Archive Verifier. [MLAV](../../src/tool/messagelog-archive-verifier/README.md).
 10. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road: Audit Log Events. Document ID: [SPEC-AL](../Architecture/spec-al_x-road_audit_log_events.md).
