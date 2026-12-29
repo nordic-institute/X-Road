@@ -37,7 +37,7 @@ quarkus:
     log:
       file:
         enabled: true
-        path: /var/log/xroad/configuration_client.log
+        path: /var/log/xroad/confclient.log
 
 "%cli":
   xroad:

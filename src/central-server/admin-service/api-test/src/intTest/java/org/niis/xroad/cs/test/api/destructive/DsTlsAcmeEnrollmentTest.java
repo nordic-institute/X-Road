@@ -92,7 +92,8 @@ import static org.niis.xroad.test.apitest.core.junit.Step.then;
 class DsTlsAcmeEnrollmentTest extends CsApiTest {
 
     private static final String CS_SERVICE = "cs-admin-service";
-    private static final String ADMIN_SERVICE_LOG = "/var/log/xroad/centralserver-admin-service.log";
+    private static final String ADMIN_SERVICE_LOG = "/var/log/xroad/registry-core.log";
+    private static final int GREP_NO_MATCH = 1;
 
     private static final String PUBLIC_HOSTNAME = "cs-admin-service";
     private static final String ACME_DIRECTORY_URL = "http://testca:8887";
@@ -147,7 +148,7 @@ class DsTlsAcmeEnrollmentTest extends CsApiTest {
                                 "DS TLS certificate successfully (renewed|enrolled) via ACME for " + PUBLIC_HOSTNAME,
                                 ADMIN_SERVICE_LOG)
                         .getExitCode();
-                assertThat(exitCode).isNotZero();
+                assertThat(exitCode).isEqualTo(GREP_NO_MATCH);
             });
 
             and("the enrollment status still reports no method configured and no error", () ->
@@ -269,7 +270,7 @@ class DsTlsAcmeEnrollmentTest extends CsApiTest {
                                                 + "ds-manual-upload.example.org",
                                         ADMIN_SERVICE_LOG)
                                 .getExitCode();
-                        assertThat(exitCode).isNotZero();
+                        assertThat(exitCode).isEqualTo(GREP_NO_MATCH);
                     });
         } finally {
             MOCKED_VAULT_PATHS.forEach(seeder::clearMockExpectations);

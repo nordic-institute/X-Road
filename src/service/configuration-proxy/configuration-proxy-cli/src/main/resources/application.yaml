@@ -14,7 +14,7 @@ quarkus:
       enabled: false
     file:
       enabled: true
-      path: /var/log/xroad/confproxy.log
+      path: /var/log/xroad/registry-proxy.log
     syslog:
       enabled: true
       app-name: configuration-proxy-cli

@@ -8,9 +8,9 @@ If there are previous archived files, the script also takes into consideration t
 
 Pre-built releases are published to the NIIS Artifactory instead of being bundled with the Security Server:
 
-https://artifactory.niis.org/artifactory/xroad-maven-releases/org/niis/xroad/messagelog-archive-verifier/
+https://artifactory.niis.org/artifactory/xroad-maven-snapshots/org/niis/xroad/messagelog-archive-verifier/8.0.0-rc1-SNAPSHOT/
 
-The downloaded file is named `messagelog-archive-verifier-<version>.jar`, for example `messagelog-archive-verifier-8.0.0.jar` for the X-Road 8.0.0 release.
+The X-Road 8.0.0-rc1 release candidate is published as a snapshot version. The downloaded file name contains a build timestamp, for example `messagelog-archive-verifier-8.0.0-rc1-20261218.125038-1.jar`. Use this full file name in place of `messagelog-archive-verifier-<version>.jar` in the command below.
 
 To use the script, make sure you have the matching Java version installed.
 

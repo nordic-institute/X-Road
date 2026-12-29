@@ -2,7 +2,7 @@
 
 > **Names on the wire.** Message protocol version 4 does not change in X-Road 8. It keeps the X-Road 7 names on the wire: Security Server, member, subsystem and X-Road instance. This document uses the X-Road 8 names for components in the text (Connector for Security Server, Participant for member, Dataspace for X-Road instance) and the X-Road 7 names where it describes a protocol element.
 
-Version: 1.4  
+Version: 1.5  
 Doc. ID: PR-SECTOKEN
 
 | Date       | Version | Description                                      | Author           |
@@ -12,6 +12,7 @@ Doc. ID: PR-SECTOKEN
 | 17.06.2022 | 1.2     | Update document title                            | Petteri Kivimäki |
 | 26.03.2025 | 1.3     | Syntax and styling                               | Pauline Dimmek   |
 | 14.12.2026 | 1.4     | Updated terminology: Connector; fixed section links; added note on names kept on the wire | Egidijus Milierius |
+| 23.12.2026 | 1.5     | Updated the references to the X-Road 8: System Parameters User Guide                      | Eneli Reimets      |
 
 ## Table of Contents
 
@@ -57,7 +58,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 | ------------- |-------------|
 | <a name="Ref_PR-MESS"></a>\[PR-MESS\] | [X-Road: Message Protocol v4.0](../pr-mess_x-road_message_protocol.md)      |
 | <a name="Ref_UG-SS"></a>\[UG-SS\] | [Connector User guide](../../Manuals/ug-ss_x-road_6_security_server_user_guide.md)      |
-| <a name="Ref_UG-SYSPAR"></a>\[UG-SYSPAR\] | [X-Road: System Parameters User Guide](../../Manuals/ug-syspar_x-road_v6_system_parameters.md)      |
+| <a name="Ref_UG-SYSPAR-8"></a>\[UG-SYSPAR-8\] | [X-Road 8: System Parameters User Guide](../../Manuals/ug-syspar_x-road_v8_system_parameters.md)      |
 | <a name="Ref_JWT-RFC"></a>\[JWT-RFC\] | [Internet Engineering Task Force Request for Comments 7516:  JSON Web Token (JWT)](https://tools.ietf.org/html/rfc7519)      |
 | <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] | [X-Road Terms and Abbreviations](../../terms_x-road_docs.md)
 
@@ -129,8 +130,8 @@ with all their SOAP headers, including the security token. You can read more abo
 of the  the Connector User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 In case the security token contains sensitive data that should not be logged, the message logging can be configured to not log the SOAP body, which also drops the `securityToken` SOAP header. You can
-read more about the SOAP body logging options in the [Message log add-on parameters section](../../Manuals/ug-syspar_x-road_v6_system_parameters.md#37-message-log-add-on-parameters-message-log) of the X-Road System Parameters User
-Guide \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+read more about the SOAP body logging options in the [Message log parameters section](../../Manuals/ug-syspar_x-road_v8_system_parameters.md#37-message-log-parameters-xroadproxymessage-log) of the X-Road 8: System Parameters User
+Guide \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 ## 4 XML Schema for the extension
 The XML Schema for the extension is below. It can also be found at [`http://x-road.eu/xsd/security-token.xsd`](http://x-road.eu/xsd/security-token.xsd).

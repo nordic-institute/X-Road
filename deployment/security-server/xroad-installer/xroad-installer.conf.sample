@@ -73,6 +73,7 @@ XROAD_SECRET_STORE_TYPE=local
 # X-Road main software repository component name.
 # Default for DEB: xroad8-snapshot-deb
 # Default for RPM: xroad8-snapshot-rpm
+# On RHEL the installer adds /rhel/<major version>/current to this path.
 #XROAD_REPO_MAIN=
 
 # Set to "true" to treat XROAD_REPO_URL_OVERRIDE as an unsigned trusted local

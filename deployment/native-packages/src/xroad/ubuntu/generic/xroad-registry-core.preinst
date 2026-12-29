@@ -96,3 +96,5 @@ fi
 if [[ "$1" == "install" && -z "${2:-}" && -n "$previous" ]]; then
   deb-systemd-invoke stop xroad-center.service || true
 fi
+
+#DEBHELPER#

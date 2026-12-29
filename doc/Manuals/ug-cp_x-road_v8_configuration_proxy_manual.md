@@ -1,6 +1,6 @@
 # X-Road 8: Registry Proxy Manual
 
-Version: 1.1  
+Version: 1.3  
 Doc. ID: UG-CP-8
 
 ## Version History
@@ -8,7 +8,9 @@ Doc. ID: UG-CP-8
 | Date       | Version | Description     | Author          |
 |------------|---------|-----------------|-----------------|
 | 11.12.2026 | 1.0     | Initial version | Justas Samuolis |
-| 18.12.2026 | 1.1     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
+| 21.12.2026 | 1.1     | The log file is named `registry-proxy.log` | Justas Samuolis |
+| 23.12.2026 | 1.2     | Updated the references to the X-Road 8: System Parameters User Guide | Eneli Reimets   |
+| 29.12.2026 | 1.3     | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## Table of Contents
 
@@ -70,7 +72,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 ### 1.3 References
 
 1. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-2. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
+2. <a id="Ref_UG-SYSPAR-8" class="anchor"></a>\[UG-SYSPAR-8\] X-Road 8: System Parameters User Guide. Document ID: [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md).
 
 ### 1.4 X-Road Registry Proxy
 
@@ -480,7 +482,7 @@ sudo systemctl restart xroad-registry-proxy
 
 The value of `address` is necessary for generating the configuration anchor file. The clients that download the configuration mediated by this proxy need this anchor. This process is described in detail in [3.4](#34-proxy-instance-configuration).
 
-Several more settings can be configured. The most commonly used are described in the following table. The full list is in chapter 5 of the System Parameters User Guide \[[UG-SYSPAR](#Ref_UG-SYSPAR)\].
+Several more settings can be configured. The most commonly used are described in the following table. The full list is in chapter 5 of the System Parameters User Guide \[[UG-SYSPAR-8](#Ref_UG-SYSPAR-8)\].
 
 | Setting (prefix `xroad.configuration-proxy.`) | Default value | Explanation |
 |-----------------------------------------------|---------------|-------------|
@@ -601,11 +603,11 @@ The configuration of proxy instances is described in [3.4](#34-proxy-instance-co
    sudo chmod 640 /etc/xroad/confproxy/<PROXY_NAME>/anchor.xml
    ```
 
-5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/confproxy.log`:
+5. The Registry Proxy should be operational at this point. To start the first download of the global configuration without waiting for the next update, restart the service. Then look for the lines `Successfully distributed global configuration version <N>` in the log file `/var/log/xroad/registry-proxy.log`:
 
    ```bash
    sudo systemctl restart xroad-registry-proxy
-   sudo grep 'Successfully distributed' /var/log/xroad/confproxy.log | tail -n 10
+   sudo grep 'Successfully distributed' /var/log/xroad/registry-proxy.log | tail -n 10
    ```
 
    The service logs one line for each global configuration version it distributes, from the newest version down to the value of `minimum-global-configuration-version`.
@@ -687,10 +689,10 @@ sudo /usr/share/xroad/scripts/db_property.sh set xroad.configuration-proxy.insta
 sudo systemctl restart xroad-registry-proxy
 ```
 
-The log file `/var/log/xroad/confproxy.log` shows the creation of the instance (timestamps omitted):
+The log file `/var/log/xroad/registry-proxy.log` shows the creation of the instance (timestamps omitted):
 
 ```bash
-sudo grep AutoInstanceCreator /var/log/xroad/confproxy.log | tail -n 3
+sudo grep AutoInstanceCreator /var/log/xroad/registry-proxy.log | tail -n 3
 
 INFO  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Creating instance...
 INFO  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Instance created.
@@ -747,7 +749,7 @@ signing-key-id-*:
 At the next start, the service does not create the instance again. It logs a `WARN` line. The files of the instance and the signing key do not change, and the log has no `ERROR` line:
 
 ```bash
-sudo grep AutoInstanceCreator /var/log/xroad/confproxy.log | tail -n 1
+sudo grep AutoInstanceCreator /var/log/xroad/registry-proxy.log | tail -n 1
 
 WARN  [main] [,] o.n.x.c.c.j.AutoInstanceCreator - [PROXY] Instance already exists. Skipping
 ```
