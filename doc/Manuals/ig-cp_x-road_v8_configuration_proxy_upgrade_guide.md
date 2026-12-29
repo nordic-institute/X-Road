@@ -37,7 +37,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## Overview
 
-This guide walks you through upgrading an existing X-Road 7.8 Configuration Proxy to X-Road 8. There is no Registry Proxy upgrade wizard. The procedure in this guide uses `migration-cli.jar` and the package manager directly.
+This guide walks you through upgrading an existing X-Road 7.8 Registry Proxy to X-Road 8. There is no Registry Proxy upgrade wizard. The procedure in this guide uses `migration-cli.jar` and the package manager directly.
 
 The upgrade is in place, on the same host. The host name, the address and the TLS certificate of the host stay the same, so the anchor URLs stay the same. The clients of the Registry Proxy do nothing.
 
@@ -51,7 +51,7 @@ The upgrade is in place, on the same host. The host name, the address and the TL
 
 ### What this guide does not cover
 
-- **An upgrade to a new host.** This guide upgrades the host that runs the X-Road 7.8 Configuration Proxy.
+- **An upgrade to a new host.** This guide upgrades the host that runs the X-Road 7.8 Registry Proxy.
 - **The operating system upgrade.** A host that runs Ubuntu 22.04 must first upgrade the operating system to Ubuntu 24.04.
 - **Registry upgrades** — see the [Registry Upgrade Guide](ig-cs_x-road_v8_central_server_upgrade_guide.md)
 - **Connector upgrades** — see the [Connector Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md)
@@ -219,7 +219,7 @@ The packages can ask up to three questions:
 - the TLS certificate subject;
 - the TLS certificate alternative names.
 
-A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default of a TLS question is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-registry-proxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Configuration Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
+A question that an earlier installation already showed is not asked again. If a TLS question appears, answer it with the values of the existing certificate. The proposed default of a TLS question is the value that the earlier installation stored. If no value is stored, the default comes from the host name and the IP addresses of the host. Check the default before you press Enter. The package script of `xroad-registry-proxy` creates a new certificate only when one of the files `/etc/xroad/ssl/confproxy.crt`, `/etc/xroad/ssl/confproxy.key` and `/etc/xroad/ssl/confproxy.p12` is missing. On the host of an X-Road 7.8 Registry Proxy these files exist, so the existing certificate stays. The package script writes the answers to the database.
 
 Verify the version actually changed:
 

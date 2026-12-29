@@ -63,7 +63,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
 
 ## Overview
 
-This guide walks you through upgrading an existing X-Road 7.8 Central Server to X-Road 8. There is no Registry upgrade wizard; the procedure documented here drives `migration-cli.jar` and the package manager directly.
+This guide walks you through upgrading an existing X-Road 7.8 Registry to X-Road 8. There is no Registry upgrade wizard; the procedure documented here drives `migration-cli.jar` and the package manager directly.
 
 ### What this guide covers
 
@@ -392,7 +392,7 @@ The filter hides only the lines with the status `rc` (removed, configuration fil
 
 <a id="check-3" class="anchor"></a>**3. Open the Registry admin UI** at `https://<server>:4000/` and sign in. Verify that the Participant list, global configuration sources, trusted anchors, and approved CAs/timestamping services are intact.
 
-<a id="check-4" class="anchor"></a>**4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Connectors in your federation can still fetch global configuration from this Registry.
+<a id="check-4" class="anchor"></a>**4. Verify global configuration distribution.** Trigger or wait for the configuration distribution cycle and confirm that Connectors of your Dataspace can still fetch global configuration from this Registry.
 
 <a id="check-5" class="anchor"></a>**5. Verify that the signer token is logged in without a manual login.** Do not log in to the token by hand before this check. Skip it only on a server that had no PIN source in [step 11](#step-11). On such a server, the token login of [Log in the software token](#log-in-the-software-token) is the token check.
 
@@ -488,7 +488,7 @@ Then repeat checks [1](#check-1), [5](#check-5) and [7](#check-7) of the [Post-u
 
 ## Upgrade a Registry cluster
 
-This section upgrades an X-Road 7.8.3 Central Server cluster to an X-Road 8 cluster. The X-Road 7 cluster has two or more nodes. Each node has its own `[center] ha-node-name`, and all nodes use one shared database ([IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)). After the upgrade each node keeps its node name, and the OpenBao cluster has one peer for each Registry node. Do not run the single-node procedure alone on every node: the nodes share one database and one OpenBao cluster.
+This section upgrades an X-Road 7.8.3 Registry cluster to an X-Road 8 cluster. The X-Road 7 cluster has two or more nodes. Each node has its own `[center] ha-node-name`, and all nodes use one shared database ([IG-CSHA](ig-csha_x-road_6_ha_installation_guide.md)). After the upgrade each node keeps its node name, and the OpenBao cluster has one peer for each Registry node. Do not run the single-node procedure alone on every node: the nodes share one database and one OpenBao cluster.
 
 There are two ways to get an X-Road 8 cluster:
 
@@ -746,7 +746,7 @@ The upgrade is destructive once steps [7](#step-7) (repo switch) and [9](#step-9
 
 **Snapshot restore (recommended).** Restore the host snapshot taken in [Before you start](#before-you-start).
 
-**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Central Server. The `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` written in [step 2](#step-2) covers `/etc/xroad/` only; the database must come from your standard Registry backup. The `node-name` sub-command in [step 8](#step-8) may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
+**Restore /etc/xroad and the centerui database from backup.** If no snapshot is available, restore the pre-upgrade backup on top of a freshly-reinstalled 7.8 Registry. The `/var/lib/xroad/xroad-pre-v8-backup-*.tar.gz` written in [step 2](#step-2) covers `/etc/xroad/` only; the database must come from your standard Registry backup. The `node-name` sub-command in [step 8](#step-8) may have written `/etc/xroad/conf.d/node.ini`; the backup does not contain it, so delete that file when you restore over a tree that already has it.
 
 **The procedure halts before destructive change when preflight fails.** Steps [1](#step-1)–[6](#step-6) can be undone without a rollback procedure: remove the OpenBao sources file, and `systemctl start` the services. X-Road 8 does not support a package-level downgrade as a primary rollback strategy.
 

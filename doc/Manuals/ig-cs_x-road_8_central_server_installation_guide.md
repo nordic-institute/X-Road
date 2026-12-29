@@ -530,7 +530,7 @@ The installation is successful if the system services are started and the user i
     xroad-signer.service                        loaded active running X-Road signer
     ```
 
--   Ensure that the Registry user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
+-   Ensure that the Registry user interface at https://REGISTRY:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
 
 ## 3 Initial Configuration
 
@@ -547,7 +547,7 @@ Note: The information in empty cells will be determined at the latest during the
 
 ### 3.2 Initializing the Registry
 
-Open the Registry user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) and log in with the account name chosen during the installation (**reference data: 1.4**). Then enter the following values.
+Open the Registry user interface at https://REGISTRY:4000/ (**reference data: 1.9; 1.7**) and log in with the account name chosen during the installation (**reference data: 1.4**). Then enter the following values.
 
 1. The Dataspace Identifier (**reference data: 2.1**), for example `DEV`.
 2. The public DNS name or the public IP address of the Registry (**reference data: 2.2**). Connectors use this address to download the global configuration and to call the management services.

@@ -116,8 +116,8 @@ The trust settings of the operational monitoring connection are described in [UG
 
 ### 1.2 References
 
-1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
-2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
+1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road 7. Security Server Installation Guide for Ubuntu](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
+2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road 7. Security Server Installation Guide for Ubuntu](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
 3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Connector User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_UG-SYSPAR-8">[UG-SYSPAR-8]</a> [X-Road 8: System Parameters User Guide](../Manuals/ug-syspar_x-road_v8_system_parameters.md)
 
@@ -573,8 +573,8 @@ Connector Sidecar provides built-in support for hardware security tokens, requir
     docker exec <sidecar container name> /usr/share/xroad/scripts/db_property.sh set xroad.signer.modules '{"<module id>":{"library":"<path to PKCS#11 library>"}}' --yes
     ```
 
-    * More information on the JSON document's fields can be found in the [Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#210-installing-the-support-for-hardware-tokens).
-3. Restarting the Security Service Sidecar container might be required:
+    * More information on the JSON document's fields can be found in the [X-Road 7. Security Server Installation Guide for Ubuntu](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#210-installing-the-support-for-hardware-tokens).
+3. Restarting the Connector Sidecar container might be required:
 
     ```bash
     docker restart <sidecar container name>
@@ -771,7 +771,7 @@ Add these to the migration command of your database type, before the image line,
 
 #### Migration options
 
-Add these environment variables to the migration command to change what the migration sets. For the X-Road 7 behaviour and the X-Road 8 default of batch signing and strict identifier checks, see [Operator choices](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#operator-choices) in the Connector Upgrade Guide: X-Road 7.8 to X-Road 8.
+Add these environment variables to the migration command to change what the migration sets. For the X-Road 7 behaviour and the X-Road 8 default of batch signing and strict identifier checks, see [Administrator choices](../Manuals/ig-ss_x-road_v8_security_server_upgrade_guide.md#administrator-choices) in the Connector Upgrade Guide: X-Road 7.8 to X-Road 8.
 
 | Variable                                   | Value             | If not set                                                                                           |
 |--------------------------------------------|-------------------|------------------------------------------------------------------------------------------------------|

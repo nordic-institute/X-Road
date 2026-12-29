@@ -1,7 +1,7 @@
 # X-Road: Registry Architecture
 **Technical Specification**
 
-Version: 2.12  
+Version: 2.13  
 Doc. ID: ARC-CS
 
 
@@ -33,6 +33,7 @@ Doc. ID: ARC-CS
 | 14.12.2026 | 2.10    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 | 15.12.2026 | 2.11    | Replaced the Password Store section with the Secret store section                                    | Ričardas Bučiūnas  |
 | 16.12.2026 | 2.12    | Updated to reflect X-Road 8: components, process view, interfaces and figures                        | Justas Samuolis    |
+| 29.12.2026 | 2.13    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                  | Egidijus Milierius |
 
 ## Table of Contents
 
