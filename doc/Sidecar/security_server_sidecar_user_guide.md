@@ -115,8 +115,8 @@ The trust settings of the operational monitoring connection are described in [UG
 
 ### 1.2 References
 
-1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md)
-2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road: Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
+1. <a id="Ref_IG-SS">[IG-SS]</a> [X-Road 8: Security Server Installation Guide for Ubuntu](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md)
+2. <a id="Ref_IG-SS-Annex-D">[IG-SS-Annex-D]</a> [X-Road 7: Security Server Installation Guide, Annex D Create Database Structure Manually](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#annex-d-create-database-structure-manually)
 3. <a id="Ref_UG-SS">[UG-SS]</a> [X-Road: Security Server User Guide](../Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 4. <a id="Ref_UG-SYSPAR-8">[UG-SYSPAR-8]</a> [X-Road 8: System Parameters User Guide](../Manuals/ug-syspar_x-road_v8_system_parameters.md)
 
@@ -320,7 +320,7 @@ See [IG-SS](#Ref_IG-SS) for more information about using remote database.
 
 #### Reconfiguring the external database address after initialization
 
-It is possible to change the external database host after the initialization while the Sidecar container is running. This will not recreate the database, so make sure that you have already created the database(s) and a users. See [IG-SS](#Ref_IG-SS) for details about creating the database structure.
+It is possible to change the external database host after the initialization while the Sidecar container is running. This will not recreate the database, so make sure that you have already created the database(s) and a users. See [IG-SS, section 2.6.2](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#262-remote-database-setup) and [IG-SS, Annex B](../Manuals/ig-ss_x-road_v8_security_server_installation_guide.md#annex-b-default-database-users) for the databases and the database users.
 
 To change the database host, you need to:
 
@@ -548,7 +548,7 @@ The default ports of the Client Proxy for consumer information systems are 8080 
 ## 3 Initial configuration
 
 To configure the X-Road Security Server Sidecar, open a browser to `https://127.0.0.1:<admin port>` (assuming the container admin port 4000 is published to localhost) and log in using the admin credentials.
-See [IG-SS](#Ref_IG-SS) for configuration details.
+See [UG-SS](#Ref_UG-SS) section [2.5](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#25-initial-configuration) for configuration details.
 
 ### 3.1 Enabling ACME Support
 

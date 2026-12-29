@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.13
+Version: 1.14
 Doc. ID: IG-CS-8
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-CS-8
 | 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
 | 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
 | 23.12.2026 | 1.13    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                         | Eneli Reimets      |
+| 29.12.2026 | 1.14    | Added section 2.10 about installing the support for hardware tokens                                                                                                                                                          | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -49,6 +50,7 @@ Doc. ID: IG-CS-8
   - [2.7 Pre-configuration for Registration Web Service](#27-pre-configuration-for-registration-web-service)
   - [2.8 Pre-configuration for Management Web Service](#28-pre-configuration-for-management-web-service)
   - [2.9 Post-Installation Checks](#29-post-installation-checks)
+  - [2.10 Installing the Support for Hardware Tokens](#210-installing-the-support-for-hardware-tokens)
 - [3 Initial Configuration](#3-initial-configuration)
   - [3.1 Reference Data](#31-reference-data)
   - [3.2 Initializing the Central Server](#32-initializing-the-central-server)
@@ -531,6 +533,20 @@ The installation is successful if the system services are started and the user i
 
 -   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
 
+### 2.10 Installing the Support for Hardware Tokens
+
+The Central Server supports hardware security tokens (smartcard, USB token, Hardware Security Module). The X-Road packages include the support, so no additional package is installed. To use a hardware token, act as follows.
+
+1. Install and configure a PKCS\#11 driver for the hardware token according to the manufacturer's instructions.
+
+2. Add the module to the `xroad.signer.modules` configuration property. The settings of a module and the `db_property.sh` commands are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the X-Road 8: Registry Proxy Manual.
+
+3. Restart the `xroad-signer` service. The signer reads the module configuration only at startup.
+
+   ```bash
+   sudo systemctl restart xroad-signer
+   ```
+
 ## 3 Initial Configuration
 
 ### 3.1 Reference Data
@@ -568,10 +584,10 @@ After the initialization, do the following steps in this order. Do steps 9, 10, 
 7. Set up the Issuer Service: set the issuer host, get a connector TLS certificate for the host, and initialize the Issuer Service. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#45-setting-up-the-issuer-service), section 4.5 "Setting Up the Issuer Service". Security Servers get their membership credentials from the Issuer Service.
 8. Make sure that the global configuration is generated without errors: the user interface shows no global error messages. Then download the internal configuration anchor. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#52-downloading-the-configuration-anchor), section 5.2 "Downloading the Configuration Anchor". The management services' Security Server needs the anchor.
 9. Install and configure the management services' Security Server. See the Security Server Installation Guide [IG-SS-8](#Ref_IG-SS).
-10. Register the management services' Security Server in the Central Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#3-connector-registration), section 3 "Security Server Registration".
+10. Register the management services' Security Server in the Central Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#3-connector-registration), section 3 "Connector Registration".
 11. Approve the registration of the management services' Security Server in the Central Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#74-registering-a-participants-connector), section 7.4 "Registering a Member's Security Server".
 12. Register the management service provider as a client of the management services' Security Server. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#422-registering-the-management-service-provider-as-a-connector-client), section 4.2.2 "Registering the Management Service Provider as a Security Server Client".
-13. Add the management service provider as a client to the management services' Security Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#42-adding-a-connector-client), section 4.2 "Adding a Security Server Client". The client shows the state "Registered", because the previous step already registered the client in the Central Server. If necessary, configure the signing key and the certificate of the client. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#44-configuring-a-signing-key-and-certificate-for-a-connector-client), section 4.4 "Configuring a Signing Key and Certificate for a Security Server Client".
+13. Add the management service provider as a client to the management services' Security Server. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#42-adding-a-connector-client), section 4.2 "Adding a Connector Client". The client shows the state "Registered", because the previous step already registered the client in the Central Server. If necessary, configure the signing key and the certificate of the client. See [UG-SS](ug-ss_x-road_6_security_server_user_guide.md#44-configuring-a-signing-key-and-certificate-for-a-connector-client), section 4.4 "Configuring a Signing Key and Certificate for a Connector Client".
 14. Configure the management services in the management services' Security Server, and give the global group `security-server-owners` access to them, `memberDidReg` included. See [UG-CS](ug-cs_x-road_6_central_server_user_guide.md#423-configuring-the-management-services-in-the-management-services-connector), section 4.2.3 "Configuring the Management Services in the Management Services’ Security Server".
 
 ## 4 Installation Error Handling
