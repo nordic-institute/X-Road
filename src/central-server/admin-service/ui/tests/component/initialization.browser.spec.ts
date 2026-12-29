@@ -29,7 +29,7 @@ import { page } from 'vitest/browser';
 import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 import { TokenInitStatus } from '@/openapi-types';
 import { Permissions, RouteName } from '@/global';
 

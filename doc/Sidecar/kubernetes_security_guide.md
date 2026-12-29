@@ -1,6 +1,6 @@
 # Kubernetes Connector Sidecar Security User Guide <!-- omit in toc -->
 
-Version: 1.10
+Version: 1.11
 Doc. ID: UG-K-SS-SEC-SIDECAR
 
 ## Version history <!-- omit in toc -->
@@ -17,7 +17,8 @@ Doc. ID: UG-K-SS-SEC-SIDECAR
 | 18.08.2026 | 1.7     | Add relationship to other security guides     | Petteri Kivimäki          |
 | 09.09.2026 | 1.8     | Update token autologin PIN examples           | Ričardas Bučiūnas         |
 | 11.12.2026 | 1.9     | Add secret store token to the Secret example  | Marc David                |
-| 17.12.2026 | 1.10 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
+| 14.12.2026 | 1.10    | Use the image name `xroad-connector-sidecar`  | Egidijus Milierius        |
+| 17.12.2026 | 1.11 | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
 
 ## License
 
@@ -170,7 +171,7 @@ Then we can consume the Secrets as environment variables by modifying the deploy
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     envFrom:
     - secretRef:
@@ -184,7 +185,7 @@ Alternatively, if we don't want to include all the environment variables in a si
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     env:
     - name: XROAD_SIGNER_AUTOLOGIN_ENABLED
@@ -474,7 +475,7 @@ To specify a CPU request for a container, include the `resources:requests` field
 [...]
 containers:
   - name: security-server-sidecar
-    image: niis/xroad-security-server-sidecar:<image tag>
+    image: niis/xroad-connector-sidecar:<image tag>
     imagePullPolicy: "Always"
     resources:
       limits:

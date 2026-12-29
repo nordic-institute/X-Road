@@ -2,7 +2,7 @@
 
 {{- /*
 Skip services with replicas: 0 — same "off" switch convention as the
-central-server/security-server charts. Every fixture defaults to replicas 1
+registry/connector charts. Every fixture defaults to replicas 1
 today; the switch is kept for parity in case a future fixture needs it.
 */}}
 {{- $replicas := 1 -}}

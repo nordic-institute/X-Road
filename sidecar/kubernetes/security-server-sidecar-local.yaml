@@ -38,7 +38,7 @@ spec:
           claimName: "{{VOLUME_CLAIM}}"
       containers:
       - name: security-server-sidecar-{{IMAGE_TAG}}
-        image: niis/xroad-security-server-sidecar:{{IMAGE_TAG}}
+        image: niis/xroad-connector-sidecar:{{IMAGE_TAG}}
         imagePullPolicy: "Always"
         volumeMounts:
         - name: sidecar-config-volume

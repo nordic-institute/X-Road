@@ -7,7 +7,7 @@ tasks.bootJar {
   manifest {
     attributes(
       mapOf(
-        "Implementation-Title" to "xroad-centralserver-registration-service",
+        "Implementation-Title" to "xroad-registry-registration-service",
         "Implementation-Version" to project.property("xroadVersion")
       )
     )

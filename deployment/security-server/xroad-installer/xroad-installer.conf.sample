@@ -52,11 +52,11 @@ XROAD_SECRET_STORE_TYPE=local
 
 # 5. Package Configuration
 # X-Road package to install. Options include:
-# xroad-securityserver-ee (Estonia)
-# xroad-securityserver-fi (Finland)
-# xroad-securityserver-is (Iceland)
-# xroad-securityserver-fo (Faroe Islands)
-#XROAD_SS_PACKAGE=xroad-securityserver
+# xroad-connector-ee (Estonia)
+# xroad-connector-fi (Finland)
+# xroad-connector-is (Iceland)
+# xroad-connector-fo (Faroe Islands)
+#XROAD_SS_PACKAGE=xroad-connector
 
 # 6. Repository Configuration
 # Note: OS-specific defaults are automatically applied based on the detected operating system.

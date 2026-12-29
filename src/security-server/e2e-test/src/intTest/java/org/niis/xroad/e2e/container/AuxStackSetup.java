@@ -81,7 +81,7 @@ public class AuxStackSetup extends BaseComposeSetup {
                 .withEnv("SKIP_ISSUER_SERVICE", Boolean.toString(AclParityProperties.isLegacyRun()))
                 .withLogConsumer(HURL, createLogConsumer(HURL))
                 .withLogConsumer(CS, createLogConsumer(CS))
-                .waitingFor(CS, Wait.forLogMessage("^.*xroad-center entered RUNNING state.*$", 1));
+                .waitingFor(CS, Wait.forLogMessage("^.*xroad-registry-core entered RUNNING state.*$", 1));
         if (AclParityProperties.configuredMode().isPresent()) {
             compose.withExposedService(ISREST, Port.ISREST, forListeningPort());
         }

@@ -115,9 +115,9 @@ public class CsConfigurablePropertySource implements ConfigurablePropertySource 
     @Override
     public RestartTarget restartTarget(Category category) {
         return switch (category) {
-            case ADMIN_SERVICE -> RestartTarget.of("xroad-center");
-            case MANAGEMENT_SERVICE -> RestartTarget.of("xroad-center-management-service");
-            case REGISTRATION_SERVICE -> RestartTarget.of("xroad-center-registration-service");
+            case ADMIN_SERVICE -> RestartTarget.of("xroad-registry-core");
+            case MANAGEMENT_SERVICE -> RestartTarget.of("xroad-registry-management-service");
+            case REGISTRATION_SERVICE -> RestartTarget.of("xroad-registry-registration-service");
             case SIGNER -> RestartTarget.of("xroad-signer");
             case COMMON -> RestartTarget.allServices();
             default -> throw XrdRuntimeException.systemInternalError(

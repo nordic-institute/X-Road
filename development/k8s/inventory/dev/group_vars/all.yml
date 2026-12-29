@@ -23,7 +23,7 @@ e2e_fixtures_enabled: true
 
 xroad_image_registry: "localhost:5555"
 xroad_image_tag: "latest"
-serverconf_init_image: "localhost:5555/ss-db-init:latest"
+serverconf_init_image: "localhost:5555/connector-db-init:latest"
 jvm_metrics_enabled: true
 
 charts_root: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts"
@@ -33,11 +33,11 @@ openbao_init_chart: "{{ charts_root }}/openbao-init"
 openbao_init_chart_version: ""
 
 security_server_chart_repo: ""
-security_server_chart: "{{ charts_root }}/security-server"
+security_server_chart: "{{ charts_root }}/connector"
 security_server_chart_version: ""
 
 central_server_chart_repo: ""
-central_server_chart: "{{ playbook_dir }}/../../../deployment/central-server/k8s/charts/central-server"
+central_server_chart: "{{ playbook_dir }}/../../../deployment/central-server/k8s/charts/registry"
 central_server_chart_version: ""
 
 e2e_fixtures_chart_repo: ""

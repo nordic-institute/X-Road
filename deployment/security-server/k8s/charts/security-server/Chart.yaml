@@ -1,5 +1,0 @@
-apiVersion: v2
-name: security-server
-description: X-Road Security Server
-version: 0.6.0
-appVersion: 1.0.0

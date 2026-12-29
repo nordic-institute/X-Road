@@ -24,14 +24,11 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import { setupWorker } from 'msw/browser';
-import { handlers } from './msw-handlers';
 import { beforeAll, afterEach } from 'vitest';
-
-export const worker = setupWorker(...handlers);
+import { worker } from './msw-worker';
 
 beforeAll(async () => {
-  await worker.start({ onUnhandledRequest: 'bypass' });
+  await worker.start({ onUnhandledFrame: 'bypass' });
 });
 
 afterEach(() => {

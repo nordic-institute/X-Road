@@ -39,19 +39,19 @@
         fail_msg: "Set ubuntu_apt_key and ubuntu_apt_key_file in the inventory or with -e when xroad7_packages_dir is not set"
       when: (xroad7_packages_dir | default('')) | length == 0
 
-    - name: Read the installed xroad-center packages
-      command: dpkg-query -W -f='${db:Status-Abbrev}|${Package}\n' 'xroad-center*'
+    - name: Read the installed xroad-registry packages and the xroad-center packages of X-Road 7
+      command: dpkg-query -W -f='${db:Status-Abbrev}|${Package}\n' 'xroad-registry*' 'xroad-center*'
       register: installed_center_packages
       changed_when: false
       failed_when: false
 
-    - name: Fail when an xroad-center package is installed
+    - name: Fail when an xroad-registry or xroad-center package is installed
       assert:
         that: installed_center_packages.stdout_lines | select('match', '^.[^nc]') | list | length == 0
         quiet: true
         fail_msg: >-
-          {{ inventory_hostname }} has an xroad-center package installed. This play sets up a new node only;
-          delete the cluster containers and start again.
+          {{ inventory_hostname }} has an xroad-registry or xroad-center package installed. This play sets up a new
+          node only; delete the cluster containers and start again.
 
 # One node at a time in inventory order: node 2 copies the db.properties node 1 wrote.
 - name: Install the X-Road 7 Central Server nodes

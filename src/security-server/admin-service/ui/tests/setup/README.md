@@ -95,7 +95,7 @@ the delayed handler **before** calling `renderRoute` to avoid this race:
 
 ```ts
 import { delay } from 'msw';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 import { specHttp } from '../setup/spec-http';
 
 worker.use(

@@ -32,7 +32,7 @@ inventory files. For example, the group `[rhel_ss]` for RHEL-based security serv
 
 When installing security servers, the Ansible playbooks use the configuration variable `variant`
 to select the security server package for installation. If no additional configurations have been made, the playbooks will install the `vanilla` variant, the basic non-country-specific version of X-Road.
-Any other value is the country code of an existing `xroad-securityserver-<variant>` package. Some variants have no RHEL package.
+Any other value is the country code of an existing `xroad-connector-<variant>` package. Some variants have no RHEL package.
 
 The recommended place for defining a different variant is the inventory file. For example, a variant for one host:
 ```

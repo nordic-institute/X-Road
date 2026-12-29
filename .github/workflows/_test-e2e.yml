@@ -369,7 +369,7 @@ jobs:
           ./scripts/env-k8s/start-env.sh --env=e2e --recreate --skip-images \
             -e "xroad_image_registry=${IMAGE_REGISTRY}" \
             -e "xroad_image_tag=${SERVICE_IMAGE_TAG}" \
-            -e "serverconf_init_image=${IMAGE_REGISTRY}/ss-db-init:${SERVICE_IMAGE_TAG}" \
+            -e "serverconf_init_image=${IMAGE_REGISTRY}/connector-db-init:${SERVICE_IMAGE_TAG}" \
             -e "xroad_image_pull_secret=ghcr-pull-secret" \
             -e "xroad_image_pull_registry=ghcr.io" \
             -e "xroad_image_pull_username=${GHCR_USERNAME}" \
@@ -401,13 +401,13 @@ jobs:
         working-directory: ./sidecar
         run: |
           ./docker-build.sh --target=full --packages-path=../deployment/native-packages/build/ubuntu26.04 \
-            "${SERVICE_IMAGE_TAG}" "${IMAGE_REGISTRY}/xroad-security-server-sidecar"
+            "${SERVICE_IMAGE_TAG}" "${IMAGE_REGISTRY}/xroad-connector-sidecar"
 
       - name: Scan sidecar image for mirror credentials
         if: inputs.variant == 'sidecar' && steps.mirrors.outputs.enabled == 'true'
         run: |
           ./scripts/images/test-mirror-layer-leak.sh \
-            "${IMAGE_REGISTRY}/xroad-security-server-sidecar:${SERVICE_IMAGE_TAG}"
+            "${IMAGE_REGISTRY}/xroad-connector-sidecar:${SERVICE_IMAGE_TAG}"
 
       # ------------------------------------------------------------------- shared
 

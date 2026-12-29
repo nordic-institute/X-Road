@@ -63,7 +63,7 @@ xroad_image_registry: "{{ aws_account }}.dkr.ecr.{{ aws_region }}.amazonaws.com"
 xroad_image_tag: "8.0.0"
 
 security_server_chart_repo: "oci://artifactory.niis.org/xroad8-release-helm"
-security_server_chart: security-server
+security_server_chart: connector
 security_server_chart_version: "0.1.0"
 
 openbao_tls_mode: cert_manager      # or self_signed for bring-up
@@ -143,7 +143,7 @@ TCP-mode Gateway API, or another construct — **must** preserve that:
   credentials, issuance, statuslist) alike — none of them may be L7-terminated at the
   boundary.
 
-**Not yet implemented.** As of this writing the security-server chart's Service
+**Not yet implemented.** As of this writing the connector chart's Service
 template never emits a `type:` field (every Service, DS included, renders ClusterIP
 implicitly) and this inventory's `service_type: LoadBalancer` group var is not
 consumed anywhere in the chart or the ansible roles — there is currently no mechanism

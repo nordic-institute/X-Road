@@ -14,7 +14,7 @@ show_help() {
   cat <<EOF
 Signer-with-HSM Image Build Script
 
-TEMPORARY stop-gap image: layers SoftHSM2 onto the already-built ss-signer
+TEMPORARY stop-gap image: layers SoftHSM2 onto the already-built connector-signer
 image, so a Security Server release can expose a pkcs11 HARDWARE token
 (selected by overriding the chart's services.signer.imageName, e.g. via the
 ansible signer_hsm_enabled var) instead of a plain softToken. Reused as-is from
@@ -22,7 +22,7 @@ the compose e2e-test HSM variant (src/security-server/e2e-test/.../
 compose.ss-hsm.e2e.yaml) until SoftHSM provisioning is built natively into
 the chart.
 
-Requires ss-signer:<tag> to already exist in the target registry — run
+Requires connector-signer:<tag> to already exist in the target registry — run
 build-security-server.sh (or build-images.sh) first.
 
 USAGE:
@@ -103,7 +103,7 @@ fi
 CACHE_FLAG=()
 [[ "$NO_CACHE" == "true" ]] && CACHE_FLAG=(--no-cache)
 
-BASE_SIGNER_IMAGE="${REGISTRY}/ss-signer:${IMAGE_TAG}"
+BASE_SIGNER_IMAGE="${REGISTRY}/connector-signer:${IMAGE_TAG}"
 HSM_IMAGE="${REGISTRY}/ss-signer-with-hsm:${IMAGE_TAG}"
 
 build_mirror_args "${ROOT_DIR}" "${NO_MIRROR}"

@@ -20,10 +20,10 @@ intTestComposeEnv {
   images(
     "OPENBAO_DEV_IMG" to "openbao-dev",
     "POSTGRES_DEV_IMG" to "postgres-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "SIGNER_IMG" to "ss-signer",
+    "DB_INIT_IMG" to "connector-db-init",
+    "SIGNER_IMG" to "connector-signer",
     "NGINX_CP_IMG" to "nginx-cp",
-    "CONFIGURATION_PROXY_IMG" to "configuration-proxy"
+    "CONFIGURATION_PROXY_IMG" to "registry-proxy"
   )
 }
 
