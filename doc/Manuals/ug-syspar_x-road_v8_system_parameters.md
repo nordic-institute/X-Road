@@ -206,9 +206,12 @@ Environment variables are not one of the sources that section [2.1](#21-where-a-
 The following parameters are also passed to the settings of the application framework of the service (Quarkus or Spring Boot):
 
 * `xroad.proxy.health-check-enabled`, `xroad.proxy.health-check-interface` and `xroad.proxy.health-check-port`;
+* `xroad.proxy.message-log.enabled`;
 * `xroad.proxy-ui-api.request-size-limit-binary-upload` and `xroad.admin-service.request-size-limit-binary-upload`;
+* `xroad.proxy-ui-api.dataspace.provisioning-tick-ms` and `xroad.admin-service.global-configuration-generation-rate-in-seconds`;
+* `xroad.configuration-proxy.update-interval`;
 * `xroad.dataspace.issuer.listen-address`, `xroad.dataspace.issuer.health-check-listen-address` and `xroad.dataspace.issuer.health-check-port`;
-* `xroad.dsp.did-port`, `xroad.dsp.dsp-port`, `xroad.dsp.control-plane.pool.max-idle` and `xroad.dsp.control-plane.pool.max-total`.
+* all `xroad.dsp.*` parameters.
 
 For these parameters, an environment variable with the name of the parameter has priority over the database row in the framework setting. To make the name of the variable, write the parameter name in upper case and replace each `.` and `-` with `_`. For example, the variable for `xroad.proxy.health-check-port` is `XROAD_PROXY_HEALTH_CHECK_PORT`.
 
