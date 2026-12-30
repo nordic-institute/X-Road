@@ -203,6 +203,15 @@ Environment variables are not one of the sources that section [2.1](#21-where-a-
 * The environment variable `XROAD_HOST` sets the default value of the parameters `common-name` of the TLS certificate provisioning, for example `xroad.proxy.tls.certificate-provisioning.common-name`. A value in the database has priority over it.
 * The environment variable `XROAD_NODE_NAME` sets the node name, see section [2.2](#22-shared-rows-and-node-rows).
 
+The following parameters are also passed to the settings of the application framework of the service (Quarkus or Spring Boot):
+
+* `xroad.proxy.health-check-enabled`, `xroad.proxy.health-check-interface` and `xroad.proxy.health-check-port`;
+* `xroad.proxy-ui-api.request-size-limit-binary-upload` and `xroad.admin-service.request-size-limit-binary-upload`;
+* `xroad.dataspace.issuer.listen-address`, `xroad.dataspace.issuer.health-check-listen-address` and `xroad.dataspace.issuer.health-check-port`;
+* `xroad.dsp.did-port`, `xroad.dsp.dsp-port`, `xroad.dsp.control-plane.pool.max-idle` and `xroad.dsp.control-plane.pool.max-total`.
+
+For these parameters, an environment variable with the name of the parameter has priority over the database row in the framework setting. To make the name of the variable, write the parameter name in upper case and replace each `.` and `-` with `_`. For example, the variable for `xroad.proxy.health-check-port` is `XROAD_PROXY_HEALTH_CHECK_PORT`.
+
 The file `/etc/xroad/conf.d/local.yaml` does not set the system parameters of this guide. It affects only settings of the application framework, such as logging.
 
 ## 3 Connector System Parameters
