@@ -26,6 +26,7 @@ dependencies {
   testImplementation(libs.edc.core.participantcontext.config)
   testImplementation(project(":service:ds-identity-hub:ds-identity-hub-xroad-claim"))
   testImplementation(project(":common:common-test"))
+  testImplementation(testFixtures(project(":service:ds-identity-hub:ds-identity-hub-db")))
   testImplementation(libs.edc.ih.did)
   testImplementation(libs.edc.core.runtime)
   testImplementation(libs.postgresql)

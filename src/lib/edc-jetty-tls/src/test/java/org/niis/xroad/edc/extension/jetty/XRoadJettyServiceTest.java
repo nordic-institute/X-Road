@@ -74,6 +74,9 @@ import static org.niis.xroad.edc.extension.jetty.ConnectorTlsTestSupport.keyStor
 class XRoadJettyServiceTest {
 
     private static final int CONNECT_PROBE_TIMEOUT_MILLIS = 1000;
+    private static final String DSP_PATH = "/api/dsp";
+    private static final String MANAGEMENT_CONTEXT = "management";
+    private static final String MANAGEMENT_PATH = "/api/management";
 
     private static final Monitor MONITOR = new Monitor() {
     };
@@ -108,6 +111,29 @@ class XRoadJettyServiceTest {
 
         assertThat(get(port, "/served-path").body()).isEqualTo("hello");
         assertThat(get(port, "/holder-service").status()).isEqualTo(HttpServletResponse.SC_NOT_FOUND);
+    }
+
+    @Test
+    void servletsRegisteredBeforeStartAnswerOnTheirOwnPortOnlyAndTheDspPathIsDecodedOnce() throws Exception {
+        var dspPort = TestPortUtils.findRandomPort();
+        var managementPort = TestPortUtils.findRandomPort();
+        var registry = new XRoadPortMappingRegistry();
+        registry.register(new PortMapping(ApiContext.PROTOCOL, dspPort, DSP_PATH));
+        registry.register(new PortMapping(MANAGEMENT_CONTEXT, managementPort, MANAGEMENT_PATH));
+        jettyService = new XRoadJettyService(MONITOR, registry);
+        disableSniHostCheck(jettyService);
+        jettyService.registerServlet(ApiContext.PROTOCOL, pathInfoServlet());
+        jettyService.registerServlet(MANAGEMENT_CONTEXT, echoServlet("management-ok"));
+        jettyService.start();
+        jettyService.applyConnectorTlsMaterial(keyStoreOf(TestCertUtil.getInternalKey()));
+
+        var dspResponse = get(dspPort, "/api/dsp/DEV:COM:12%252B34/profile");
+        assertThat(dspResponse.status()).isEqualTo(HttpServletResponse.SC_OK);
+        assertThat(dspResponse.body()).isEqualTo("/DEV:COM:12%2B34/profile");
+        assertThat(get(managementPort, MANAGEMENT_PATH).body()).isEqualTo("management-ok");
+        assertThat(get(managementPort, "/api/dsp/DEV:COM:12%2B34/profile").status())
+                .isEqualTo(HttpServletResponse.SC_NOT_FOUND);
+        assertThat(get(dspPort, MANAGEMENT_PATH).status()).isEqualTo(HttpServletResponse.SC_NOT_FOUND);
     }
 
     @Test
@@ -220,14 +246,14 @@ class XRoadJettyServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"/api/dsp/DEV:COM:12%2Fx/profile", "/api/dsp/%2e%2e/profile", "/api/dsp/DEV:COM:12%5Cx/profile"})
     void theDspPortStillRejectsOtherAmbiguousPathEncodings(String path) throws Exception {
-        var dspPort = startPathInfoService(ApiContext.PROTOCOL, "/api/dsp");
+        var dspPort = startPathInfoService(ApiContext.PROTOCOL, DSP_PATH);
 
         assertThat(get(dspPort, path).status()).isEqualTo(HttpServletResponse.SC_BAD_REQUEST);
     }
 
     @Test
     void aNonDspPortRejectsADoubleEncodedPathSegment() throws Exception {
-        var otherPort = startPathInfoService("management", "/api/management");
+        var otherPort = startPathInfoService(MANAGEMENT_CONTEXT, MANAGEMENT_PATH);
 
         assertThat(get(otherPort, "/api/management/DEV:COM:12%252B34/profile").status())
                 .isEqualTo(HttpServletResponse.SC_BAD_REQUEST);
@@ -377,7 +403,7 @@ class XRoadJettyServiceTest {
 
     private static Stream<Arguments> participantSegmentMappings() {
         return Stream.of(
-                argumentSet("dsp", ApiContext.PROTOCOL, "/api/dsp"),
+                argumentSet("dsp", ApiContext.PROTOCOL, DSP_PATH),
                 argumentSet("credentials", "credentials", "/api/credentials"));
     }
 

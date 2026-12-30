@@ -146,7 +146,6 @@ public final class XRoadJettyService implements WebServer {
         this.portMappingRegistry = portMappingRegistry;
         this.hostResolver = hostResolver;
         System.setProperty(LOG_ANNOUNCE, "false");
-        this.handlers.put(ROOT_PATH, new ServletContextHandler(ROOT_PATH, 0));
     }
 
     /**
@@ -293,7 +292,7 @@ public final class XRoadJettyService implements WebServer {
     public synchronized void start() {
         try {
             server = new Server();
-            portMappingRegistry.getAll().forEach(mapping -> handlers.put(mapping.path(), createHandler(mapping)));
+            portMappingRegistry.getAll().forEach(this::getOrCreate);
             server.setHandler(new ContextHandlerCollection(handlers.values().toArray(ServletContextHandler[]::new)));
             server.start();
         } catch (Exception e) {
@@ -319,12 +318,12 @@ public final class XRoadJettyService implements WebServer {
         servletHolder.setName("XRD-" + contextName);
         servletHolder.setServlet(servlet);
         servletHolder.setInitOrder(1);
-        var actualPath = portMappingRegistry.getAll().stream()
-                .filter(mapping -> Objects.equals(contextName, mapping.name()))
+        var mapping = portMappingRegistry.getAll().stream()
+                .filter(candidate -> Objects.equals(contextName, candidate.name()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("No PortMapping for contextName '" + contextName + "' found"))
-                .path();
-        var servletHandler = getOrCreate(actualPath).getServletHandler();
+                .orElseThrow(() -> new IllegalArgumentException("No PortMapping for contextName '" + contextName + "' found"));
+        var actualPath = mapping.path();
+        var servletHandler = getOrCreate(mapping).getServletHandler();
         servletHandler.addServletWithMapping(servletHolder, actualPath);
         var allPathSpec = actualPath.endsWith("/") ? "*" : "/*";
         servletHandler.addServletWithMapping(servletHolder, actualPath + allPathSpec);
@@ -432,7 +431,7 @@ public final class XRoadJettyService implements WebServer {
         return handler;
     }
 
-    private ServletContextHandler getOrCreate(String contextPath) {
-        return handlers.computeIfAbsent(contextPath, path -> new ServletContextHandler(ROOT_PATH, 0));
+    private ServletContextHandler getOrCreate(PortMapping mapping) {
+        return handlers.computeIfAbsent(mapping.path(), _ -> createHandler(mapping));
     }
 }

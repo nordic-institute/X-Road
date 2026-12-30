@@ -222,7 +222,7 @@ class UnauthorizedConsumerCannotObserveDisabledServiceStateTest {
         when(serverConfProvider.getServiceAccessRights(DISABLED_SERVICE)).thenReturn(List.of());
         when(serverConfProvider.getServiceAccessRights(ENABLED_SERVICE)).thenReturn(List.of());
 
-        var contractDefinitions = contractStore.findAll(QuerySpec.max()).toList();
+        var contractDefinitions = contractStore.findAll(QuerySpec.none()).toList();
         var policies = policyStore.findAll(QuerySpec.none()).toList();
 
         assertThat(perSubjectContractDefinitionsFor(contractDefinitions, DISABLED_SERVICE)).isEmpty();
@@ -239,8 +239,8 @@ class UnauthorizedConsumerCannotObserveDisabledServiceStateTest {
                 createAccessRight(AUTHORIZED_SUBJECT, new Endpoint("svcDisabled", "GET", "/api/data", false))));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(MEMBER_CTX))));
 
-        var assets = assetIndex.queryAssets(QuerySpec.max()).toList();
-        var contractDefinitions = contractStore.findAll(QuerySpec.max()).toList();
+        var assets = assetIndex.queryAssets(QuerySpec.none()).toList();
+        var contractDefinitions = contractStore.findAll(QuerySpec.none()).toList();
         var policies = policyStore.findAll(QuerySpec.none()).toList();
 
         assertThat(assets).isNotEmpty();

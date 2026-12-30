@@ -130,7 +130,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(ar1, ar2));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(MEMBER_1_CTX))));
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(1);
         assertThat(result).noneSatisfy(d ->
@@ -148,7 +148,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(arClient, arGroup));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(MEMBER_1_CTX))));
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(2);
         assertThat(result).extracting(ContractDefinition::getId)
@@ -168,7 +168,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(ar));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(MEMBER_1_CTX))));
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getParticipantContextId()).isEqualTo(MEMBER_1_CTX);
@@ -185,7 +185,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(ar));
         when(participantContextService.search(any())).thenReturn(ServiceResult.success(List.of(participantContext(memberCtx))));
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getParticipantContextId()).isEqualTo(memberCtx);
@@ -381,7 +381,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getServiceAccessRights(MGMT_SERVICE)).thenReturn(List.of(arMgmt));
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).isEmpty();
     }
@@ -399,7 +399,7 @@ class ContractDefinitionServerConfStoreTest {
         when(participantContextService.search(any()))
                 .thenReturn(ServiceResult.success(List.of(participantContext(mgmtMemberCtx))));
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         var mgmtPerSubject = result.stream()
                 .filter(d -> d.getId().startsWith(MGMT_SERVICE.asEncodedId()))
@@ -418,7 +418,7 @@ class ContractDefinitionServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         var systemDefinition = result.stream()
                 .filter(d -> SYSTEM_PARTICIPANT_CTX.equals(d.getParticipantContextId()))
@@ -439,7 +439,7 @@ class ContractDefinitionServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         var systemDefinitions = result.stream()
                 .filter(d -> SYSTEM_PARTICIPANT_CTX.equals(d.getParticipantContextId()))
@@ -459,7 +459,7 @@ class ContractDefinitionServerConfStoreTest {
         when(globalConfProvider.getManagementRequestService()).thenReturn(MGMT_CLIENT);
         when(globalConfProvider.isSecurityServerClient(MGMT_CLIENT, SS_ID)).thenReturn(true);
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         var systemCtx = result.stream().filter(d -> SYSTEM_PARTICIPANT_CTX.equals(d.getParticipantContextId())).toList();
         assertThat(systemCtx)
@@ -473,7 +473,7 @@ class ContractDefinitionServerConfStoreTest {
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
-        var result = builtinStore.findAll(QuerySpec.max()).toList();
+        var result = builtinStore.findAll(QuerySpec.none()).toList();
 
         assertThat(result).hasSize(7);
     }
@@ -484,7 +484,7 @@ class ContractDefinitionServerConfStoreTest {
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
-        var result = builtinStore.findAll(QuerySpec.max()).toList();
+        var result = builtinStore.findAll(QuerySpec.none()).toList();
 
         assertThat(result).allSatisfy(def ->
                 assertThat(def.getParticipantContextId()).isEqualTo(SYSTEM_PARTICIPANT_CTX));
@@ -522,7 +522,7 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getAllServices(MEMBER_1)).thenReturn(List.of(SERVICE_1));
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of());
 
-        var result = store.findAll(QuerySpec.max()).toList();
+        var result = store.findAll(QuerySpec.none()).toList();
 
         assertThat(result).isEmpty();
     }
@@ -544,7 +544,7 @@ class ContractDefinitionServerConfStoreTest {
                 serverConfProvider, allBuiltins(), DISABLED_CACHE, serviceContextResolver);
         when(serverConfProvider.getMembers()).thenReturn(List.of());
 
-        var result = builtinStore.findAll(QuerySpec.max()).toList();
+        var result = builtinStore.findAll(QuerySpec.none()).toList();
 
         result.forEach(def -> {
             assertThat(def.getAccessPolicyId()).isNotBlank();
@@ -562,8 +562,8 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getAllServices(MEMBER_1)).thenReturn(List.of(SERVICE_1));
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(createAccessRight(SUBJECT_CLIENT, ep)));
 
-        cachedStore.findAll(QuerySpec.max()).count();
-        cachedStore.findAll(QuerySpec.max()).count();
+        cachedStore.findAll(QuerySpec.none()).count();
+        cachedStore.findAll(QuerySpec.none()).count();
 
         verify(serverConfProvider, times(1)).getMembers();
     }
@@ -578,9 +578,9 @@ class ContractDefinitionServerConfStoreTest {
         when(serverConfProvider.getAllServices(MEMBER_1)).thenReturn(List.of(SERVICE_1));
         when(serverConfProvider.getServiceAccessRights(SERVICE_1)).thenReturn(List.of(createAccessRight(SUBJECT_CLIENT, ep)));
 
-        cachedStore.findAll(QuerySpec.max()).count();
+        cachedStore.findAll(QuerySpec.none()).count();
         cache.invalidate();
-        cachedStore.findAll(QuerySpec.max()).count();
+        cachedStore.findAll(QuerySpec.none()).count();
 
         verify(serverConfProvider, times(2)).getMembers();
     }

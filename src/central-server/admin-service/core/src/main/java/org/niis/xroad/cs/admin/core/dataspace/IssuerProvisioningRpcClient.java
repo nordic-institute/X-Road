@@ -143,13 +143,13 @@ public class IssuerProvisioningRpcClient extends AbstractRpcClient implements In
     }
 
     public void createCredentialDefinition(String participantContextId, String credentialDefinitionId, String credentialType,
-                                           String format, String jsonSchema, String jsonSchemaUrl, long validitySeconds,
+                                           String profile, String jsonSchema, String jsonSchemaUrl, long validitySeconds,
                                            List<String> attestations, List<CredentialMapping> mappings) {
         exec(() -> stub.createCredentialDefinition(CreateCredentialDefinitionReq.newBuilder()
                 .setParticipantContextId(participantContextId)
                 .setCredentialDefinitionId(credentialDefinitionId)
                 .setCredentialType(credentialType)
-                .setFormat(format)
+                .setProfile(profile)
                 .setJsonSchema(jsonSchema)
                 .setJsonSchemaUrl(jsonSchemaUrl)
                 .setValiditySeconds(validitySeconds)

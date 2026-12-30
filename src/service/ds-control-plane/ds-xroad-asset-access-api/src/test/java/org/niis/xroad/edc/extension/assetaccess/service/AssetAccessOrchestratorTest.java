@@ -424,7 +424,7 @@ class AssetAccessOrchestratorTest extends AssetAccessOrchestratorTestSupport {
     }
 
     @Test
-    void catalogFetchFiltersByAssetIdWithDefaultLimit() throws Exception {
+    void catalogFetchFiltersByAssetIdWithSingleResultLimit() throws Exception {
         var participantContext = buildParticipantContext();
         var assetAccessRequest = requestFor(null);
 
@@ -462,7 +462,7 @@ class AssetAccessOrchestratorTest extends AssetAccessOrchestratorTestSupport {
         verify(catalogService).requestCatalog(any(), any(), any(), any(), querySpecCaptor.capture());
         var querySpec = querySpecCaptor.getValue();
         assertThat(querySpec.getFilterExpression()).containsExactly(Criterion.criterion("id", "=", "asset-1"));
-        assertThat(querySpec.getLimit()).isEqualTo(QuerySpec.none().getLimit());
+        assertThat(querySpec.getLimit()).isEqualTo(1);
         assertThat(querySpec.getOffset()).isZero();
     }
 

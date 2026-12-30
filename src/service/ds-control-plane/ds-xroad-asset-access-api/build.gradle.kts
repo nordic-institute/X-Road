@@ -49,4 +49,5 @@ dependencies {
   testImplementation(libs.testcontainers.junit)
   testImplementation(libs.testcontainers.postgresql)
   testImplementation(testFixtures(libs.edc.sql.test.fixtures))
+  testImplementation(testFixtures(project(":service:ds-control-plane:ds-control-plane-db")))
 }

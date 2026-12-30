@@ -11,7 +11,6 @@ dependencies {
   implementation(libs.edc.spi.core)
   implementation(libs.edc.spi.controlplane)
   implementation(libs.edc.lib.core)
-  implementation(libs.edc.store.participantcontext.config.sql)
 
   testImplementation(libs.assertj.core)
   testImplementation(libs.junit.jupiter.params)

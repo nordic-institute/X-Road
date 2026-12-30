@@ -87,7 +87,7 @@ import static org.niis.xroad.edc.extension.rpc.EdcProvisioningHelper.validateMan
 class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.IssuerProvisioningServiceImplBase {
 
     private static final String ISSUER_SERVICE_TYPE = "IssuerService";
-    private static final String ISSUER_SERVICE_ID_SUFFIX = "-issuer-service";
+    private static final String ISSUER_SERVICE_ID_FRAGMENT = "#issuer-service";
     private static final String ADMIN_ROLE = "admin";
     private static final String KEY_ALGORITHM_PARAM = "algorithm";
     private static final String KEY_ALGORITHM = "EC";
@@ -143,7 +143,7 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
                 .active(true)
                 .scopes(List.of(ADMIN_ROLE))
                 .serviceEndpoint(new Service(
-                        request.getParticipantContextId() + ISSUER_SERVICE_ID_SUFFIX,
+                        request.getDid() + ISSUER_SERVICE_ID_FRAGMENT,
                         ISSUER_SERVICE_TYPE,
                         request.getIssuerServiceUrl()))
                 .key(KeyDescriptor.Builder.newInstance()
@@ -185,7 +185,7 @@ class IssuerProvisioningGrpcService extends IssuerProvisioningServiceGrpc.Issuer
                 .id(request.getCredentialDefinitionId())
                 .participantContextId(request.getParticipantContextId())
                 .credentialType(request.getCredentialType())
-                .format(request.getFormat())
+                .profile(request.getProfile())
                 .jsonSchema(request.getJsonSchema())
                 .jsonSchemaUrl(request.getJsonSchemaUrl())
                 .validity(request.getValiditySeconds())

@@ -40,6 +40,7 @@ import org.eclipse.edc.identityhub.spi.credential.request.model.RequestedCredent
 import org.eclipse.edc.identityhub.spi.credential.request.store.HolderCredentialRequestStore;
 import org.eclipse.edc.identityhub.spi.participantcontext.IdentityHubParticipantContextService;
 import org.eclipse.edc.identityhub.spi.participantcontext.model.IdentityHubParticipantContext;
+import org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantManifest;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.CredentialRequestManager;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialOffer;
 import org.eclipse.edc.identityhub.spi.verifiablecredentials.model.CredentialUsage;
@@ -327,6 +328,28 @@ class IdentityHubProvisioningGrpcServiceTest {
 
         verify(memberIdConfig).save("ctx-1", "TEST/GOV/1234");
         verify(createObserver).onCompleted();
+    }
+
+    @Test
+    void createParticipantContextPublishesCredentialServiceUnderDidUrl() {
+        when(participantContextService.createParticipantContext(any())).thenReturn(ServiceResult.success(null));
+        var did = "did:web:ss0.example.org%3A7183:v1:system";
+        var request = CreateParticipantContextReq.newBuilder()
+                .setParticipantContextId("system")
+                .setDid(did)
+                .setCredentialServiceUrl("https://ss0.example.org:7185/api/credentials/v1/participants/system")
+                .build();
+
+        service.createParticipantContext(request, createObserver);
+
+        var manifest = ArgumentCaptor.forClass(ParticipantManifest.class);
+        verify(participantContextService).createParticipantContext(manifest.capture());
+        assertThat(manifest.getValue().getServiceEndpoints())
+                .singleElement()
+                .satisfies(published -> {
+                    assertThat(published.getId()).isEqualTo(did + "#credential-service");
+                    assertThat(published.getType()).isEqualTo("CredentialService");
+                });
     }
 
     @Test

@@ -46,9 +46,10 @@ allprojects {
   configurations.all {
     resolutionStrategy {
       eachDependency {
-        if (requested.group == "org.eclipse.jetty.ee10" && requested.name == "jetty-ee10-servlet") {
+        if (requested.group == "org.eclipse.jetty" || requested.group.startsWith("org.eclipse.jetty.")) {
           useVersion(libs.versions.jetty.get())
-          because("EDC ds-* modules pull an older jetty-ee10-servlet via transitive (CVE-2026-2332, CVE-2026-5795); align with the rest of Jetty pinned in libs.versions.toml.")
+          because("Jetty modules are released in lockstep and must not mix releases; the Spring Boot BOM and " +
+            "EDC transitives otherwise resolve different versions per module (CVE-2026-2332, CVE-2026-5795).")
         }
         if (requested.group == "org.apache.httpcomponents.client5" && requested.name == "httpclient5") {
           useVersion(libs.apache.httpclient5.get().version ?: "5.6.1")

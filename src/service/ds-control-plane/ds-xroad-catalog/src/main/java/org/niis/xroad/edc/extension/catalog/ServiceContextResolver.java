@@ -380,7 +380,7 @@ class ServiceContextResolver {
 
     private ServiceResult<Collection<ParticipantContext>> search() {
         try {
-            return participantContextService.search(QuerySpec.max());
+            return participantContextService.search(QuerySpec.none());
         } catch (RuntimeException e) {
             throw XrdRuntimeException.systemException(ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED, e,
                     "Failed to list provisioned participant contexts: %s", e.getMessage());

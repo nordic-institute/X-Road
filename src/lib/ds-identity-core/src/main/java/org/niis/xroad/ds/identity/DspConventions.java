@@ -59,6 +59,12 @@ public class DspConventions {
     public static final String DSP_PROFILE_ID = "http-dsp-profile-2025-1";
 
     /**
+     * Name of the DCP profile of the X-Road membership credential, registered by the Issuer Service and set on the
+     * credential definition the Central Server provisions.
+     */
+    public static final String MEMBERSHIP_PROFILE = "vc11-bssl/jwt";
+
+    /**
      * Property of the provider's data address that carries {@code true} when the provider has a grant for the
      * agreement but the caller's live ACL lists no endpoint, so the provider refuses access. The consumer treats such
      * an address as a refused transfer instead of sending a tokenless call.
@@ -70,7 +76,7 @@ public class DspConventions {
      */
     public static final String CREDENTIAL_SERVICE_TYPE = "CredentialService";
 
-    private static final String CREDENTIAL_SERVICE_ID_SUFFIX = "-credential-service";
+    private static final String CREDENTIAL_SERVICE_ID_FRAGMENT = "#credential-service";
     @SuppressWarnings("java:S1075")
     private static final String CREDENTIALS_API_PARTICIPANTS_PATH = "/api/credentials/v1/participants/";
 
@@ -144,11 +150,11 @@ public class DspConventions {
     /**
      * The id of a participant's credential-service entry in its DID document.
      *
-     * @param participantContextId the participant context id
-     * @return the service id, {@code {ctx-id}-credential-service}
+     * @param participantDid the participant's DID
+     * @return the service id as a DID URL, {@code {did}#credential-service}
      */
-    public static String credentialServiceId(String participantContextId) {
-        return participantContextId + CREDENTIAL_SERVICE_ID_SUFFIX;
+    public static String credentialServiceId(String participantDid) {
+        return participantDid + CREDENTIAL_SERVICE_ID_FRAGMENT;
     }
 
     /**

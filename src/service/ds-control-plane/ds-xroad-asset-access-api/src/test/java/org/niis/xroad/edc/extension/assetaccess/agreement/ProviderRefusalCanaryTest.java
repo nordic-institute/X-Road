@@ -45,6 +45,7 @@ import org.eclipse.edc.connector.controlplane.transfer.spi.types.protocol.Transf
 import org.eclipse.edc.connector.controlplane.transfer.spi.types.protocol.TransferRequestMessage;
 import org.eclipse.edc.controlplane.DataAddress;
 import org.eclipse.edc.participant.spi.ParticipantAgent;
+import org.eclipse.edc.participantcontext.spi.identity.ParticipantIdentityResolver;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
 import org.eclipse.edc.policy.model.Policy;
 import org.eclipse.edc.protocol.dsp.http.message.DspRequestHandlerImpl;
@@ -92,6 +93,7 @@ class ProviderRefusalCanaryTest {
     private final ContractValidationService validationService = mock();
     private final ProtocolTokenValidator protocolTokenValidator = mock();
     private final DataFlowController dataFlowController = mock();
+    private final ParticipantIdentityResolver identityResolver = mock();
     private final ParticipantContext participantContext = ParticipantContext.Builder.newInstance()
             .id("participantContextId")
             .identity("participantId")
@@ -111,10 +113,11 @@ class ProviderRefusalCanaryTest {
 
     @BeforeEach
     void setUp() {
+        when(identityResolver.getParticipantId(anyString(), anyString())).thenReturn("provider");
         service = new TransferProcessProtocolServiceImpl(mock(TransferProcessStore.class), new NoopTransactionContext(),
                 negotiationStore, validationService, protocolTokenValidator, mock(TransferProcessObservable.class),
                 mock(Monitor.class), dataFlowController, mock(DataAddressStore.class),
-                mock(TransferProcessProviderFactory.class));
+                mock(TransferProcessProviderFactory.class), identityResolver);
         requestHandler = new DspRequestHandlerImpl(mock(Monitor.class), acceptingValidators(), protocolTransformers());
     }
 

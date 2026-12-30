@@ -56,13 +56,15 @@ import static org.niis.xroad.test.apitest.core.junit.Step.when;
  * the deadlines is covered by unit tests; the maximum age keeps its default during the outage and is set to 0 only
  * to end it.
  *
- * <p>Once the maximum age reaches 0, no stale copy of the issuer data is usable any more. Either the provider's
- * control plane cannot verify the consumer's request token (it answers 503, the same way as for a rejected token) or
- * the consumer's Identity Hub drops its own credential. Both come from the maximum age 0, and the scenario expects
- * the client to see {@code access_denied}.
+ * <p>Once the maximum age reaches 0, no stale copy of the issuer data is usable any more. ss0's Identity Hub drops
+ * its own credential from the presentation, the provider's control plane answers 404, and the client sees
+ * {@code access_denied}. The scenario's compose override gives the Identity Hub the same 1 ms revocation cache as the
+ * control plane; with the default cache time, a status list copy downloaded shortly before the outage would stay
+ * usable. The provider's control plane may also find the issuer data unusable first: it then answers 503, a
+ * retryable failure that the client sees as {@code service_failed} if it persists, not as {@code access_denied}.
  * It reads the actual cause from ss0's logs: ss0 is its own provider, so its control plane warns once for each 503
- * caused by unusable issuer data, unless ss0's Identity Hub has already dropped its own credential because its status
- * list copy expired, which it logs. Either line proves the stale copies were refused. The restart empties every
+ * caused by unusable issuer data, and ss0's Identity Hub logs each credential it drops because its status list copy
+ * expired. Either line proves the stale copies were refused. The restart empties every
  * in-memory copy of issuer data, so a call after it counts as a new verification when the provider's control plane
  * logs an incoming transfer request during that call; the Issuer Service is stopped, so the stored copies served it.
  *
@@ -151,9 +153,8 @@ class SsIssuerOutageTest extends E2eTest {
 
             var unavailableAnswersBefore = ops.countSs0ControlPlaneLogLines(ISSUER_DATA_UNAVAILABLE);
             var hubRefusalsBefore = ops.countSs0IdentityHubLogLines(HUB_STATUS_LIST_REFUSED);
-            then("the call fails with access_denied because no usable issuer data remains: either the provider "
-                            + "cannot verify the token and answers like a rejection, or the consumer's Identity Hub "
-                            + "dropped its own credential",
+            then("the call fails with access_denied because no usable issuer data remains: the consumer's Identity "
+                            + "Hub drops its own credential and the provider answers like a rejection",
                     () -> awaitVerdict(env, outageStart, "call after the maximum age 0", Verdict.ACCESS_DENIED,
                             FAILURE_TIMEOUT, FAILURE_POLL_INTERVAL));
             timeline(outageStart, "first consumer failure seen");

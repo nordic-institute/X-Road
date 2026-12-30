@@ -445,6 +445,7 @@ public class AssetAccessOrchestrator {
     private static QuerySpec datasetQuery(String assetId) {
         return QuerySpec.Builder.newInstance()
                 .filter(Criterion.criterion("id", "=", assetId))
+                .limit(1)
                 .build();
     }
 

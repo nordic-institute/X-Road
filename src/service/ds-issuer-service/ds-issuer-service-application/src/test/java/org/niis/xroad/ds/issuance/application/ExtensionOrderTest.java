@@ -28,6 +28,7 @@ package org.niis.xroad.ds.issuance.application;
 
 import org.eclipse.edc.boot.system.DefaultServiceExtensionContext;
 import org.eclipse.edc.boot.system.DependencyGraph;
+import org.eclipse.edc.identityhub.protocols.dcp.issuer.DcpIssuerProfilesExtension;
 import org.eclipse.edc.runtime.core.RuntimeCoreServicesExtension;
 import org.eclipse.edc.runtime.core.RuntimeDefaultCoreServicesExtension;
 import org.eclipse.edc.spi.monitor.ConsoleMonitor;
@@ -36,6 +37,7 @@ import org.eclipse.edc.spi.system.configuration.ConfigFactory;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.niis.xroad.ds.issuance.identity.XRoadIssuerHostnameExtension;
+import org.niis.xroad.ds.issuance.profile.XRoadDcpProfileExtension;
 import org.niis.xroad.edc.extension.bridge.XRoadTlsOkHttpClientExtension;
 
 import java.util.List;
@@ -50,6 +52,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ExtensionOrderTest {
 
+    private static final String X_ROAD_FIRST = "X-Road first";
+    private static final String EDC_FIRST = "EDC first";
+
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void xRoadOkHttpClientExtensionSortsAfterEdcOkHttpClientProvider(boolean xRoadFirst) {
@@ -60,7 +65,7 @@ class ExtensionOrderTest {
 
         assertThat(sorted.indexOf(xRoad))
                 .as("the X-Road OkHttpClient provider must be registered after EDC's, in input order %s",
-                        xRoadFirst ? "X-Road first" : "EDC first")
+                        xRoadFirst ? X_ROAD_FIRST : EDC_FIRST)
                 .isGreaterThan(sorted.indexOf(edc));
     }
 
@@ -74,8 +79,22 @@ class ExtensionOrderTest {
 
         assertThat(sorted.indexOf(xRoad))
                 .as("the X-Road Hostname provider must be registered after EDC's, in input order %s",
-                        xRoadFirst ? "X-Road first" : "EDC first")
+                        xRoadFirst ? X_ROAD_FIRST : EDC_FIRST)
                 .isGreaterThan(sorted.indexOf(edc));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void xRoadDcpProfileExtensionSortsBeforeEdcIssuerProfilesExtension(boolean xRoadFirst) {
+        var edc = new DcpIssuerProfilesExtension();
+        var xRoad = new XRoadDcpProfileExtension();
+
+        var sorted = sort(xRoadFirst ? List.of(xRoad, edc) : List.of(edc, xRoad));
+
+        assertThat(sorted.indexOf(xRoad))
+                .as("the X-Road DCP profile must be registered before EDC reads the issuer profiles, in input order %s",
+                        xRoadFirst ? X_ROAD_FIRST : EDC_FIRST)
+                .isLessThan(sorted.indexOf(edc));
     }
 
     private static List<ServiceExtension> sort(List<ServiceExtension> extensions) {

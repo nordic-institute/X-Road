@@ -48,6 +48,7 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
+import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketException;
 import java.util.List;
@@ -193,7 +194,16 @@ class OpMonitorRpcServerTest {
                 .flatMap(NetworkInterface::inetAddresses)
                 .filter(Inet4Address.class::isInstance)
                 .filter(address -> !address.isLoopbackAddress() && !address.isLinkLocalAddress())
+                .filter(OpMonitorRpcServerTest::acceptsConnections)
                 .findFirst();
+    }
+
+    private static boolean acceptsConnections(InetAddress address) {
+        try (var probe = new ServerSocket(0, 1, address)) {
+            return canConnect(address, probe.getLocalPort());
+        } catch (IOException _) {
+            return false;
+        }
     }
 
     private static boolean isUp(NetworkInterface networkInterface) {

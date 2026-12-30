@@ -7,7 +7,7 @@
 
 metrics = "4.2.40"
 jersey = "4.0.3"
-jetty = "12.1.15"
+jetty = "12.1.16"
 jaxb = "4.0.9"
 hibernate = "7.4.16.Final"
 bytebuddy = "1.18.17"
@@ -46,9 +46,9 @@ postgresql = "42.7.15"
 testAllure = "2.34.0"
 shadowPlugin = "9.6.1"
 owaspDependencyCheck = "13.0.0"
-edc = "1.0.0-RC9"
+edc = "1.0.0"
 carbon-did = "0.10.0"
-nimbus = "10.10"
+nimbus = "10.11.1"
 opentelemetry-javaagent = "2.33.1"
 opentelemetry-sdk-testing = "1.68.0"
 
@@ -59,8 +59,8 @@ jetty-server = { module = "org.eclipse.jetty:jetty-server", version.ref = "jetty
 jetty-http = { module = "org.eclipse.jetty:jetty-http", version.ref = "jetty" }
 jetty-xml = { module = "org.eclipse.jetty:jetty-xml", version.ref = "jetty" }
 jetty-ee11-servlet = { module = "org.eclipse.jetty.ee11:jetty-ee11-servlet", version.ref = "jetty" }
-# EDC itself targets the EE10 servlet API; version pinned to the root build's
-# org.eclipse.jetty.ee10:jetty-ee10-servlet resolution override (CVE-2026-2332, CVE-2026-5795).
+# EDC itself targets the EE10 servlet API; the root build forces every Jetty module
+# to the jetty version above (CVE-2026-2332, CVE-2026-5795).
 jetty-ee10-servlet = { module = "org.eclipse.jetty.ee10:jetty-ee10-servlet", version.ref = "jetty" }
 
 jersey-container-servlet = { module = "org.glassfish.jersey.containers:jersey-container-servlet", version.ref = "jersey" }
@@ -287,7 +287,6 @@ edc-core-policy-monitor = { module = "org.eclipse.edc:policy-monitor-core", vers
 edc-configuration-filesystem = { module = "org.eclipse.edc:configuration-filesystem", version.ref = "edc" }
 edc-core-connector = { module = "org.eclipse.edc:connector-core", version.ref = "edc" }
 edc-core-security = { module = "org.eclipse.edc:security-core", version.ref = "edc" }
-edc-core-sql-bootstrapper = { module = "org.eclipse.edc:sql-bootstrapper", version.ref = "edc" }
 edc-core-participantcontext-config = { module = "org.eclipse.edc:participant-context-config-core", version.ref = "edc" }
 
 edc-store-participantcontext-config-sql = { module = "org.eclipse.edc:participantcontext-config-store-sql", version.ref = "edc" }

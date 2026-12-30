@@ -47,8 +47,6 @@ xroad:
       # StsClientTokenGeneratorService over the unwrapped embedded service instead.
       # StsApiConfigurationExtension is excluded because it injects the stock EDC JettyService, which is not on
       # the classpath. XRoadStsApiConfigurationExtension registers the same STS port mapping and version info.
-      # SqlSchemaBootstrapperExtension is excluded so that no EDC code can create tables;
-      # XRoadNoOpSqlSchemaBootstrapperExtension provides the SqlSchemaBootstrapper the SQL stores inject.
       # WebDidExtension is excluded so that IssuerDataExtension registers the stock web DID resolver
       # next to its own issuer DID resolver.
       # IdentityDidCoreExtension is excluded so that IssuerDataIdentityDidCoreExtension provides the DID resolver
@@ -56,7 +54,6 @@ xroad:
       excluded-service-extensions: >-
         org.eclipse.edc.iam.decentralizedclaims.sts.StsClientTokenGeneratorExtension,
         org.eclipse.edc.api.iam.decentralizedclaims.sts.StsApiConfigurationExtension,
-        org.eclipse.edc.sql.bootstrapper.SqlSchemaBootstrapperExtension,
         org.eclipse.edc.iam.did.web.WebDidExtension,
         org.eclipse.edc.iam.did.IdentityDidCoreExtension
   ds:

@@ -68,7 +68,7 @@ message CreateCredentialDefinitionReq {
   string participant_context_id = 1;
   string credential_definition_id = 2;
   string credential_type = 3;
-  string format = 4;
+  string profile = 4;
   string json_schema = 5;
   string json_schema_url = 6;
   int64 validity_seconds = 7;

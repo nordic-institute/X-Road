@@ -32,7 +32,6 @@ import org.eclipse.edc.participantcontext.spi.config.model.ParticipantContextCon
 import org.eclipse.edc.participantcontext.spi.config.service.ParticipantContextConfigService;
 import org.eclipse.edc.participantcontext.spi.service.ParticipantContextService;
 import org.eclipse.edc.participantcontext.spi.types.ParticipantContext;
-import org.eclipse.edc.spi.result.ServiceFailure;
 import org.niis.xroad.common.rpc.server.RpcResponseHandler;
 import org.niis.xroad.edc.controlplane.provisioning.proto.ControlPlaneProvisioningServiceGrpc;
 import org.niis.xroad.edc.controlplane.provisioning.proto.CreateParticipantContextReq;
@@ -47,8 +46,8 @@ import org.niis.xroad.edc.extension.catalog.CatalogCacheInvalidator;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PARTICIPANT_CONTEXT_FAILED;
 import static org.niis.xroad.common.core.exception.ErrorCode.DSP_PROVISIONING_FAILED;
-import static org.niis.xroad.edc.extension.rpc.EdcProvisioningHelper.failure;
 import static org.niis.xroad.edc.extension.rpc.EdcProvisioningHelper.requireSuccessOrConflict;
+import static org.niis.xroad.edc.extension.rpc.EdcProvisioningHelper.requireSuccessOrNotFound;
 import static org.niis.xroad.edc.extension.rpc.EdcProvisioningHelper.validateManifestFields;
 
 /**
@@ -67,7 +66,6 @@ class ControlPlaneProvisioningGrpcService extends ControlPlaneProvisioningServic
 
     private final ParticipantContextService participantContextService;
     private final ParticipantContextConfigService participantContextConfigService;
-    private final ParticipantContextConfigDeleter participantContextConfigDeleter;
     private final CatalogCacheInvalidator catalogCacheInvalidator;
     private final RpcResponseHandler responseHandler;
 
@@ -130,12 +128,10 @@ class ControlPlaneProvisioningGrpcService extends ControlPlaneProvisioningServic
     private DeleteParticipantContextResp deleteParticipantContextInternal(DeleteParticipantContextReq request) {
         var participantContextId = request.getParticipantContextId();
 
-        var result = participantContextService.deleteParticipantContext(participantContextId);
-        if (result.failed() && result.reason() != ServiceFailure.Reason.NOT_FOUND) {
-            throw failure(DSP_PROVISIONING_FAILED, participantContextId, result.getFailureDetail());
-        }
-
-        participantContextConfigDeleter.deleteByParticipantContextId(participantContextId);
+        requireSuccessOrNotFound(participantContextService.deleteParticipantContext(participantContextId),
+                DSP_PROVISIONING_FAILED, participantContextId);
+        requireSuccessOrNotFound(participantContextConfigService.delete(participantContextId),
+                DSP_PROVISIONING_FAILED, participantContextId);
 
         return DeleteParticipantContextResp.getDefaultInstance();
     }

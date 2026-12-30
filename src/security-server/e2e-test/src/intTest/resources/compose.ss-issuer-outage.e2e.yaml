@@ -7,3 +7,6 @@ services:
   ds-identity-hub:
     environment:
       - EDC_DID_RESOLVER_CACHE_EXPIRY=3000
+      # Revocation cache time in ms (EDC default 900000); 1 ms as for the control plane, so the maximum age 0 refuses
+      # a status list copy at once, also one downloaded shortly before the outage.
+      - EDC_IAM_CREDENTIAL_REVOCATION_CACHE_VALIDITY=1

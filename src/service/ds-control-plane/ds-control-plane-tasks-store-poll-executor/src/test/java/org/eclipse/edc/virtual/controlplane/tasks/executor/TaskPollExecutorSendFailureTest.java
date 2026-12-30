@@ -280,7 +280,7 @@ class TaskPollExecutorSendFailureTest {
     }
 
     private boolean taskStoreEmpty() {
-        return taskStore.fetchForUpdate(QuerySpec.max()).isEmpty();
+        return taskStore.fetchForUpdate(QuerySpec.none()).isEmpty();
     }
 
     private boolean isTerminated(ContractNegotiation negotiation) {
