@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.0
+Version: 1.2
 Doc. ID: IG-SS-RHEL-8
 
 ---
@@ -12,6 +12,8 @@ Doc. ID: IG-SS-RHEL-8
 | Date       | Version | Description     | Author        |
 |------------|---------|-----------------|---------------|
 | 06.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| 14.12.2026 | 1.1     | Use the Connector package names | Egidijus Milierius |
+| 30.12.2026 | 1.2     | Refer to the X-Road 8 guides instead of the X-Road 7 guides | Eneli Reimets |
 
 ## License
 
@@ -734,11 +736,7 @@ sudo dnf makecache
 
 ### 4.5 ERROR: Upgrade Supported from Version X.Y.Z or Newer
 
-The following error message may come up during the Security Server upgrade:
-
-`ERROR: Upgrade supported from version 7.8.0 or newer.`
-
-The upgrade check of the package compares the major and minor numbers of the installed X-Road version with the last supported version 7.8.0. The installed X-Road version is older than 7.8. Upgrade the Security Server to X-Road 7.8 first and then to X-Road 8. For the upgrade steps, see the [Security Server Upgrade Guide](ig-ss_x-road_v8_security_server_upgrade_guide.md).
+This error is the same on RHEL and on Ubuntu. See section [4.4](ig-ss_x-road_v8_security_server_installation_guide.md#44-error-upgrade-supported-from-version-xyz-or-newer) of the Security Server Installation Guide for Ubuntu.
 
 ## Annex A Security Server Default Database Properties
 

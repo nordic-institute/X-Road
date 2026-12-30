@@ -572,7 +572,7 @@ Security Server Sidecar provides built-in support for hardware security tokens, 
     docker exec <sidecar container name> /usr/share/xroad/scripts/db_property.sh set xroad.signer.modules '{"<module id>":{"library":"<path to PKCS#11 library>"}}' --yes
     ```
 
-    * More information on the JSON document's fields can be found in the [Security Server Installation Guide](../Manuals/ig-ss_x-road_v6_security_server_installation_guide.md#210-installing-the-support-for-hardware-tokens).
+    * More information on the JSON document's fields can be found in the [X-Road 8 Registry Proxy Manual, section 2.7 Hardware Tokens](../Manuals/ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens).
 3. Restarting the Security Service Sidecar container might be required:
 
     ```bash
@@ -711,7 +711,7 @@ However, due to a newer PostgreSQL version (16, previously 12) used in new sidec
     sudo -iu xroad /usr/share/xroad/scripts/restore_xroad_proxy_configuration.sh -F -f <backup file>
   ```
 
-See [IG-SS](#Ref_IG-SS) for backup and restore details.
+See [UG-SS](#Ref_UG-SS) chapter [13 Back up and restore](../Manuals/ug-ss_x-road_6_security_server_user_guide.md#13-back-up-and-restore) for backup and restore details.
 
 ### 4.3 Upgrading from version 7.8.3 to 8.0.0
 

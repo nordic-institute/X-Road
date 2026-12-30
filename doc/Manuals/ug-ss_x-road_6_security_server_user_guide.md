@@ -159,7 +159,7 @@ Doc. ID: UG-SS
 | 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 | 21.12.2026 | 2.129   | The log files in [17.1 System Services](#171-system-services) are named after the services: `confclient.log`, `opmonitor.log`, `auxiliary-service.log`, `clientproxy-access.log`, `serverproxy-access.log` and `proxy-ui-api-access.log` | Justas Samuolis      |
 | 23.12.2026 | 2.130   | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                     | Eneli Reimets        |
-| 29.12.2026 | 2.131   | Described the initial configuration wizard in section [2.5](#25-initial-configuration)                                                                                                                                                  | Eneli Reimets        |
+| 30.12.2026 | 2.131   | Described the initial configuration wizard in section [2.5](#25-initial-configuration)                                                                                                                                                  | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->

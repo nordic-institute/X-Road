@@ -24,7 +24,7 @@ Doc. ID: IG-SS-8
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 | 09.12.2026 | 1.11    | Updated guide requirements and installation steps                                                  | Stefan Cvetkovski |
 | 14.12.2026 | 1.12    | Use the Connector package names                                                                    | Egidijus Milierius |
-| 29.12.2026 | 1.13    | Added section 2.11 about hardware tokens and the backup encryption sentence in section 3           | Eneli Reimets     |
+| 30.12.2026 | 1.13    | Added section 2.11 about hardware tokens and the backup encryption sentence in section 3           | Eneli Reimets     |
 
 ## License
 
@@ -621,17 +621,7 @@ The daemon cannot run before the host is configured, so its first start after th
 
 ### 2.11 Installing the Support for Hardware Tokens
 
-The Security Server supports hardware security tokens (smartcard, USB token, Hardware Security Module). The X-Road packages include the support, so no additional package is installed. To use a hardware token, act as follows.
-
-1. Install and configure a PKCS\#11 driver for the hardware token according to the manufacturer's instructions.
-
-2. Add the module to the `xroad.signer.modules` configuration property. The settings of a module and the `db_property.sh` commands are described in section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the X-Road 8: Registry Proxy Manual.
-
-3. Restart the `xroad-signer` service. The signer reads the module configuration only at startup.
-
-   ```bash
-   sudo systemctl restart xroad-signer
-   ```
+The Security Server supports hardware security tokens (smartcard, USB token, Hardware Security Module). The X-Road packages include the support, so no additional package is installed. The steps to configure a hardware token are the same as for the Registry Proxy. See section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the X-Road 8: Registry Proxy Manual.
 
 The authentication keys of the Security Server exist only on the software token. They cannot be generated on a hardware token, see section [3.2.1](ug-ss_x-road_6_security_server_user_guide.md#321-generating-an-authentication-key) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
