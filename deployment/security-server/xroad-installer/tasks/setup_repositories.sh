@@ -137,10 +137,7 @@ repo_gpgcheck=0
 EOF
     log_info "Repository configuration added to $xroad_repo_file"
   else
-#    local rhel_major_version
-#    rhel_major_version=$(source /etc/os-release; echo ${VERSION_ID%.*})
-#    local repo_url="${XROAD_REPO_BASE_URL}/${XROAD_REPO_MAIN}/rhel/${rhel_major_version}/current"
-    local repo_url="${XROAD_REPO_URL_OVERRIDE:-$XROAD_REPO_BASE_URL/$XROAD_REPO_MAIN}"
+    local repo_url="${XROAD_REPO_URL_OVERRIDE:-$XROAD_REPO_BASE_URL/$XROAD_REPO_MAIN/rhel/${OS_VERSION_ID%%.*}/current}"
     log_message "Adding X-Road repository: $repo_url"
     if dnf config-manager --add-repo "$repo_url"; then
       log_info "X-Road repository added successfully"

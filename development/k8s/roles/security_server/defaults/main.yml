@@ -5,7 +5,7 @@ kubeconfig_path: "{{ lookup('env', 'HOME') }}/.kube/config"
 postgres_image: "ghcr.io/cloudnative-pg/postgresql:18.3-system-trixie"
 
 security_server_chart_repo: ""
-security_server_chart: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts/security-server"
+security_server_chart: "{{ playbook_dir }}/../../../deployment/security-server/k8s/charts/connector"
 security_server_chart_version: ""
 
 xroad_image_registry: ""
@@ -90,7 +90,7 @@ signer_hsm_enabled: false
 signer_hsm_image: ss-signer-with-hsm
 
 # Per-release softtoken-signer toggle (chart's services.softtoken-signer.replicas — see
-# security-server chart values.yaml). Off by default: the chart renders no softtoken-signer
+# connector chart values.yaml). Off by default: the chart renders no softtoken-signer
 # workload and proxy's env is unchanged. Set true for a single Security Server release (e.g.
 # e2e's ss0) that should sign soft-token-based keys through the split-out process instead of
 # co-located in `signer` — mirroring compose's E2eEnvSetup ss0=softtoken-signer / ss1=HSM split.

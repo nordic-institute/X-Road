@@ -29,7 +29,7 @@ import { page } from 'vitest/browser';
 import { HttpResponse } from 'msw';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 
 // VITE_AUTH_URL in the dev .env is https://localhost:8080 — axiosAuth posts to that origin.
 const authBaseUrl = 'https://localhost:8080';

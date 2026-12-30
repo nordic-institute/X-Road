@@ -23,8 +23,8 @@ intTestComposeEnv {
 
   images(
     "OPENBAO_DEV_IMG" to "openbao-dev",
-    "DB_INIT_IMG" to "ss-db-init",
-    "OP_MONITOR_IMG" to "ss-op-monitor"
+    "DB_INIT_IMG" to "connector-db-init",
+    "OP_MONITOR_IMG" to "connector-op-monitor"
   )
 }
 

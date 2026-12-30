@@ -21,10 +21,10 @@ USAGE:
     ./publish.sh [chart...] [options]
 
 CHARTS:
-    security-server         Security Server chart
-    openbao-init           OpenBao initialization chart
+    connector               Connector chart
+    openbao-init            OpenBao initialization chart
     external-service-bridge External service bridge chart
-    configuration-proxy     Configuration Proxy chart
+    registry-proxy          Registry Proxy chart
     xroad-common            Shared helpers library chart
 
 OPTIONS:
@@ -84,11 +84,11 @@ done
 
 # Paths relative to the repo root
 CHARTS=(
-    "deployment/security-server/k8s/charts/security-server"
+    "deployment/security-server/k8s/charts/connector"
     "deployment/security-server/k8s/charts/openbao-init"
     "development/k8s/charts/external-service-bridge"
     "deployment/k8s/charts/xroad-common"
-    "deployment/k8s/charts/configuration-proxy"
+    "deployment/k8s/charts/registry-proxy"
 )
 
 # Determine registry and defaults
@@ -179,10 +179,7 @@ FAILED_CHARTS=0
 # Process each chart
 for chart_rel_path in "${CHARTS[@]}"; do
     CHART_PATH="${CHARTS_BASE_DIR}/${chart_rel_path}"
-    chart="$(basename "$chart_rel_path")"
 
-    log_info "Processing chart: $chart"
-    
     if [[ ! -d "$CHART_PATH" ]]; then
         log_error "  Chart directory not found: $CHART_PATH"
         FAILED_CHARTS=$((FAILED_CHARTS + 1))
@@ -194,6 +191,9 @@ for chart_rel_path in "${CHARTS[@]}"; do
         FAILED_CHARTS=$((FAILED_CHARTS + 1))
         continue
     fi
+
+    chart="$(awk '/^name:/ { print $2; exit }' "$CHART_PATH/Chart.yaml")"
+    log_info "Processing chart: $chart"
     
     # Update Chart.yaml with new versions
     log_info "  Updating Chart.yaml versions..."

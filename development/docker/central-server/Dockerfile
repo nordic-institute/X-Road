@@ -20,7 +20,7 @@ RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf 
   && adduser --quiet --system --uid 998 --home /var/lib/postgresql --no-create-home --shell /bin/bash --group postgres \
   && adduser --quiet --system --uid 999 --home /var/lib/xroad --no-create-home --shell /bin/bash --group xroad \
   && useradd -m xrd -s /usr/sbin/nologin -p '$6$AIURgrss2iB0xp/l$hz1/VmkIUoPEi..nyU9r.3Y4VCgGmWQyLBKCg7yRLUW9hCgjLOWV7s.6ZtTQ6CzuVw.k0mN4Hig0pkY7FH7Zz0' \
-  && echo "xroad-center xroad-common/username string xrd" | debconf-set-selections \
+  && echo "xroad-registry-core xroad-common/username string xrd" | debconf-set-selections \
   && apt-get -qq install --no-install-recommends postgresql postgresql-contrib \
   && apt-get -qq clean \
   && rm -rf var/lib/apt/lists/*
@@ -48,7 +48,7 @@ RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf 
   # Install
   && pg_ctlcluster 18 main start \
   && apt-get -qq update \
-  && apt-get -qq install xroad-centralserver \
+  && apt-get -qq install xroad-registry \
   && dpkg -s xroad-secret-store-local >/dev/null \
   && pg_ctlcluster 18 main stop \
   # Clean up
@@ -75,7 +75,7 @@ RUN --mount=type=secret,id=mirror_netrc,target=/etc/apt/auth.conf.d/mirror.conf 
   # Install
   && pg_ctlcluster 18 main start \
   && apt-get -qq update \
-  && apt-get -qq install xroad-centralserver \
+  && apt-get -qq install xroad-registry \
   && dpkg -s xroad-secret-store-local >/dev/null \
   && pg_ctlcluster 18 main stop \
   # Clean up
@@ -101,7 +101,7 @@ RUN { nginx -s stop ||:; } \
   && rm -f /root/etc/xroad/services/local.properties \
      /root/etc/xroad/conf.d/local.ini \
      /root/etc/xroad/db.properties \
-  && dpkg-query --showformat='${Version}' --show xroad-center >/root/VERSION \
+  && dpkg-query --showformat='${Version}' --show xroad-registry-core >/root/VERSION \
   && cp /root/VERSION /etc/xroad/VERSION \
   && chmod 0755 /usr/share/xroad/scripts/verify_external_configuration.sh \
   # Clean up

@@ -50,9 +50,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.SQLException;
-import java.util.EnumSet;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.List;
 
 import static org.niis.xroad.common.core.exception.ErrorCode.INTERNAL_ERROR;
 
@@ -118,10 +116,6 @@ public class LegacyConfigMigrationCLI {
 
     static final String SIGNER_AUTOLOGIN_ENABLED_KEY = "xroad.signer.autologin.enabled";
 
-    private static final Set<Command> CENTRAL_SERVER_COMMANDS = EnumSet.of(
-            Command.NODE_NAME, Command.VALIDATE, Command.SIGNER_DEVICES, Command.INI_TO_DB, Command.KEYCONF,
-            Command.SIGNER_TOKEN_PINS);
-
     public static void main(String[] args) {
         if (args.length == 0) {
             showHelp();
@@ -144,7 +138,9 @@ public class LegacyConfigMigrationCLI {
     private static InstallationOption resolveInstallation(Command command, String[] args) {
         try {
             InstallationOption installationOption = InstallationOption.extract(shiftArgs(args));
-            requireSupportedCommand(command, args[0], installationOption.installationType());
+            InstallationType installation = installationOption.installationType();
+            requireSupportedCommand(command, args[0], installation);
+            requireNodeOptionApplicable(installation, installationOption.remainingArgs());
             return installationOption;
         } catch (MigrationException e) {
             log.error(e.getMessage());
@@ -156,16 +152,19 @@ public class LegacyConfigMigrationCLI {
         if (!isSupported(command, installation)) {
             throw new MigrationException("Command '%s' is not supported with %s=%s (%s); supported commands: %s".formatted(
                     commandName, InstallationOption.OPTION, installation.getCode(), installation.getDisplayName(),
-                    centralServerCommandNames()));
+                    installation.getCommandRule().describe()));
+        }
+    }
+
+    private static void requireNodeOptionApplicable(InstallationType installation, List<String> args) {
+        if (!installation.isNodeOptionApplicable() && NodeOption.isGiven(args)) {
+            throw new MigrationException("%s does not apply with %s=%s (%s)".formatted(
+                    NodeOption.OPTION, InstallationOption.OPTION, installation.getCode(), installation.getDisplayName()));
         }
     }
 
     static boolean isSupported(Command command, InstallationType installation) {
-        return installation != InstallationType.CENTRAL_SERVER || CENTRAL_SERVER_COMMANDS.contains(command);
-    }
-
-    private static String centralServerCommandNames() {
-        return CENTRAL_SERVER_COMMANDS.stream().map(c -> c.name).collect(Collectors.joining(", "));
+        return installation.allowsCommand(command.name);
     }
 
     private static void run(Command command, InstallationType installation, String[] args) {
@@ -218,12 +217,14 @@ public class LegacyConfigMigrationCLI {
                 Usage: migration-cli <command> [options]
 
                 Options:
-                  --installation=ss|cs           Product the tool runs on (default: ss). Given after the command name.
+                  --installation=ss|cs|cp        Product the tool runs on (default: ss). Given after the command name.
                                                  cs reads the Central Server db.properties keys and allows only
                                                  these commands: %s.
+                                                 cp reads the Configuration Proxy db.properties keys and allows
+                                                 only these commands: %s.
                   --node <name>                  Cluster node the migrated data belongs to (default: node_0), used by
                                                  keyconf and signer-token-pins. Central Server: the [node] name
-                                                 in node.ini.
+                                                 in node.ini. Not accepted with --installation=cp.
 
                 Commands:
                   validate                       Check for probable migration issues
@@ -308,7 +309,8 @@ public class LegacyConfigMigrationCLI {
                       - A blank or missing ha-node-name changes nothing
                       - A name that breaks the node name rule stops the tool before any write
                       - A different name already in node.ini stops the tool before any write
-                """.formatted(centralServerCommandNames()));
+                """.formatted(InstallationType.CENTRAL_SERVER.getCommandRule().describe(),
+                InstallationType.CONFIGURATION_PROXY.getCommandRule().describe()));
         showRemainingHelp();
     }
 
@@ -391,6 +393,7 @@ public class LegacyConfigMigrationCLI {
                   migration-cli file-to-db /etc/xroad/conf.d/acme.yml /etc/xroad/db.properties xroad.acme proxy-ui-api
                   migration-cli ini-to-db /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
                   migration-cli ini-to-db --installation=cs /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
+                  migration-cli ini-to-db --installation=cp /etc/xroad/conf.d/local.ini /etc/xroad/db.properties
                   migration-cli properties-to-db /etc/xroad/conf.d/local.properties /etc/xroad/db.properties proxy-ui-api
                   migration-cli set-property /etc/xroad/db.properties xroad.proxy.batch-signing-enabled true
                   migration-cli signer-token-pins

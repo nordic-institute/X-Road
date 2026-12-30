@@ -59,7 +59,7 @@ Common URLs after a successful start:
 - Central Server admin UI: <https://xrd-cs.lxd:4000/>
 - Security Server admin UI (per SS): <https://xrd-ss0.lxd:4000/>, <https://xrd-ss1.lxd:4000/>
 - Test CA web: <http://xrd-ca.lxd:8888/testca/>
-- Configuration Proxy: <http://xrd-cp.lxd/>
+- Registry Proxy: <http://xrd-cp.lxd/>
 
 ### Cluster profile
 

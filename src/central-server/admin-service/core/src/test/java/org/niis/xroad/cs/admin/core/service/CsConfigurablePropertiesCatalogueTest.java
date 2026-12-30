@@ -156,9 +156,9 @@ class CsConfigurablePropertiesCatalogueTest {
     @Test
     void everyExposedPropertyResolvesToItsRestartTarget() {
         var restartByScope = Map.of(
-                "admin-service", services("xroad-center"),
-                "management-service", services("xroad-center-management-service"),
-                "registration-service", services("xroad-center-registration-service"),
+                "admin-service", services("xroad-registry-core"),
+                "management-service", services("xroad-registry-management-service"),
+                "registration-service", services("xroad-registry-registration-service"),
                 "signer", services("xroad-signer"),
                 COMMON_SCOPE, new Restart(ConfigurablePropertyRestartPolicy.ALL_SERVICES, List.of()));
 

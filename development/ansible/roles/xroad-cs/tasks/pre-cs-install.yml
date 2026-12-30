@@ -42,7 +42,7 @@
 
 # ---------------------------------------------------------------------------
 # 3. HA node name. Per-node identity read from node.ini by the launcher script;
-#    it has to exist before the first start of xroad-center.
+#    it has to exist before the first start of xroad-registry-core.
 # ---------------------------------------------------------------------------
 - name: write the HA node name to node.ini
   ini_file:

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ns3:keyConf xmlns:ns2="http://x-road.eu/xsd/identifiers" xmlns:ns3="http://x-road.eu/xsd/xroad.xsd">
+    <device>
+        <deviceType>softToken</deviceType>
+        <friendlyName>softToken-0</friendlyName>
+        <id>0</id>
+        <pinIndex>0</pinIndex>
+        <key>
+            <friendlyName>Anchor signing key</friendlyName>
+            <label>Anchor signing key</label>
+            <keyId>E67CCA8E9B3DA52DB740CDCDC0926F356F431063</keyId>
+            <publicKey>MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8jWpRCjP+NCTTHdpab5DjCzt4Yi5KQi48vz6yjLAR4A5WhoN4PDi9sienylWQrXATT5ajjTlHaDEPcW8q0elUfD8f1wWqv/uGswfd4PHbydMNntRqyu1CobGFQrAwxr6a4Ikhv785q5aLxI/F3Ub161diubYC7/EEeTJJEmVpiv21M60z27PcGI14g0hbUKQEGyukWQCvpcXDxZCSLJORhwMVScQ/JF81uDOHCYp9lw5X1nbddCryPRrGzYr45tOU+3mUwU/Og4UTQSOua1z19brS7YpgvGBhMOp5F9sJYYgQGZXXWy5HGeiJu5oVeWPhxUFQaxTVguhkEZY5OVCzQIDAQAB</publicKey>
+            <signMechanismName>CKM_RSA_PKCS</signMechanismName>
+        </key>
+    </device>
+</ns3:keyConf>

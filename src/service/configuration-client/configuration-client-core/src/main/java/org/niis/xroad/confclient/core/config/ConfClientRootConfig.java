@@ -30,6 +30,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Provider;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.niis.xroad.common.properties.NodeProperties;
 import org.niis.xroad.common.properties.config.DeploymentMode;
 import org.niis.xroad.common.properties.config.XRoadConfig;
 import org.niis.xroad.common.properties.config.impl.XRoadConfigBuilder;
@@ -46,11 +47,13 @@ import org.niis.xroad.confclient.common.globalconf.FileBasedProvider;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepository;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryImpl;
 import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryNoopImpl;
+import org.niis.xroad.confclient.common.repository.GlobalConfSourceLocationRepositoryReadOnlyImpl;
 import org.niis.xroad.confclient.common.service.ConfigurationClient;
 import org.niis.xroad.confclient.common.service.ConfigurationClientService;
 import org.niis.xroad.confclient.common.service.ConfigurationDownloader;
 import org.niis.xroad.confclient.common.service.HttpUrlConnectionConfigurer;
 import org.niis.xroad.confclient.core.globalconf.DBBasedProvider;
+import org.niis.xroad.confclient.core.globalconf.DBBasedReadOnlyProvider;
 import org.niis.xroad.globalconf.util.FSGlobalConfValidator;
 
 import javax.sql.DataSource;
@@ -103,7 +106,9 @@ public class ConfClientRootConfig {
         return switch (configurationClientProperties.configurationAnchorStorage()) {
             case FILE -> new FileBasedProvider(configurationClientProperties.configurationAnchorFile(),
                     xRoadConfig.value(TEMP_FILES_PATH));
-            case DB -> new DBBasedProvider(dataSource.get());
+            case DB -> NodeProperties.isSecondaryNode()
+                    ? new DBBasedReadOnlyProvider(dataSource.get())
+                    : new DBBasedProvider(dataSource.get());
         };
     }
 
@@ -113,7 +118,9 @@ public class ConfClientRootConfig {
                 .getOptionalValue("quarkus.datasource.active", Boolean.class)
                 .orElse(true);
         if (dataSourceActive && dataSource.get() != null) {
-            return new GlobalConfSourceLocationRepositoryImpl(dataSource.get());
+            return NodeProperties.isSecondaryNode()
+                    ? new GlobalConfSourceLocationRepositoryReadOnlyImpl(dataSource.get())
+                    : new GlobalConfSourceLocationRepositoryImpl(dataSource.get());
         }
         return new GlobalConfSourceLocationRepositoryNoopImpl();
     }

@@ -32,7 +32,7 @@ import { HttpResponse } from 'msw';
 import { useAppState } from '@niis/shared-ui';
 import { renderRoute } from '../setup/render-route';
 import { specHttp } from '../setup/spec-http';
-import { worker } from '../setup/browser-setup';
+import { worker } from '../setup/msw-worker';
 import { useClients } from '@/store/modules/clients';
 import { useUser } from '@/store/modules/user';
 

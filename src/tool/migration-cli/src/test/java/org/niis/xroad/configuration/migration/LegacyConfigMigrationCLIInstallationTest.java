@@ -32,6 +32,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -74,13 +75,44 @@ class LegacyConfigMigrationCLIInstallationTest {
     @ParameterizedTest
     @ValueSource(strings = {"acme-account-keys", "configuration-anchor", "config", "set-property"})
     void shouldRejectCommandOutsideTheCentralServerAllowListBeforeAnyMigrationWork(String command) throws IOException {
-        String[] args = argsThatWouldRunIfAllowed(command);
+        String[] args = argsThatWouldRunIfAllowed(command, "--installation=cs");
 
         assertThatThrownBy(() -> LegacyConfigMigrationCLI.main(args))
                 .isInstanceOf(MigrationException.class)
                 .hasMessageContaining("'" + command + "'")
                 .hasMessageContaining("Central Server")
                 .hasMessageContaining("--installation=cs")
+                .hasMessageNotContaining("Migration failed");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"acme-account-keys", "configuration-anchor", "config", "set-property", "node-name"})
+    void shouldRejectCommandOutsideTheConfigurationProxySetBeforeAnyMigrationWork(String command) throws IOException {
+        String[] args = argsThatWouldRunIfAllowed(command, "--installation=cp");
+
+        assertThatThrownBy(() -> LegacyConfigMigrationCLI.main(args))
+                .isInstanceOf(MigrationException.class)
+                .hasMessageContaining("'" + command + "'")
+                .hasMessageContaining("Configuration Proxy")
+                .hasMessageContaining("--installation=cp")
+                .hasMessageContaining("supported commands: validate, ini-to-db, keyconf, signer-devices, signer-token-pins")
+                .hasMessageNotContaining("Migration failed");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "keyconf, --node, node_1",
+        "signer-token-pins, --node, node_1",
+        "keyconf, --node=node_1,"})
+    void shouldRejectTheNodeOptionForTheConfigurationProxyBeforeAnyWrite(String command, String flag, String value) {
+        String[] args = Stream.of(command, "--installation=cp", flag, value)
+                .filter(Objects::nonNull)
+                .toArray(String[]::new);
+
+        assertThatThrownBy(() -> LegacyConfigMigrationCLI.main(args))
+                .isInstanceOf(MigrationException.class)
+                .hasMessageContaining("--node does not apply")
+                .hasMessageContaining("--installation=cp")
                 .hasMessageNotContaining("Migration failed");
     }
 
@@ -110,7 +142,7 @@ class LegacyConfigMigrationCLIInstallationTest {
 
         assertThatThrownBy(() -> LegacyConfigMigrationCLI.main(args))
                 .isInstanceOf(MigrationException.class)
-                .hasMessageContaining("accepted values: ss, cs")
+                .hasMessageContaining("accepted values: ss, cs, cp")
                 .hasMessageNotContaining("Migration failed");
     }
 
@@ -173,6 +205,17 @@ class LegacyConfigMigrationCLIInstallationTest {
                 .hasMessageContaining("'spring.datasource.url'");
     }
 
+    @Test
+    void shouldUseConfigurationProxyKeysForKeyconfWithTheOption() throws Exception {
+        Path dbProperties = writeProperties("ss-db.properties", "xroad.db.serverconf.hibernate.connection.username=serverconf\n");
+
+        assertThatThrownBy(() -> LegacyConfigMigrationCLI.main(
+                new String[]{"keyconf", "--installation=cp", resource("signer"), dbProperties.toString()}))
+                .isInstanceOf(MigrationException.class)
+                .cause()
+                .hasMessageContaining("'xroad.db.confproxy.hibernate.connection.url'");
+    }
+
     @ParameterizedTest
     @MethodSource("databaseCommands")
     void shouldConstructDbRepositoryForTheSelectedInstallation(
@@ -197,12 +240,12 @@ class LegacyConfigMigrationCLIInstallationTest {
             String resource = "ini-to-db".equals(command) ? "local-test.ini" : "devices.ini";
             return Stream.of(
                     Arguments.of(command, resource, "--installation=cs", InstallationType.CENTRAL_SERVER),
+                    Arguments.of(command, resource, "--installation=cp", InstallationType.CONFIGURATION_PROXY),
                     Arguments.of(command, resource, null, InstallationType.SECURITY_SERVER));
         });
     }
 
-    private String[] argsThatWouldRunIfAllowed(String command) throws IOException {
-        String option = "--installation=cs";
+    private String[] argsThatWouldRunIfAllowed(String command, String option) throws IOException {
         String input = writeProperties("input.properties", "some.key=value\n").toString();
         String db = writeProperties("db.properties", "").toString();
         return switch (command) {

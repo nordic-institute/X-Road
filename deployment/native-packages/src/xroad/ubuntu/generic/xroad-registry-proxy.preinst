@@ -1,0 +1,16 @@
+#!/bin/bash
+set -e
+
+. /usr/share/xroad/scripts/_previous_version.sh
+
+record_previous_version xroad-confproxy xroad-registry-proxy "$1" "${2:-}"
+
+previous=$(previous_version xroad-registry-proxy "${2:-}")
+if [[ -n "$previous" ]] && dpkg --compare-versions "#LAST_SUPPORTED_VERSION#" gt "$previous"; then
+  echo "ERROR: Upgrade supported from #LAST_SUPPORTED_VERSION# or newer" >&2
+  exit 1
+fi
+
+#DEBHELPER#
+
+exit 0

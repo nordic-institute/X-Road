@@ -298,7 +298,8 @@ set_v8_repo_defaults() {
 }
 
 # Prints the X-Road 8 repository of the detected OS family: "URL suite component" on Debian (the suite
-# is the codename given as $1 plus -current), the base URL on RHEL. XROAD_REPO_URL_OVERRIDE wins.
+# is the codename given as $1 plus -current), the URL of the folder rhel/<major>/current on RHEL.
+# XROAD_REPO_URL_OVERRIDE wins.
 # Requires set_v8_repo_defaults to have run.
 v8_repo_url() {
   if [[ -n "${XROAD_REPO_URL_OVERRIDE:-}" ]]; then
@@ -306,7 +307,7 @@ v8_repo_url() {
   elif [[ "$OS_FAMILY" == debian ]]; then
     printf '%s/%s %s-current main\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "$1"
   else
-    printf '%s/%s\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN"
+    printf '%s/%s/rhel/%s/current\n' "$XROAD_REPO_BASE_URL" "$XROAD_REPO_MAIN" "${OS_VERSION_ID%%.*}"
   fi
 }
 
@@ -385,8 +386,31 @@ total_memory_kib() {
   awk '/^MemTotal:/ { print $2 }' /proc/meminfo 2>/dev/null || true
 }
 
-# Security Server country packages. Mirrors the country profile files shipped in the product.
-COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
+# Connector country packages. Mirrors the country profile files shipped in the product.
+COUNTRY_PACKAGES=(xroad-connector-ee xroad-connector-fi xroad-connector-is xroad-connector-fo)
+# The X-Road 7 names of COUNTRY_PACKAGES, in the same order.
+LEGACY_COUNTRY_PACKAGES=(xroad-securityserver-ee xroad-securityserver-fi xroad-securityserver-is xroad-securityserver-fo)
+
+# Prints the current name of a Connector package, mapping an X-Road 7 name.
+current_package_name() {
+  local name="$1" i
+  if [[ "$name" == xroad-securityserver ]]; then
+    echo xroad-connector
+    return 0
+  fi
+  for i in "${!LEGACY_COUNTRY_PACKAGES[@]}"; do
+    if [[ "$name" == "${LEGACY_COUNTRY_PACKAGES[$i]}" ]]; then
+      echo "${COUNTRY_PACKAGES[$i]}"
+      return 0
+    fi
+  done
+  echo "$name"
+}
+
+# Prints the Connector package to install or upgrade: XROAD_SS_PACKAGE, default xroad-connector.
+resolve_ss_package() {
+  current_package_name "${XROAD_SS_PACKAGE:-xroad-connector}"
+}
 
 UPGRADE_STATE_DIR="/var/lib/xroad-upgrade"
 COUNTRY_PACKAGE_STATE_FILE="$UPGRADE_STATE_DIR/country-package.state"
@@ -414,6 +438,16 @@ package_installed_rhel() {
 
 package_installed() {
   execute_by_os package_installed_ubuntu package_installed_rhel "$1"
+}
+
+# Prints the COUNTRY_PACKAGES name of each country package installed under its current or its X-Road 7 name.
+installed_country_packages() {
+  local i
+  for i in "${!COUNTRY_PACKAGES[@]}"; do
+    if package_installed "${COUNTRY_PACKAGES[$i]}" || package_installed "${LEGACY_COUNTRY_PACKAGES[$i]}"; then
+      echo "${COUNTRY_PACKAGES[$i]}"
+    fi
+  done
 }
 
 POSTGRESQL_CLIENT_STREAM="postgresql:16"
@@ -598,11 +632,12 @@ $(package_step_recovery_steps)"
   fi
 }
 
-# Prints the country package recorded before the upgrade, or "none".
+# Prints the current name of the country package recorded before the upgrade, or "none".
+# An earlier wizard version recorded the X-Road 7 name.
 captured_country_package() {
   local country_pkg
   country_pkg=$(read_state_value "$COUNTRY_PACKAGE_STATE_FILE" country_pkg)
-  echo "${country_pkg:-none}"
+  current_package_name "${country_pkg:-none}"
 }
 
 # X-Road units that must NOT auto-start during package upgrade. The two xroad-ds-*
@@ -615,7 +650,7 @@ XROAD_MASK_UNITS=(
   xroad-base.service
   xroad-signer.service
   xroad-confclient.service
-  xroad-confproxy.service
+  xroad-registry-proxy.service
   xroad-proxy.service
   xroad-proxy-ui-api.service
   xroad-monitor.service

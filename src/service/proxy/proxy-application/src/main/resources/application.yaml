@@ -62,7 +62,7 @@ xroad:
         file:
           "clientproxy-access-log":
             enabled: true
-            path: /var/log/xroad/clientproxy_access.log
+            path: /var/log/xroad/clientproxy-access.log
             format: "%s%e%n"
             encoding: utf-8
             rotation:
@@ -71,7 +71,7 @@ xroad:
               rotate-on-boot: false
           "serverproxy-access-log":
             enabled: true
-            path: /var/log/xroad/serverproxy_access.log
+            path: /var/log/xroad/serverproxy-access.log
             format: "%s%e%n"
             encoding: utf-8
             rotation:

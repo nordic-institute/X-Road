@@ -1,7 +1,7 @@
 {{/*
 Common labels — includes a fixed marker label so every rendered resource
 self-identifies as non-production (mirrors the Chart.yaml annotation).
-Identical to the central-server chart's copy — kept per-chart since Helm
+Identical to the registry chart's copy — kept per-chart since Helm
 templates aren't shared across charts without a library chart dependency.
 */}}
 {{- define "xroad.labels" -}}
@@ -43,7 +43,7 @@ spec:
 {{/*
 Deployment template.
 
-Unlike the security-server chart's version, this does not project a
+Unlike the connector chart's version, this does not project a
 rootless/read-only-rootfs securityContext by default: most of these fixtures
 are third-party test-double images with their own user/filesystem
 assumptions. See values.yaml's securityContext comment.

@@ -129,11 +129,15 @@ class DbPropertiesReaderTest {
         "CENTRAL_SERVER, spring.datasource.password",
         "SECURITY_SERVER, xroad.db.serverconf.hibernate.connection.url",
         "SECURITY_SERVER, xroad.db.serverconf.hibernate.connection.username",
-        "SECURITY_SERVER, xroad.db.serverconf.hibernate.connection.password"})
+        "SECURITY_SERVER, xroad.db.serverconf.hibernate.connection.password",
+        "CONFIGURATION_PROXY, xroad.db.confproxy.hibernate.connection.url",
+        "CONFIGURATION_PROXY, xroad.db.confproxy.hibernate.connection.username",
+        "CONFIGURATION_PROXY, xroad.db.confproxy.hibernate.connection.password"})
     void shouldNameFileAndKeyWhenKeyIsMissing(InstallationType installationType, String missingKey) throws IOException {
         String contents = switch (installationType) {
             case CENTRAL_SERVER -> centralServerProperties("");
             case SECURITY_SERVER -> securityServerProperties("");
+            case CONFIGURATION_PROXY -> configurationProxyProperties("");
         };
         Path propertiesPath = writeProperties("db", contents
                 .lines()
@@ -145,6 +149,42 @@ class DbPropertiesReaderTest {
 
         assertTrue(exception.getMessage().contains(propertiesPath.toString()));
         assertTrue(exception.getMessage().contains("'" + missingKey + "'"));
+    }
+
+    @Test
+    void shouldReadConfigurationProxyKeysIncludingSchema() throws IOException {
+        Path propertiesPath = writeProperties("cp", configurationProxyProperties("""
+            xroad.db.confproxy.hibernate.hikari.dataSource.currentSchema=confproxy
+            """));
+
+        DbCredentials credentials =
+                DbPropertiesReader.readForInstallation(propertiesPath, InstallationType.CONFIGURATION_PROXY);
+
+        assertEquals("jdbc:postgresql://127.0.0.1:5432/confproxy", credentials.jdbcUrl());
+        assertEquals("confproxy", credentials.username());
+        assertArrayEquals("cp-secret".toCharArray(), credentials.password());
+        assertEquals("confproxy", credentials.schema());
+    }
+
+    @Test
+    void shouldReturnNoSchemaWhenConfigurationProxySchemaKeyIsAbsent() throws IOException {
+        Path propertiesPath = writeProperties("cp", configurationProxyProperties(""));
+
+        DbCredentials credentials =
+                DbPropertiesReader.readForInstallation(propertiesPath, InstallationType.CONFIGURATION_PROXY);
+
+        assertNull(credentials.schema());
+    }
+
+    @Test
+    void shouldFailOnSecurityServerFileInConfigurationProxyMode() throws IOException {
+        Path propertiesPath = writeProperties("ss", securityServerProperties(""));
+
+        var exception = assertThrows(IllegalStateException.class,
+                () -> DbPropertiesReader.readForInstallation(propertiesPath, InstallationType.CONFIGURATION_PROXY));
+
+        assertTrue(exception.getMessage().contains(propertiesPath.toString()));
+        assertTrue(exception.getMessage().contains("'xroad.db.confproxy.hibernate.connection.url'"));
     }
 
     @Test
@@ -174,6 +214,14 @@ class DbPropertiesReaderTest {
             spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/centerui_production
             spring.datasource.username=centerui
             spring.datasource.password=cs-secret
+            """ + extra;
+    }
+
+    private static String configurationProxyProperties(String extra) {
+        return """
+            xroad.db.confproxy.hibernate.connection.url=jdbc:postgresql://127.0.0.1:5432/confproxy
+            xroad.db.confproxy.hibernate.connection.username=confproxy
+            xroad.db.confproxy.hibernate.connection.password=cp-secret
             """ + extra;
     }
 

@@ -1,0 +1,1 @@
+rm_conffile /etc/xroad/conf.d/centralserver-admin-service-logback.xml 8.0.0 xroad-registry-core

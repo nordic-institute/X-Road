@@ -19,7 +19,7 @@ source "${ROOT_DIR}/scripts/lib/base-script.sh"
 # (test fixtures, stop-gaps) under development/k8s/charts.
 chart_dir() {
     case "$1" in
-        central-server) echo "${ROOT_DIR}/deployment/central-server/k8s/charts/central-server" ;;
+        registry) echo "${ROOT_DIR}/deployment/central-server/k8s/charts/registry" ;;
         e2e-fixtures) echo "${ROOT_DIR}/development/k8s/charts/$1" ;;
         *) echo "${ROOT_DIR}/deployment/security-server/k8s/charts/$1" ;;
     esac
@@ -114,24 +114,70 @@ render_and_assert_snapshot() {
     return "${chart_failed}"
 }
 
+# Image names the build scripts produce: the image_name column of the service
+# list plus the names the dedicated build scripts tag under ${REGISTRY}/.
+built_image_names() {
+    {
+        awk -F, 'NR > 1 && $4 != "-" { print $4 }' "${ROOT_DIR}/scripts/lib/service-config.csv"
+        grep -hoE '\$\{REGISTRY\}/[a-z0-9-]+' "${ROOT_DIR}"/scripts/images/build-*.sh \
+            | sed 's#^\${REGISTRY}/##'
+    } | sort -u
+}
+
+# Image names the charts and the k8s inventory pull: chart `imageName` values
+# and `*_IMAGE` env defaults, and the X-Road image variables of the k8s
+# inventory and the security_server role (third-party images such as
+# `postgres_image` are not built here). A full reference reduces to its bare
+# image name.
+referenced_image_names() {
+    {
+        grep -hE '^[[:space:]]*(imageName|[A-Z_]+_IMAGE):[[:space:]]*[^[:space:]{#]' \
+            "${ROOT_DIR}"/deployment/*/k8s/charts/*/values.yaml \
+            "${ROOT_DIR}"/deployment/k8s/charts/*/values.yaml \
+            "${ROOT_DIR}"/development/k8s/charts/*/values.yaml
+        grep -hE '^(serverconf_init_image|signer_hsm_image):[[:space:]]*[^[:space:]{#"]|^(serverconf_init_image|signer_hsm_image):[[:space:]]*"[^"]' \
+            "${ROOT_DIR}"/development/k8s/inventory/*/group_vars/all.yml \
+            "${ROOT_DIR}/development/k8s/roles/security_server/defaults/main.yml"
+    } | sed -E 's/^[^:]+:[[:space:]]*//; s/[[:space:]]+#.*$//; s/^"//; s/"$//; s#^.*/##; s/:[^:]*$//' \
+        | sort -u
+}
+
+assert_image_names_built() {
+    local built missing=0 name
+    built="$(built_image_names)"
+    log_info "=== image names ==="
+    while IFS= read -r name; do
+        if grep -qxF "${name}" <<<"${built}"; then
+            log_success "  ${name}"
+        else
+            log_error "  ${name} is referenced by a chart or the k8s inventory but no build script produces it"
+            missing=1
+        fi
+    done < <(referenced_image_names)
+    return "${missing}"
+}
+
 echo "========================================"
 log_info "Helm template render assertions"
 echo "========================================"
 echo ""
 
-render_and_assert "central-server" Deployment Service ConfigMap ServiceAccount || STATUS=1
+render_and_assert "registry" Deployment Service ConfigMap ServiceAccount || STATUS=1
 echo ""
 
 render_and_assert "e2e-fixtures" Deployment Job ConfigMap || STATUS=1
 echo ""
 
-render_and_assert_snapshot "security-server" \
+render_and_assert_snapshot "connector" \
     ConfigMap=7 Deployment=6 Job=3 PersistentVolumeClaim=4 \
     Role=7 RoleBinding=7 Service=6 ServiceAccount=7 || STATUS=1
 echo ""
 
 render_and_assert_snapshot "openbao-init" \
     ConfigMap=1 Job=1 Role=1 RoleBinding=1 ServiceAccount=1 || STATUS=1
+echo ""
+
+assert_image_names_built || STATUS=1
 echo ""
 
 echo "========================================"

@@ -1,6 +1,6 @@
 # X-Road: External Load Balancer Installation Guide
 
-Version: 1.34
+Version: 1.36
 Doc. ID: IG-XLB
 
 
@@ -41,6 +41,8 @@ Doc. ID: IG-XLB
 | 22.04.2026 | 1.32    | Remove RHEL 8 and add RHEL 10 support                                                                                    | Eneli Reimets               |
 | 22.05.2026 | 1.33    | Added ACME HTTP challenge port clarification for secondaries                                                             | Mikk-Erik Bachmann          |
 | 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
+| 16.12.2026 | 1.35    | Updated the installation and upgrade procedures for X-Road 8 native clusters                                             | Stefan Cvetkovski           |
+| 18.12.2026 | 1.36    | The configuration client on a secondary node only reads `serverconf`                                                     | Justas Samuolis             |
 
 ## Table of Contents
 
@@ -59,44 +61,37 @@ Doc. ID: IG-XLB
       - [2.1.1 Basic assumptions about the load balanced environment](#211-basic-assumptions-about-the-load-balanced-environment)
       - [2.1.2 Consequences of the selected implementation model](#212-consequences-of-the-selected-implementation-model)
     - [2.2 Communication with external servers and services: The cluster from the point of view of a client or service](#22-communication-with-external-servers-and-services-the-cluster-from-the-point-of-view-of-a-client-or-service)
-    - [2.3 State replication from the primary to the secondaries](#23-state-replication-from-the-primary-to-the-secondaries)
-      - [2.3.1 Replicated state](#231-replicated-state)
-        - [2.3.1.1 `serverconf` database replication](#2311-serverconf-database-replication)
-        - [2.3.1.2 Key configuration and software token replication from `/etc/xroad/signer/*`](#2312-key-configuration-and-software-token-replication-from-etcxroadsigner)
-        - [2.3.1.3 Other server configuration parameters from `/etc/xroad/*`](#2313-other-server-configuration-parameters-from-etcxroad)
-      - [2.3.2 Non-replicated state](#232-non-replicated-state)
-        - [2.3.2.1 `messagelog` database](#2321-messagelog-database)
-        - [2.3.2.2 OCSP responses from `/var/cache/xroad/`](#2322-ocsp-responses-from-varcachexroad)
+    - [2.3 Shared and per-node state](#23-shared-and-per-node-state)
+      - [2.3.1 The primary node](#231-the-primary-node)
+      - [2.3.2 The message log](#232-the-message-log)
   - [3. X-Road Installation and configuration](#3-x-road-installation-and-configuration)
     - [3.1 Prerequisites](#31-prerequisites)
-    - [3.2 Primary installation](#32-primary-installation)
-    - [3.3 Secondary installation](#33-secondary-installation)
-    - [3.4 Health check service configuration](#34-health-check-service-configuration)
-      - [3.4.1 Known check result inconsistencies vs. actual state](#341-known-check-result-inconsistencies-vs-actual-state)
-      - [3.4.2 Health check examples](#342-health-check-examples)
-      - [3.4.3 Proxy memory health check](#343-proxy-memory-health-check)
-  - [4. Database replication setup](#4-database-replication-setup)
-    - [4.1 Setting up TLS certificates for database authentication](#41-setting-up-tls-certificates-for-database-authentication)
-    - [4.2 Creating a separate PostgreSQL instance for the `serverconf` database](#42-creating-a-separate-postgresql-instance-for-the-serverconf-database)
-      - [4.2.1 on RHEL](#421-on-rhel)
-      - [4.2.2 on Ubuntu](#422-on-ubuntu)
-    - [4.3 Configuring the primary instance for replication](#43-configuring-the-primary-instance-for-replication)
-    - [4.4 Configuring the secondary instance for replication](#44-configuring-the-secondary-instance-for-replication)
-  - [5. Configuring data replication with rsync over SSH](#5-configuring-data-replication-with-rsync-over-ssh)
-    - [5.1 Set up SSH between secondaries and the primary](#51-set-up-ssh-between-secondaries-and-the-primary)
-    - [5.2 Set up periodic configuration synchronization on the secondary nodes](#52-set-up-periodic-configuration-synchronization-on-the-secondary-nodes)
-      - [5.2.1 Use systemd for configuration synchronization](#521-use-systemd-for-configuration-synchronization)
-    - [5.3 Set up log rotation for the sync log on the secondary nodes](#53-set-up-log-rotation-for-the-sync-log-on-the-secondary-nodes)
+    - [3.2 The primary](#32-the-primary)
+    - [3.3 A secondary](#33-a-secondary)
+    - [3.4 Cluster-wide settings](#34-cluster-wide-settings)
+  - [4. Shared OpenBao: interim steps](#4-shared-openbao-interim-steps)
+    - [4.1 Prepare the remote OpenBao](#41-prepare-the-remote-openbao)
+    - [4.2 Connect a node to the remote OpenBao](#42-connect-a-node-to-the-remote-openbao)
+    - [4.3 Copy the secrets of the primary](#43-copy-the-secrets-of-the-primary)
+    - [4.4 Accepted costs](#44-accepted-costs)
+  - [5. Load balancer](#5-load-balancer)
+    - [5.1 Ports](#51-ports)
+    - [5.2 Health checks](#52-health-checks)
+    - [5.3 Maintenance mode and the memory threshold](#53-maintenance-mode-and-the-memory-threshold)
+    - [5.4 Token PIN and failover](#54-token-pin-and-failover)
   - [6. Verifying the setup](#6-verifying-the-setup)
-    - [6.1 Verifying rsync+ssh replication](#61-verifying-rsyncssh-replication)
-    - [6.2 Verifying database replication](#62-verifying-database-replication)
-    - [6.3 Verifying replication from the admin user interface](#63-verifying-replication-from-the-admin-user-interface)
+    - [6.1 Verifying the health checks](#61-verifying-the-health-checks)
+    - [6.2 Verifying the shared configuration](#62-verifying-the-shared-configuration)
+    - [6.3 Verifying the database connections and the message logs](#63-verifying-the-database-connections-and-the-message-logs)
+    - [6.4 Known limitations](#64-known-limitations)
   - [7. Upgrading a clustered X-Road Security Server installation](#7-upgrading-a-clustered-x-road-security-server-installation)
-    - [7.1 Offline upgrade](#71-offline-upgrade)
-    - [7.2 Online rolling upgrade](#72-online-rolling-upgrade)
-      - [7.2.1 Pausing the database and configuration synchronization](#721-pausing-the-database-and-configuration-synchronization)
-      - [7.2.2 Upgrading the primary](#722-upgrading-the-primary)
-      - [7.2.3 Upgrade a single secondary node](#723-upgrade-a-single-secondary-node)
+    - [7.1 Upgrading from X-Road 7.8 to X-Road 8](#71-upgrading-from-x-road-78-to-x-road-8)
+      - [7.1.1 Before you start](#711-before-you-start)
+      - [7.1.2 Phase 1: upgrade every node on the old layout](#712-phase-1-upgrade-every-node-on-the-old-layout)
+      - [7.1.3 Phase 2: convert the nodes to the shared database and OpenBao](#713-phase-2-convert-the-nodes-to-the-shared-database-and-openbao)
+      - [7.1.4 Retire the X-Road 7 replication and file synchronization](#714-retire-the-x-road-7-replication-and-file-synchronization)
+    - [7.2 Upgrading from one X-Road 8 release to a later one](#72-upgrading-from-one-x-road-8-release-to-a-later-one)
+      - [7.2.1 Default procedure with a short outage](#721-default-procedure-with-a-short-outage)
 
 <!-- vim-markdown-toc -->
 <!-- tocstop -->
@@ -108,12 +103,20 @@ license, visit http://creativecommons.org/licenses/by-sa/3.0/.
 
 ## 1. Introduction
 
+**Not supported for production use.** A native cluster in this release can be used for testing only. See
+[6.4 Known limitations](#64-known-limitations).
+
+**Experimental.** A procedure that starts with this bold word was not run on the shipped packages. Run it in a test
+cluster before you rely on it.
+
 ### 1.1 Target Audience
 
 The intended audience of this installation guide are the X-Road Security Server administrators responsible for installing
 and configuring X-Road Security Servers to use external load balancing. The document is intended for readers with a good
 knowledge of Linux server management, computer networks, database administration, clustered environments and the X-Road
 functioning principles.
+
+This guide covers native packages only (Ubuntu and RHEL); for Kubernetes see \[[UG-K-SS-SIDECAR](#13-references)\].
 
 ### 1.2 Terms and abbreviations
 
@@ -123,21 +126,26 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 |             Document Id              | Document                                                                                                                                   |
 | :----------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------- |
-|            \[SS-CLUSTER\]            | [Readme: Security Server cluster setup with Ansible](https://github.com/nordic-institute/X-Road/blob/develop/development/ansible/ss_cluster/README.md) |
-|              \[IG-SS\]               | [X-Road: Security Server Installation Guide](../ig-ss_x-road_v6_security_server_installation_guide.md)                                     |
+|              \[IG-SS\]               | [X-Road: Security Server Installation Guide](../ig-ss_x-road_v8_security_server_installation_guide.md)                                     |
+|            \[IG-SS-RHEL\]            | [X-Road: Security Server Installation Guide for RHEL](../ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md)                   |
 |              \[UG-SS\]               | [X-Road 7 Security Server User Guide](../ug-ss_x-road_6_security_server_user_guide.md)                                                     |
+|         \[UG-K-SS-SIDECAR\]          | [Kubernetes Security Server Sidecar User Guide](../../Sidecar/kubernetes_security_server_sidecar_user_guide.md)                            |
 | <a name="Ref_TERMS"></a>\[TA-TERMS\] | [X-Road Terms and Abbreviations](../../terms_x-road_docs.md)                                                                               |
 
 ## 2. Overview
 
-This document describes the external load balancing support features implemented by X-Road and the steps necessary to
-configure Security Servers to run as a cluster where each node has an identical configuration, including their keys and
-certificates. X-Road Security Server configuration changes are handled by a single primary server and one or more secondary
-servers.
+This document describes how to run several X-Road 8 Security Servers as one cluster behind an external load balancer.
+All nodes use one shared remote PostgreSQL server and one shared remote OpenBao, so every node has the same
+configuration, keys and certificates. One node, the primary, runs the jobs that change the shared state. The other
+nodes, the secondaries, handle messages.
 
 Chapter [3. X-Road Installation and configuration](#3-x-road-installation-and-configuration) describes the installation
-on a high level and as a whole. The later chapters cover the details of the different parts of the installation and configuration.
-The last chapter briefly describes how the configuration can be verified.
+of a new cluster. Chapter [4. Shared OpenBao: interim steps](#4-shared-openbao-interim-steps) describes how to connect
+the nodes to the shared OpenBao. Chapter [5. Load balancer](#5-load-balancer) describes the ports, the health checks and
+the token PIN. Chapter [6. Verifying the setup](#6-verifying-the-setup) describes how to check the cluster.
+
+Chapter [7. Upgrading a clustered X-Road Security Server installation](#7-upgrading-a-clustered-x-road-security-server-installation)
+describes how to upgrade a cluster from X-Road 7.8 to X-Road 8, and from one X-Road 8 release to a later one.
 
 ### 2.1 Goals and assumptions
 
@@ -146,36 +154,40 @@ A clustered environment increases fault tolerance but some X-Road messages can s
 
 The implementation does not include a load balancer component. It should be possible to use any external load balancer
 component that supports HTTP-based health checks for the nodes, load balancing at the TCP level and TLS passthrough (e.g., haproxy, nginx,
-AWS NLB or Classic Load Balancer, or a hardware appliance). A health check service is provided for monitoring a node's
-status, this is described in more detail in section [3.4 Health check service configuration](#34-health-check-service-configuration).
-The load balancer must be configured to use TSL passthrough so that TLS termination is performed by the Security Server and 
+AWS NLB or Classic Load Balancer, or a hardware appliance). The health check endpoints that monitor a node's
+status are described in section [5.2 Health checks](#52-health-checks).
+The load balancer must be configured to use TLS passthrough so that TLS termination is performed by the Security Server and
 not by the load balancer.
 
 The load balancing support is implemented with a few assumptions about the environment that users should be aware of.
 Carefully consider these assumptions before deciding if the supported features are suitable for your needs.
 
 #### 2.1.1 Basic assumptions about the load balanced environment
+* A native cluster in this release can be used for testing only. It is not supported for production use. See
+  [6.4 Known limitations](#64-known-limitations).
 * Adding or removing nodes to or from the cluster is infrequent. New nodes need to be added manually and this takes some
   time.
-* Changes to the configuration files are relatively infrequent and some downtime in ability to propagate the changes can
-  be tolerated.
-* The cluster uses a primary-secondary model and the configuration primary is not replicated.
+* The cluster uses a primary-secondary model. The primary is set statically in the configuration of each node. There is no
+  automatic election of a new primary.
+* The shared PostgreSQL server and the shared OpenBao are highly available services that the adopter operates. X-Road does
+  not install them.
 
 #### 2.1.2 Consequences of the selected implementation model
-* Changes to the `serverconf` database, authorization and signing keys are applied via the configuration primary, which is
-  a member of the cluster. The replication is one-way from primary to secondaries and the secondaries should treat the configuration
-  as read-only.
-* The cluster nodes can continue operation if the primary fails but the configuration can not be changed until:
+* Changes to the shared configuration, authorization and signing keys are made on the primary. All nodes read the same
+  database, so a change is visible on every node at once. The secondaries treat the configuration as read-only.
+* The cluster nodes can continue operation if the primary fails but the configuration cannot be changed, and the
+  primary-only jobs listed in [2.3.1 The primary node](#231-the-primary-node) do not run, until:
   - the primary comes back online, or
-  - some other node is manually promoted to be the primary.
+  - some other node is manually promoted to be the primary, see [5.4 Token PIN and failover](#54-token-pin-and-failover).
+* If the shared PostgreSQL server or the shared OpenBao is not available, no node can process messages.
 * If a node fails, the messages being processed by that node are lost.
   - It is the responsibility of the load balancer component to detect the failure and route further messages to other nodes.
     Because there potentially is some delay before the failure is noticed, some messages might be lost due to the delay.
   - Recovering lost messages is not supported.
-* Configuration updates are asynchronous and the cluster state is eventually consistent.
-* If the primary node fails or communication is interrupted during a configuration update, each secondary should have a valid
-  configuration, but the cluster state can be inconsistent (some members might have the old configuration while some might
-  have received all the changes).
+* The token PIN is shared by the cluster. A login or logout on one node applies to every node, see
+  [5.4 Token PIN and failover](#54-token-pin-and-failover).
+* Each node keeps its own message log. A message log query that goes through the load balancer reaches one node and shows
+  only the records of that node.
 
 ### 2.2 Communication with external servers and services: The cluster from the point of view of a client or service
 
@@ -193,872 +205,1350 @@ as needed.
 
 ![outbound traffic](img/load_balancing_traffic-2.png)
 
-### 2.3 State replication from the primary to the secondaries
+### 2.3 Shared and per-node state
 
-![state replication](img/load_balancing_state_replication.png)
+| Data                                                         | Where it is kept                                                                              |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `serverconf`, `ds-control-plane` and `ds-identity-hub` databases | Shared: one remote PostgreSQL server for all nodes                                        |
+| Secrets, keys and certificates                               | Shared: one remote OpenBao for all nodes                                                      |
+| Message log                                                  | Per node: a database `messagelog_<node>` with its own roles, on the shared PostgreSQL server  |
+| Operational monitoring data                                  | One external operational monitoring daemon host, if you use operational monitoring           |
+| Node type (primary or secondary)                             | Per node: `/etc/xroad/conf.d/node.ini`                                                        |
+| Settings (system parameter rows in the database)             | Shared: one value for the whole cluster                                                       |
 
-#### 2.3.1 Replicated state
+An upgraded X-Road 7 node keeps its local message log. A new node writes its message log to its own database on the
+shared server.
 
-##### 2.3.1.1 `serverconf` database replication
-| Data                | Replication              | Replication method                             |
-| ------------------- | ------------------------ | ---------------------------------------------- |
-| serverconf database | **replication required** | PostgreSQL streaming replication (Hot standby) |
+#### 2.3.1 The primary node
 
-The serverconf database replication is done using streaming replication with hot standby. Note that PostgreSQL replication
-is all-or-nothing: it is not possible to exclude databases from the replication. This is why the replicated serverconf and
-non-replicated messagelog databases need to be separated to different instances.
+The node type of a node is set in `/etc/xroad/conf.d/node.ini` with the key `type`. A node without this file or key
+works as a standalone node. In a cluster, exactly one node has the type `primary`. All other nodes have the type
+`secondary`. The node type check also accepts `master` for `primary` and `slave` for `secondary`, but use `primary` and
+`secondary`. Never set the `name` key in the `[node]` section.
 
-##### 2.3.1.2 Key configuration and software token replication from `/etc/xroad/signer/*`
-| Data                           | Replication    | Replication method       |
-| ------------------------------ | -------------- | ------------------------ |
-| keyconf and the software token | **replicated** | `rsync+ssh`  (scheduled) |
+The following jobs run on the primary only:
 
-Previously, any external modification to `/etc/xroad/signer/keyconf.xml` was overwritten by the X-Road signer process if
-it was running. Therefore, replicating the signer configuration without service disruptions would have required taking the
-cluster members offline one-by-one. The load balancing support adds the possibility for external modifications to the
-keyconf.xml to be applied on secondary nodes without service disruptions. The actual state replication is done with a scheduled
-rsync over ssh. This might take a few minutes so a slight delay in propagating the changes must be tolerated by the
-clustered environment. A small delay should usually cause no problems as new keys and certificates are unlikely to be used
-immediately for X-Road messaging. Changes to the configuration are also usually relatively infrequent. These were one of
-the [basic assumptions](#211-basic-assumptions-about-the-load-balanced-environment) about the environment. 
-Users should make sure this holds true for them.
+* automatic backup and removal of old automatic backups;
+* ACME certificate renewal;
+* the cleaners for the Dataspace Protocol records and for the issuer data;
+* dataspace participant provisioning;
+* creation of the TLS keys (a secondary only reads them);
+* updates of the `serverconf` data by the global configuration checker;
+* saving of the configuration anchor and of the global configuration download locations by the configuration client
+  (a secondary only reads them);
+* writes to the signer database.
 
-The secondary nodes use the `keyconf.xml` in read-only mode: no changes made from the admin UI are persisted to disk. secondaries
-reload the configuration from disk periodically and apply the changes to their running in-memory configuration.
+Message log archiving and cleaning are not limited to the primary. Each node does them for its own message log.
 
+#### 2.3.2 The message log
 
-##### 2.3.1.3 Other server configuration parameters from `/etc/xroad/*`
-| Data                                  | Replication    | Replication method       |
-| ------------------------------------- | -------------- | ------------------------ |
-| other server configuration parameters | **replicated** | `rsync+ssh`  (scheduled) |
+Each node writes its message log to its own database `messagelog_<node>` (for example `messagelog_node1`) on the shared
+PostgreSQL server. Each message log database has its own roles. Message logs are not shared, so the records of a message
+are only on the node that handled it.
 
-The following configurations are excluded from replication:
-* `db.properties` (node-specific)
-* `postgresql/*` (node-specific keys and certs)
-* `globalconf/` (syncing globalconf could conflict with `confclient`)
-* `conf.d/node.ini` (specifies node type: primary or secondary)
-
-
-#### 2.3.2 Non-replicated state
-
-##### 2.3.2.1 `messagelog` database
-
-The messagelog database is not replicated. Each node has its own separate messagelog database. **However**, in order to
-support PostgreSQL streaming replication (hot standby mode) for the serverconf data, the serverconf and messagelog
-databases must be separated. This requires modifications to the installation (a separate PostgreSQL instance is needed
-for the messagelog database) and has some implications on the Security Server resource requirements as a separate
-instance uses some memory.
-
-##### 2.3.2.2 OCSP responses from `/var/cache/xroad/`
-
-The OCSP responses are currently not replicated. Replicating them could make the cluster more fault tolerant but the
-replication cannot simultaneously create a single point of failure. A distributed cache could be used for the responses.
-
+If the shared server is not available, the nodes cannot write their message logs.
 
 ## 3. X-Road Installation and configuration
 
-This chapter details the complete installation on a high level, with links to other chapters that go into the details.
+This chapter describes how to install a new cluster. Install the primary first, then each secondary.
 
-You can set up the cluster manually, or use the provided Ansible playbook \[[SS-CLUSTER](#13-references)\] if it suits
-your purposes.
+In the commands for X-Road 8 nodes, `<services>` is the list of the X-Road services of a node:
+`xroad-proxy xroad-proxy-ui-api xroad-signer xroad-confclient xroad-monitor xroad-auxiliary-service xroad-ds-control-plane xroad-ds-identity-hub`,
+and `xroad-opmonitor` if it is installed. Stop and start this list. Do not use `xroad-*` with a pattern on an X-Road 8
+node:
+
+* `systemctl start` with a pattern acts only on the units that are loaded, and a stopped unit is often not loaded.
+* `systemctl start` fails on a masked unit that the pattern matches. The unit `xroad-secret-store-local` is masked after the
+  node is connected to the remote OpenBao, see [4.2](#42-connect-a-node-to-the-remote-openbao).
+* `systemctl stop` with a pattern also stops `xroad-base`, `xroad-secret-store-local` and the units of the file
+  synchronization.
 
 ### 3.1 Prerequisites
 
-In order to properly set up the data replication, the secondary nodes must be able to connect to:
-* the primary server using SSH (tcp port 22), and
-* the primary `serverconf` database (e.g. tcp port 5433).
+* A remote PostgreSQL service with high availability, for example Patroni or a managed database. The nodes must reach the
+  active database server through one address that follows the active server.
+* On RHEL 9, enable the `postgresql:16` module stream on every node before the install:
+  `sudo dnf module enable postgresql:16`. The node needs a PostgreSQL client of version 15 or newer, see section 2.6.1 of
+  the RHEL guide \[[IG-SS-RHEL](#13-references)\]. The `pg_dump` of every node must have the same or a later major
+  version than the shared server, see [6.4 Known limitations](#64-known-limitations). An RHEL 9 node that was upgraded
+  from X-Road 7.8 keeps PostgreSQL 15.
+* `max_connections` in PostgreSQL sized for the connection pools of all nodes. A cluster of two nodes used about 130 to
+  165 connections when idle, and the PostgreSQL default is 100. With the default, the install of the second
+  node stops with `remaining connection slots are reserved for roles with the SUPERUSER attribute`, and the admin user
+  interface of a node can fail with `SQLState 53300`. A value of 200 left only about 35 free connections.
+  **Recommendation:** use at least 250. Set it before you install the first node, for example with
+  `alter system set max_connections = 250;`, and restart PostgreSQL.
+* A remote OpenBao with raft storage. Its certificate must have a subject alternative name (SAN) that matches the host
+  name the nodes use to connect to it. The certificate that the `openbao` package generates has no SAN, so the nodes
+  cannot verify it.
+* An operational monitoring daemon on one external host, if you use operational monitoring.
+* A load balancer that supports TCP load balancing, TLS passthrough and HTTP health checks, see
+  [5. Load balancer](#5-load-balancer).
+* A DNS name for the load balancer. This name is the Security Server address that is registered in the global
+  configuration.
+* Network access from every node to the PostgreSQL server (tcp port 5432 by default) and to the OpenBao server (tcp
+  port 8200 by default). SSH between the nodes is not needed.
 
+### 3.2 The primary
 
-### 3.2 Primary installation
+**Get the installer.** On a host with internet access, run `get-xroad.sh` with `--config-file`, as in section 2.7 of the
+RHEL guide \[[IG-SS-RHEL](#13-references)\]. On a host without internet access, copy `xroad-installer.tar.gz` from the
+address of `get-xroad.sh` to the node, extract it with `sudo tar -xzf xroad-installer.tar.gz -C /opt/` and run
+`sudo bash <installer>/xroad-installer.sh --config-file <file>`. In this guide `<installer>` is `/opt/xroad-installer`.
 
-1. Install the X-Road Security Server packages using the normal installation procedure or use an existing standalone node.
-2. Stop the xroad services.
-3. Create a separate PostgreSQL instance for the `serverconf` database (see section
-   [4. Database replication setup](#4-database-replication-setup) for details).
-4. Change `/etc/xroad/db.properties` to point to the separate database instance:
-   * `serverconf.hibernate.connection.url` : Change the url port number from `5432` to `5433` (or the port you specified)
-5. If you are using an already configured server as the primary, the existing configuration was replicated to the secondaries
-   in step 3. Otherwise, proceed to configure the primary server: install the configuration anchor, set up basic information,
-   create authentication and signing keys and so on. See the Security Server installation guide \[[IG-SS](#13-references)\]
-   for help with the basic setup.
-6. Set up the configuration file replication, see section
-   [5. Configuring data replication with rsync over SSH](#5-configuring-data-replication-with-rsync-over-ssh)
-   * Additionally, `rssh` shell can be used to restrict secondary access further, but note that it is not available on RHEL.
+1. Prepare the shared PostgreSQL server as in section 2.6.2 of the Security Server installation guide
+   \[[IG-SS](#13-references)\]. The RHEL guide \[[IG-SS-RHEL](#13-references)\] refers to the same section.
 
-7. Configure the node type as `master` in `/etc/xroad/conf.d/node.ini`:
-      ```ini
-      [node]
-      type=master
-      ```
-      Change the owner and group of the file to `xroad:xroad` if it is not already.
-8. Disable support for client-side pooled connections (HTTP connection persistence) in `/etc/xroad/conf.d/local.ini`
-    * Because the load balancing works at TCP level, disabling persistent HTTP connections is recommended so that the load balancer can evenly distribute the traffic.
-      ```ini
-      [proxy]
-      server-support-clients-pooled-connections=false
-      ```
-9. Start the X-Road services.
+   The local OpenBao install of the primary creates the role and the database `openbao` (schema `openbao`) on the
+   shared server. The node does not use them after it connects to the remote OpenBao, see
+   [4.2](#42-connect-a-node-to-the-remote-openbao). Keep them: the backup of the node dumps this database as long as the
+   directory `/etc/openbao` exists, so the backup fails if the database is gone.
 
-### 3.3 Secondary installation
-1. Install Security Server packages using the normal installation procedure. Alternatively you can also install only the packages
-   required for secondary nodes. `xroad-proxy-ui-api` package can be omitted, but the admin graphical user interface
-   (which is provided by this package) can be handy for diagnostics. It should be noted that changing a secondary's
-   configuration via the admin gui is not possible (except entering token PIN).
-2. Stop the `xroad` services.
-3. Create a separate PostgreSQL instance for the serverconf database (see section
-   [4. Database replication setup](#4-database-replication-setup) for details)
-4. Change `/etc/xroad/db.properties` to point to the separate database instance and change password to match the one
-   defined in the primary database (the password is part of the data that is replicated to the secondaries).
-    * `serverconf.hibernate.connection.url` : Change the url port number from `5432` to `5433` (or the port you specified)
-    * `serverconf.hibernate.connection.password`: Change to match the primary db's password (in plaintext).
-5. Set up SSH between the primary and the secondary (the secondary must be able to access `/etc/xroad` via ssh)
-   * Create an SSH keypair for `xroad` user and copy the public key to authorized keys of the primary node
-   (`/home/xroad-slave/.ssh/authorized_keys`)
-   > On RHEL 9, 10: generate a new key which is compliant with FIPS-140-2, for example ECDSA with curve nistp256
-      ```bash
-      sudo -u xroad ssh-keygen -t ecdsa
-      ```
-6. Set up state synchronization using rsync+ssh. See section
-   [5. Configuring data replication with rsync over SSH](#5-configuring-data-replication-with-rsync-over-ssh)
-   * Make the initial synchronization between the primary and the secondary.
+   The host of the OpenBao database comes from the installer:
+   * On Ubuntu, it is the database host answer of the install, `XROAD_DB_CONNECTION_HOST_PORT` in the installer file.
+   * On RHEL, the package passes no host. The installer writes the serverconf database URL with the host and port of
+     `XROAD_DB_CONNECTION_HOST_PORT` to `/etc/xroad/db.properties` before it installs the package, and the OpenBao
+     database script takes the host from the URL. Without the URL, the script uses `127.0.0.1:5432`.
+2. Before the X-Road packages are installed, create the `xroad` system user and `/etc/xroad/db.properties` with mode
+   640 and owner `xroad`. The user is created with the same command as the package of the platform. On Ubuntu:
    ```bash
-   sudo -u xroad rsync -e ssh -avz --delete --exclude db.properties --exclude "/conf.d/node.ini" --exclude "*.tmp" --exclude "/postgresql" --exclude "/globalconf" --exclude "/gpghome" --exclude "secret-store-client-token" xroad-slave@<primary>:/etc/xroad/ /etc/xroad/
+   sudo adduser --system --quiet --home /var/lib/xroad --shell /bin/bash --group --gecos "X-Road system user" xroad
    ```
-   Where `<primary>` is the primary server's DNS or IP address.
-7. Configure the node type as `slave` in `/etc/xroad/conf.d/node.ini`.
+   On RHEL:
+   ```bash
+   sudo useradd --system --home /var/lib/xroad --no-create-home --shell /bin/bash --user-group --comment "X-Road system user" xroad
+   ```
+   Then create the directory and the file:
+   ```bash
+   sudo install -d -m 755 /etc/xroad
+   sudo install -m 640 -o xroad -g xroad /dev/null /etc/xroad/db.properties
+   ```
+   Add the message log connection of this node, with its own database and role name. `<shared>` is the address of the
+   shared PostgreSQL server:
+   ```properties
+   xroad.db.messagelog.hibernate.connection.url=jdbc:postgresql://<shared>:5432/messagelog_node1
+   xroad.db.messagelog.hibernate.connection.username = messagelog_node1
+   ```
+   Do not use the default role names: with them, the second node stops at the login check of the message log database.
+   Some managed PostgreSQL services need the `@<server>` suffix in the user name. Add it to the stored user name by hand.
+3. Set the node type:
+   ```bash
+   sudo mkdir -p /etc/xroad/conf.d
+   printf '[node]\ntype=primary\n' | sudo tee /etc/xroad/conf.d/node.ini
+   ```
+   After the packages are installed, change the owner and group of the file to `xroad:xroad` if it is not already.
+4. Install the Security Server with the remote database, see \[[IG-SS](#13-references)\]. Put these keys in the
+   `--config-file` of the installer:
 
+   | Key | Value |
+   | --- | ----- |
+   | `XROAD_DB_TYPE` | `remote` |
+   | `XROAD_DB_CONNECTION_HOST_PORT` | `<shared>:5432` |
+   | `XROAD_DB_USER` and `XROAD_DB_PASSWORD` | The superuser of the shared PostgreSQL server |
+   | `XROAD_DB_LIBPQ_CONTENT` | The libpq connection settings, for example `PGSSLMODE=require`. The sample file documents the accepted values |
+
+   When `XROAD_DB_TYPE` is set, the installer asks no database question, so the file must hold the host and port, the
+   user and the password. The installer asks a question for each other setting that the file leaves out, and a question
+   needs a terminal. The installer also shows a message box after the database check, and without a terminal the install
+   stops. Run the installer in an interactive terminal, or install the packages by hand as described in
+   \[[IG-SS](#13-references)\] or \[[IG-SS-RHEL](#13-references)\]. `xroad-installer.conf.sample` lists the settings.
+
+   On RHEL, the installer asks "start the Security Server now?". Answer No. A Yes starts `xroad-proxy` with the local
+   OpenBao before the node is connected to the remote OpenBao.
+5. On Ubuntu the packages start the services at the end of the installation, with a local OpenBao. Stop the X-Road
+   services. Keep `openbao` running, because step 7 reads the secrets of this node from it:
+   ```bash
+   sudo systemctl stop <services>
+   sudo systemctl start openbao
+   ```
+   On RHEL the packages leave the X-Road services stopped, and `openbao` already runs.
+6. Prepare the remote OpenBao, see [4.1](#41-prepare-the-remote-openbao).
+7. Copy the secrets of this node to the remote OpenBao, see [4.3](#43-copy-the-secrets-of-the-primary). On RHEL, a node
+   that has not run yet has no secrets to copy, and you skip this step.
+8. Connect this node to the remote OpenBao, see [4.2](#42-connect-a-node-to-the-remote-openbao).
+9. Set the cluster-wide settings, see [3.4 Cluster-wide settings](#34-cluster-wide-settings).
+10. Start the X-Road services. On Ubuntu:
+    ```bash
+    sudo systemctl start <services>
+    ```
+    On RHEL:
+    ```bash
+    sudo systemctl start xroad-proxy xroad-ds-control-plane xroad-ds-identity-hub
+    ```
+11. Configure the primary as described in \[[IG-SS](#13-references)\]: install the configuration anchor, set up basic
+    information, create authentication and signing keys and so on. Then wait until the node is ready. Check that
+    `/q/health/ready` returns `HTTP 200`, see [5.2 Health checks](#52-health-checks). Before the configuration anchor is
+    installed, the endpoint returns `HTTP 503` (`FAILURE_MALFORMED` in the global configuration check). After the
+    anchor it returns `HTTP 200`, with `AWAITING_AUTH_KEY` until the keys exist. Start no secondary before the primary is
+    ready, because the primary creates the agreement token signing key in the shared OpenBao on its first start.
+12. **Experimental.** Read the database credentials that each secondary needs. On the primary, as root, read these lines
+    and keys:
+    * In `/etc/xroad/db.properties`: every line that starts with `xroad.db.serverconf.`, `xroad.db.ds-control-plane.` or
+      `xroad.db.ds-identity-hub.`.
+    * In the root properties file (`/etc/xroad/xroad.properties` if it exists, else `/etc/xroad.properties`): the keys
+      `serverconf.database.admin_user` and `serverconf.database.admin_password`, and the same two keys for
+      `ds-control-plane` (`ds-control-plane.database.admin_user` and `ds-control-plane.database.admin_password`) and for
+      `ds-identity-hub`.
+
+    Do not read the message log lines. Each node has its own message log database. The lines hold passwords in clear
+    text. Move them to each secondary over a secure channel. Delete every transfer copy after the secondary is
+    installed, see step 5 of [3.3 A secondary](#33-a-secondary).
+
+### 3.3 A secondary
+
+Repeat the steps for each secondary node. Use the node's own names in place of `node2`.
+
+1. Set the node type before any X-Road package is installed:
+   ```bash
+   sudo mkdir -p /etc/xroad/conf.d
+   printf '[node]\ntype=secondary\n' | sudo tee /etc/xroad/conf.d/node.ini
+   ```
+   After the packages are installed, change the owner and group of the file to `xroad:xroad` if it is not already.
+2. Create the `xroad` user and `/etc/xroad/db.properties` as in step 2 of [3.2 The primary](#32-the-primary), with the names of
+   this node: `messagelog_node2` for the database and for the role. Do not copy the message log lines of the primary.
+3. Create the OpenBao environment file `/etc/openbao/xroad-openbao.env` of this node. Do this before the Security Server
+   install of step 4.
+
+   The package `xroad-secret-store-local` installs a local OpenBao on every node, and its script
+   `secret-store-init-db.sh` sets up the OpenBao database on the database host. Without the file, the script uses the
+   role and the database `openbao`. The primary created them with another password, so the install of the second node
+   stops at the login check. The local OpenBao of this node runs until step 6. So give it its own role and database.
+
+   The script (not the installer) follows these rules:
+
+   | Subject | Rule |
+   | ------- | ---- |
+   | The seven keys | The file has `BAO_PG_USER`, `BAO_PG_PASSWORD`, `BAO_PG_HOST`, `BAO_PG_PORT`, `BAO_PG_DATABASE`, `BAO_PG_SCHEMA` and `BAO_PG_CONNECTION_URL`. The local OpenBao reads only `BAO_PG_CONNECTION_URL`, and it does not start if this key is missing or empty. The script does not compare the URL with the other six keys, so write the same values in all seven. |
+   | Keys that must have a value | `BAO_PG_USER`, `BAO_PG_PASSWORD` and `BAO_PG_DATABASE` must not be empty. If one is missing or empty, or the file is empty or absent, the script deletes the file and writes a new one with the names `openbao`. The node then stops at the login check. |
+   | A correct file | The script keeps a file that has the three keys above. It changes only the owner to `openbao:xroad` and the mode to 640. |
+   | A role that cannot log in yet | The script creates the role and the database that the file names on the database host. The node uses them until step 6. After step 6 the node no longer uses them, but keep them: the backup of the node dumps the database as long as `/etc/openbao` exists, see step 1 of [3.2 The primary](#32-the-primary). |
+   | Host and port | Set `BAO_PG_HOST` and `BAO_PG_PORT` to the shared server. If one of them is empty, the script takes both from the database address that the install gives it, and this replaces the value that is set. See the note below the table. |
+   | Names and port | `BAO_PG_USER`, `BAO_PG_DATABASE` and `BAO_PG_SCHEMA` have 1 to 128 characters: letters, digits, `_`, `.`, `@` and `-`. The first character is a letter, digit or `_`. `BAO_PG_PORT` is a number from 1 to 65535. The script does not check the password. The password is part of the connection URL, so use letters and digits only. |
+   | Syntax | Write one `KEY=value` per line, with no quotes and no spaces around `=`. The value is the text after the first `=`. If a key is repeated, the last line counts. |
+
+   **Note on the database address.** When `BAO_PG_HOST` or `BAO_PG_PORT` is empty, the address comes from the install:
+   * On Ubuntu, the package offers `BAO_PG_HOST:BAO_PG_PORT` as the database host answer when the file has a host. It uses
+     port 5432 when `BAO_PG_PORT` is empty. So a set host with an empty port gives that host on port 5432. When the file
+     has no host, the answer is the installer key `XROAD_DB_CONNECTION_HOST_PORT`.
+   * On RHEL, the package passes no address. The script takes the host of the serverconf database URL in
+     `/etc/xroad/db.properties`, with port 5432 if the URL has none. The installer writes this URL from
+     `XROAD_DB_CONNECTION_HOST_PORT` before it installs the package. If there is no URL, the script uses `127.0.0.1:5432`.
+     A node that has the X-Road 7.8 cluster layout has a serverconf URL that names `127.0.0.1:5433`. The script takes
+     that host and port, and the local OpenBao goes to that database instance. Such a node is upgraded as in
+     [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout), which writes the environment file with `127.0.0.1:5432`
+     before the phase-1 wizard.
+
+   Set the three variables at the top once. The commands create the directory and the file with mode 600 before the
+   install. The password is generated, and it is on no command line:
+   ```bash
+   NODE=node2
+   DB_HOST=db.example.com
+   DB_PORT=5432
+   BAO_PW=$(openssl rand -hex 24)
+
+   sudo install -d -m 755 /etc/openbao
+   sudo install -m 600 /dev/null /etc/openbao/xroad-openbao.env
+   sudo tee /etc/openbao/xroad-openbao.env >/dev/null <<EOF
+   BAO_PG_USER=openbao_${NODE}
+   BAO_PG_PASSWORD=${BAO_PW}
+   BAO_PG_HOST=${DB_HOST}
+   BAO_PG_PORT=${DB_PORT}
+   BAO_PG_DATABASE=openbao_${NODE}
+   BAO_PG_SCHEMA=openbao
+
+   BAO_PG_CONNECTION_URL=postgres://openbao_${NODE}:${BAO_PW}@${DB_HOST}:${DB_PORT}/openbao_${NODE}?search_path=openbao
+   EOF
+   ```
+   The file now has this content (the password is an example):
+   ```properties
+   BAO_PG_USER=openbao_node2
+   BAO_PG_PASSWORD=3f9a1c7e5b2d80466a1e9c3b7d5f2084b6c1e7a93d5f0b28
+   BAO_PG_HOST=db.example.com
+   BAO_PG_PORT=5432
+   BAO_PG_DATABASE=openbao_node2
+   BAO_PG_SCHEMA=openbao
+
+   BAO_PG_CONNECTION_URL=postgres://openbao_node2:3f9a1c7e5b2d80466a1e9c3b7d5f2084b6c1e7a93d5f0b28@db.example.com:5432/openbao_node2?search_path=openbao
+   ```
+   Before the install, check that the file holds all seven keys with a value. The command must print `7`:
+   ```bash
+   sudo grep -cE '^(BAO_PG_USER|BAO_PG_PASSWORD|BAO_PG_HOST|BAO_PG_PORT|BAO_PG_DATABASE|BAO_PG_SCHEMA|BAO_PG_CONNECTION_URL)=.' /etc/openbao/xroad-openbao.env
+   ```
+   After the install of step 4, check that the local OpenBao runs and that the file is the one you wrote. The first
+   command must print `active`, the second `openbao:xroad 640`, and the third the names of this node, not `openbao`:
+   ```bash
+   sudo systemctl is-active openbao
+   sudo stat -c '%U:%G %a' /etc/openbao/xroad-openbao.env
+   sudo grep -E '^BAO_PG_(USER|DATABASE)=' /etc/openbao/xroad-openbao.env
+   ```
+
+   **If the file was wrong**, the install of `xroad-secret-store-local` stops. On Ubuntu, `dpkg` reports that the
+   post-installation script returned exit status 1. On RHEL, the package prints `OpenBao database setup failed`. The
+   output tells the cause:
+   * A missing or empty `BAO_PG_USER`, `BAO_PG_PASSWORD` or `BAO_PG_DATABASE`, or an empty or absent file: a line that
+     starts with `Logging in as database role 'openbao' failed after database setup`. The script has then written a new
+     file with the names `openbao`.
+   * A name that is not valid, or an empty or missing `BAO_PG_SCHEMA`: a line that starts with `Invalid BAO_PG_`. The
+     file is unchanged.
+   * A bad host: a line that starts with `Creating database` and ends with `failed, please check database availability
+     and configuration`. The file is unchanged.
+
+   In every case, recover like this:
+   1. Delete the file:
       ```bash
-      [node]
-      type=slave
+      sudo rm /etc/openbao/xroad-openbao.env
       ```
-      Change the owner and group of the file to `xroad:xroad` if it is not already.
-8. Start the X-Road services.
-9. If you wish to use the secondary Security Server's admin user interface, you need to implement additional user group restrictions. As noted in step 1, changes to the secondary node Security Server configuration must not be made through its admin user interface, as any such changes would be overwritten by the replication. To disable UI editing privileges for all users, remove the following user groups from the secondary Security Server:
+   2. Create the correct file again with the commands above. If the role of the node already exists on the shared
+      server, use the password of the first file, because the script keeps the password of an existing role.
+   3. Configure the packages again. On Ubuntu:
+      ```bash
+      sudo dpkg --configure -a
+      ```
+      On RHEL, run the three commands that the package prints:
+      ```bash
+      sudo /usr/share/xroad/scripts/secret-store-init-db.sh
+      sudo /usr/share/xroad/scripts/secret-store-cluster-config.sh
+      sudo systemctl enable --now openbao.service xroad-secret-store-local.service
+      ```
+4. **Experimental.** Add the database credentials of the primary and install the Security Server. Without them, the
+   install of a fresh node stops at the database login check, because the roles of the primary exist with another
+   password.
+   1. Add the lines and keys that you read in step 12 of [3.2 The primary](#32-the-primary) with an editor. Do not use a
+      command line, because the passwords would be visible in the process list. Keep the lines of the message log that
+      step 2 added.
+      * `/etc/xroad/db.properties`: mode 640, owner and group `xroad:xroad`.
+      * The root properties file `/etc/xroad.properties`: mode 600, owner and group `root:root`. If the file does not
+        exist, create it first with `sudo install -m 600 -o root -g root /dev/null /etc/xroad.properties`.
+   2. Test the login with `psql` before the install. For each of the databases `serverconf`, `ds-control-plane` and
+      `ds-identity-hub`, log in once as the admin user and once as the database user of the copied lines. Use the option
+      `-W`, so that you type the password at the prompt and it is not on the command line. Set the libpq settings of
+      `XROAD_DB_LIBPQ_CONTENT` (for example `PGSSLMODE=require`) in the environment:
+      ```bash
+      psql -h <shared> -p 5432 -U <user> -W -c 'select 1' <database>
+      ```
+      If a login fails, correct the copied lines before you go on.
+   3. On RHEL, the installer writes the TLS identity rows of the shared database again. Give the secondary the same
+      `XROAD_TLS_HOSTNAME` and `XROAD_TLS_ALT_NAMES` as the primary, or install the packages by hand as described in
+      \[[IG-SS-RHEL](#13-references)\]. Also, the serverconf database URL that you copied must name the same host and
+      port as `XROAD_DB_CONNECTION_HOST_PORT` of the installer file, or the installer stops.
+   4. Run the installer in an interactive terminal, as in step 4 of [3.2 The primary](#32-the-primary), with the same
+      keys. The installer stores `XROAD_DB_USER` and `XROAD_DB_PASSWORD` in `/etc/xroad.properties`, and the OpenBao
+      script of step 3 uses them to create the role and the database.
+
+   When the install is done, do the checks of step 3. If the install stopped, use the recovery of step 3. If the
+   installer stops after the packages are installed (for example, `max_connections` is too low, or the run was
+   interrupted), fix the cause and run the same installer command again.
+5. Delete every transfer copy of the copied lines: the files and the editor backup and swap files on the primary, on the
+   secondary and on any host that carried them. The lines in the two properties files of the secondary stay. Do this
+   only after a run that ends without an error.
+6. Connect the node to the remote OpenBao:
+   1. On Ubuntu, stop the X-Road services: `sudo systemctl stop <services>`. The packages start the services at the end
+      of the install with the local OpenBao, and a service that runs keeps that connection. Such a secondary stays at
+      `HTTP 503` on `/q/health/ready`. On RHEL the packages leave the services stopped, so skip this action.
+   2. Connect the node to the remote OpenBao as in [4.2](#42-connect-a-node-to-the-remote-openbao). Do not copy the
+      secrets again: they are already in the shared OpenBao.
+   3. Start the services. On Ubuntu: `sudo systemctl start <services>`. On RHEL, use the start command of step 10 of
+      [3.2 The primary](#32-the-primary).
+
+   A secondary needs no anchor import. Its `/q/health/ready` returns `HTTP 200` about a minute after the start, once the
+   primary is ready.
+7. Restrict the user groups of the admin user interface of the secondary, if you use it. Changes to the configuration of
+   the cluster are made on the primary, so remove these user groups from the secondary Security Server:
 
    * `xroad-registration-officer`
    * `xroad-service-administrator`
-   
+
    On a secondary node, the following user groups and the matching API key roles (`XROAD_SECURITYSERVER_OBSERVER`, `XROAD_SECURITY_OFFICER` and `XROAD_SYSTEM_ADMINISTRATOR`) give the following rights:
 
    * `xroad-securityserver-observer`: log in to the admin user interface and read the configuration. Every user of the secondary's admin user interface needs this group.
    * `xroad-security-officer`: enter token PIN codes.
    * `xroad-system-administrator`: activate tokens and run the connection test (`GET /api/v1/diagnostics/other-security-server-status`).
 
-   After removing these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Since admin UI users are UNIX users that are members of specific privilege groups, more users can be added to the groups as necessary. Security Server installation scripts detect the node type of existing installations and modify user group creation accordingly. However, an Ubuntu package upgrade adds the super user to these groups again. On RHEL, the `xroad-add-admin-user` command adds the user it is given to these groups. Other users keep their groups.
+   After you remove these groups, the super user created during the Security Server installation is a member of the `xroad-securityserver-observer`, `xroad-security-officer` and `xroad-system-administrator` groups. Admin UI users are UNIX users that are members of specific privilege groups, so you can add more users to the groups as necessary. The Security Server installation scripts detect the node type of existing installations and modify the user group creation accordingly. However, an Ubuntu package upgrade adds the super user to these groups again. On RHEL, the `xroad-add-admin-user` command adds the user it is given to these groups. Other users keep their groups.
 
-   For more information on user groups and their effect on admin user interface privileges in the Security Server, see the  Security Server User Guide \[[UG-SS](#13-references)\].
+   For more information on user groups and their effect on admin user interface privileges in the Security Server, see the Security Server User Guide \[[UG-SS](#13-references)\].
 
-   Also, the secondary Security Server's management REST API can be used to read the secondary's configuration. However, modifying the secondary's configuration using the management REST API is blocked. See next item for API keys.
+   You can also use the management REST API of the secondary Security Server to read the configuration of the secondary. Changes to the configuration of the secondary through the management REST API are blocked. For API keys, see the next step.
 
-   For more information on the management REST API, see the  Security Server User Guide \[[UG-SS](#13-references)\].
+   For more information on the management REST API, see the Security Server User Guide \[[UG-SS](#13-references)\].
+8. API keys and caching:
+   * API keys are kept in the shared `serverconf` database, so a key that was created on the primary is also valid on the secondaries.
+   * On the secondary, a key has only the rights that step 7 lists for its roles. All other API calls with the key fail.
+     To read configuration from the secondary, use keys associated with the `XROAD_SECURITYSERVER_OBSERVER` role.
+   * API keys are accessed through a cache that assumes that all updates to keys (for example revoking keys or changing permissions) are done on the same node.
+     If API keys are changed on the primary, the changes are not reflected in the secondary caches until the `xroad-proxy-ui-api` process is restarted.
+     After you modify API keys, restart the `xroad-proxy-ui-api` process of the secondary nodes.
 
-10. Note about API keys and caching.
-    If API keys have been created for primary node, those keys are replicated to secondaries, like everything else from `serverconf` database is.
-    On the secondary, a key has only the rights that item 9 lists for its roles. All other API calls with the key fail.
-    To read configuration from the secondary, use keys associated with the `XROAD_SECURITYSERVER_OBSERVER` role.
-   
-    Furthermore, API keys are accessed through a cache that assumes that all updates to keys (e.g. revoking keys, or changing permissions) are done using the same node.
-    If API keys are changed on primary, the changes are not reflected on the secondary caches until the next time `xroad-proxy-ui-api` process is restarted.
-    To address this issue, you should restart secondary nodes' `xroad-proxy-ui-api` processes after API keys are modified (and database has been replicated to secondaries), to ensure correct operation.
-   
-    Improvements to API key handling in clustered setups will be included in later releases.
+   Improvements to API key handling in clustered setups will be included in later releases.
+9. Autologin: you can use the autologin package with secondary nodes to enable automatic PIN code insertion. The default implementation of the autologin package stores PIN codes in plain text and must not be used in production environments. To use a more secure custom PIN code storing implementation, see the [autologin documentation](../Utils/ug-autologin_x-road_v6_autologin_user_guide.md).
+10. ACME: you cannot use ACME to order or renew certificates on secondaries. Only the primary node responds to ACME challenges, so the load balancer sends the ACME HTTP-01 challenge port (TCP 80) to the primary only, see [5.1 Ports](#51-ports).
 
-11. It is possible to use the autologin-package with secondary nodes to enable automatic PIN-code insertion, however the autologin-package default implementation stores PIN-codes in plain text and should not be used in production environments. Instructions on how to configure the autologin-package to use a more secure custom PIN-code storing implementation can be found in [autologin documentation](../Utils/ug-autologin_x-road_v6_autologin_user_guide.md)
+### 3.4 Cluster-wide settings
 
-12. Note about ACME: using ACME to order or renew certificates is not possible on secondaries, so the ACME HTTP-01 challenge port (typically TCP 80) does not need to be reachable here. Only the primary node responds to ACME challenges.
+The settings are rows in the shared database. A row has one value for the whole cluster. Set a row once, on any node.
+The services read the settings when they start, so restart `xroad-proxy` on every node after a change.
 
-The configuration is now complete. If you do not want to set up the health check service, continue to [chapter 6](#6-verifying-the-setup)
- to verify the setup.
+Set a row with the command `db_property.sh`:
 
-### 3.4 Health check service configuration
-The load balancing support includes a health check service that can be used to ping the Security Server using HTTP to see if
-it is healthy and likely to be able to send and receive messages. The service is disabled by default but can be enabled
-via configuration options.
-
-| Proxy service configuration option | Default value                      | Description                                                                                                                             |
-| ---------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| health-check-interface             | `0.0.0.0` (all network interfaces) | The network interface this service listens to. This should be an address the load balancer component can use to check the server status |
-| health-check-port                  | `0` (disabled)                     | The tcp port the service listens to for HTTP requests. The default value `0` disables the service.                                      |
-
-Below is a configuration that can be added to  `/etc/xroad/conf.d/local.ini` on the primary that would enable the health check
-service on all the nodes once the configuration has been replicated. Changes to the settings require restarting the
-`xroad-proxy` service to take effect. This example enables listening to all available network interfaces (`0.0.0.0`) on
-port 5588.
-
-```ini
-[proxy]
-health-check-interface=0.0.0.0
-health-check-port=5588
+```bash
+sudo /usr/share/xroad/scripts/db_property.sh set --yes -- <key> <value>
 ```
 
-The service can be accessed using plain HTTP. It will return `HTTP 200 OK` if the proxy should be able to process messages
-and `HTTP 500 Internal Server Error` otherwise. A short message about the failure reason, if available, is added to the
-body of the response. The service runs as a part of the `xroad-proxy` service.
+The following settings are for a cluster:
 
-In addition to implicitly verifying that the `xroad-proxy` service is running, the  health checks verify that:
-* The server authentication key is accessible and the software token is logged in. This requires a running `xroad-signer` service in good condition.
-* The OCSP response for the certificate is `good`. This requires a running `xroad-signer` service in good condition.
+| Setting                                                | Default                              | Description                                                                                                                                                 |
+| ------------------------------------------------------ | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xroad.proxy.health-check-enabled`                     | `false` (native packages)            | Switches the health check endpoints on or off.                                                                                                              |
+| `xroad.proxy.health-check-port`                        | `5588`                               | The tcp port the health check endpoints listen to.                                                                                                          |
+| `xroad.proxy.health-check-interface`                   | `0.0.0.0` (all network interfaces)   | The network interface the health check endpoints listen to. This should be an address that the load balancer can use to check the server status.            |
+| `xroad.proxy.server.support-clients-pooled-connections` | `false`                              | Support for client-side pooled connections (HTTP connection persistence).                                                                                   |
+
+Because the load balancing works at TCP level, disabling persistent HTTP connections is recommended so that the load
+balancer can evenly distribute the traffic.
+
+For a cluster, set `xroad.proxy.health-check-enabled` to `true` and explicitly set
+`xroad.proxy.server.support-clients-pooled-connections` to `false`, including when a country profile enables it.
+Keep the other values.
+
+## 4. Shared OpenBao: interim steps
+
+The installer cannot yet connect a Security Server to a shared OpenBao. Until it can, connect each node by hand with
+the steps in this chapter. The packages install a local OpenBao on every node and use it. These steps switch the node
+to the remote OpenBao.
+
+Run the steps after the packages are installed, as shown in [3.2](#32-the-primary) and [3.3](#33-a-secondary).
+
+### 4.1 Prepare the remote OpenBao
+
+Prepare the remote OpenBao once, with the `bao` command as an administrator. Use raft storage: OpenBao 2.7.3 does not
+accept `file` storage. Initialize OpenBao with 5 key shares and a threshold of 3. OpenBao must be unsealed after every
+start. The certificate of the server needs a SAN for the host name that the nodes use.
+
+1. Enable and configure the three secret engines. Replace `<host>` with the host name the nodes use for the remote OpenBao:
+   ```bash
+   bao secrets enable -path=xrd-pki -max-lease-ttl=175200h pki
+   bao secrets tune -max-lease-ttl=175200h xrd-pki
+   bao write xrd-pki/root/generate/internal common_name=localhost ttl=175200h
+   bao write xrd-pki/config/urls issuing_certificates=https://<host>:8200/v1/xrd-pki/ca crl_distribution_points=https://<host>:8200/v1/xrd-pki/crl
+   bao write xrd-pki/config/auto-tidy enabled=true interval_duration=12h tidy_cert_store=true tidy_revoked_certs=true
+   bao write xrd-pki/roles/xrd-internal allow_any_name=true allow_subdomains=true allow_localhost=true allow_ip_sans=true max_ttl=87600h
+   bao secrets enable -path=xrd-secret kv
+   bao secrets enable -path=xrd-ds-secret kv-v2
+   ```
+   The `xrd-pki` engine uses the `config/urls` values for the certificates it issues. The `openbao` package would use the
+   address `127.0.0.1`, so the host name must be set here.
+2. Write the policy `xroad-policy` to a file `xroad-policy.hcl`:
+   ```hcl
+   path "xrd-pki/*" {
+     capabilities = ["create", "read", "update", "delete", "list"]
+   }
+   path "xrd-secret/*" {
+     capabilities = ["read", "list"]
+   }
+   path "xrd-secret/tls/*" {
+     capabilities = ["read", "list", "create", "update"]
+   }
+   path "xrd-secret/message-log/archival/pgp/*" {
+     capabilities = ["read", "list", "create", "update"]
+   }
+   path "xrd-secret/message-log/database-encryption/keys/*" {
+     capabilities = ["read", "list", "create", "update"]
+   }
+   path "xrd-secret/signer/token-pins/*" {
+     capabilities = ["read", "list", "create", "update", "delete"]
+   }
+   path "xrd-secret/acme/account-keys/*" {
+     capabilities = ["read", "list", "create", "update"]
+   }
+   path "xrd-secret/agreement-token/signing-keys/*" {
+     capabilities = ["read", "list", "create", "update", "delete"]
+   }
+
+   path "xrd-secret" {
+     capabilities = ["list"]
+   }
+
+   # KV v2 paths for EDC-based services (ds-*).
+   path "xrd-ds-secret/data/ds/*" {
+     capabilities = ["read", "list", "create", "update"]
+   }
+   path "xrd-ds-secret/metadata/ds/*" {
+     capabilities = ["read", "list", "delete"]
+   }
+   path "xrd-ds-secret/delete/ds/*" {
+     capabilities = ["update"]
+   }
+   path "xrd-ds-secret" {
+     capabilities = ["list"]
+   }
+   path "sys/internal/ui/mounts/*" {
+     capabilities = ["read", "list"]
+   }
+   ```
+   Then load it:
+   ```bash
+   bao policy write xroad-policy xroad-policy.hcl
+   ```
+3. Create one token for each node. Replace `<node>` with the name of the node:
+   ```bash
+   bao token create -policy=xroad-policy -period=768h -renewable=true -display-name=xroad-client-<node>
+   ```
+   Give each node only its own token.
+
+### 4.2 Connect a node to the remote OpenBao
+
+Do these steps on every node, with the X-Road services stopped.
+
+1. Install the CA certificate of the remote OpenBao into the system trust store and the Java trust store. On Ubuntu:
+   ```bash
+   sudo cp <ca-certificate>.crt /usr/local/share/ca-certificates/<name>.crt
+   sudo update-ca-certificates
+   sudo /var/lib/dpkg/info/ca-certificates-java.postinst configure
+   ```
+   On RHEL:
+   ```bash
+   sudo cp <ca-certificate>.crt /etc/pki/ca-trust/source/anchors/<name>.crt
+   sudo update-ca-trust
+   ```
+   On RHEL this updates the system and the Java trust store.
+2. Store the token of the node. The file must have the owner `xroad:xroad` and the mode 640:
+   ```bash
+   sudo install -o xroad -g xroad -m 640 /dev/null /etc/xroad/secret-store-client-token
+   ```
+   Then write the token of this node into the file `/etc/xroad/secret-store-client-token` with an editor.
+3. In `/etc/xroad/services/local.properties`, set the address of the remote OpenBao:
+   ```properties
+   XROAD_SECRET_STORE_HOST=<host>
+   XROAD_SECRET_STORE_PORT=8200
+   XROAD_SECRET_STORE_SCHEME=https
+   ```
+4. Stop, disable and mask the local OpenBao. Disabling alone is not enough, because every X-Road service needs
+   `xroad-secret-store-local.service`, which needs `openbao.service`:
+   ```bash
+   sudo systemctl stop xroad-secret-store-local.service openbao.service
+   sudo systemctl disable xroad-secret-store-local.service openbao.service
+   sudo systemctl mask xroad-secret-store-local.service openbao.service
+   ```
+
+On the primary, do step 4 after the secrets are copied, see [4.3](#43-copy-the-secrets-of-the-primary).
+
+### 4.3 Copy the secrets of the primary
+
+Do this once, on the primary, while the local OpenBao runs and before step 4 of [4.2](#42-connect-a-node-to-the-remote-openbao).
+The source is the local OpenBao at `https://127.0.0.1:8200`. Its root token is in `/etc/openbao/root-token`, and its
+certificate is self-signed, so set `BAO_SKIP_VERIFY=true` for the source. Use a token of the remote OpenBao that is
+allowed to write the paths.
+
+On RHEL the packages do not start the X-Road services, so a primary that has not run yet has no secrets in its local
+OpenBao. Skip this section for such a primary: the services create the secrets in the remote OpenBao when they first
+start. Do this section for a primary that has run, which is always the case on Ubuntu, where the packages start the
+services.
+
+Copy each secret from the `xrd-secret` engine (kv version 1). For each path:
+
+```bash
+BAO_ADDR=https://127.0.0.1:8200 BAO_SKIP_VERIFY=true BAO_TOKEN=<local root token> \
+  bao kv get -format=json -mount=xrd-secret <path> | jq '.data' \
+  | BAO_ADDR=https://<host>:8200 BAO_TOKEN=<remote token> bao kv put -mount=xrd-secret <path> -
+```
+
+Copy these paths:
+
+* `agreement-token/signing-keys/1`
+* `signer/token-pins/node_0/0`, only if the primary was initialized before. A new primary does not have it: skip it,
+  because the signer writes it to the remote OpenBao when the token is initialized in step 11 of
+  [3.2 The primary](#32-the-primary)
+* `tls/admin-service`
+* `tls/internal`
+* everything under `message-log/` and `acme/`, where they exist (list them with `bao kv list -mount=xrd-secret <path>`)
+
+Copy the secrets under `ds/` in the `xrd-ds-secret` engine (kv version 2) in the same way. Read the value with
+`jq '.data.data'` and write it with `-mount=xrd-ds-secret`.
+
+Do not copy the `xrd-pki` root. It cannot be exported. The services issue their internal certificates from the root that
+step 1 of [4.1](#41-prepare-the-remote-openbao) created.
+
+The certificate `tls/ds-https` must cover the name of the load balancer. Enroll it on the primary before the
+secondaries serve DID and DSP traffic. Use ACME or a certificate signing request in the admin user interface, as in
+section 2.7.1 of \[[IG-SS](#13-references)\].
+
+### 4.4 Accepted costs
+
+* A package upgrade may undo the masking of `xroad-secret-store-local.service` and `openbao.service`. After each upgrade
+  of a node, check the state of both units and mask them again if needed.
+* X-Road does not back up or restore the remote OpenBao. The adopter must do it.
+* The steps are manual until the installer supports a shared OpenBao.
+
+## 5. Load balancer
+
+The load balancer works at TCP level with TLS passthrough. The name of the load balancer is the Security Server address
+that is registered in the global configuration. The certificate `tls/ds-https` covers this name.
+
+### 5.1 Ports
+
+The load balancer sends these ports to the nodes:
+
+| Port | Used for                                                                          | Load balancer rule                                              |
+| ---- | --------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| 5500 | Service request messages from other Security Servers                              | All nodes                                                       |
+| 5577 | OCSP responses of the authentication certificates, served to other Security Servers | All nodes                                                     |
+| 7183 | DID documents (default port, chosen at installation)                              | All nodes                                                       |
+| 7185 | Credentials API                                                                   | All nodes                                                       |
+| 8183 | Dataspace Protocol endpoint (default port, chosen at installation)                | All nodes                                                       |
+| 80   | ACME HTTP-01 challenge                                                            | The primary only                                                |
+| 7184 | Security Token Service, called by the nodes through the load balancer name        | All nodes, from the addresses of the nodes only                 |
+
+A node listens on 7183, 7184, 7185 and 8183 only when it takes part in a dataspace. The load balancer accepts
+connections on these ports in any case, so a successful TCP connect to the load balancer does not show that a node
+answers. Check `ss -ltn` on the node, or use a client of the dataspace.
+
+The nodes must reach the load balancer name on the ports 7183, 7184 and 7185. Only the nodes call port 7184, through
+the load balancer name. The load balancer accepts it from the addresses of the nodes only. The Security Server
+installation guide lists the port as inbound, because the call arrives at the public address of the Security Server.
+
+The ports 5590, 5461, 8181, 8184 and 8185 are node-local. The load balancer does not forward them. The admin user
+interface (port 4000) is also node-local, for the internal network. The load balancer reaches the health check port
+(5588 by default) of each node.
+
+### 5.2 Health checks
+
+The health check endpoints are provided by the `xroad-proxy` service. They are off by default. To switch them on, see
+[3.4 Cluster-wide settings](#34-cluster-wide-settings). They use plain HTTP on the health check port (5588 by default):
+
+| Endpoint          | Use                                                                               |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `/q/health/live`  | Liveness: the process runs                                                        |
+| `/q/health/ready` | Readiness: the node can process messages. Point the load balancer at this endpoint |
+| `/q/health`       | Liveness and readiness together                                                   |
+
+An endpoint returns `HTTP 200` when its checks pass and `HTTP 503` when a check is `DOWN`. The body of the response is a
+JSON document with the status of each check.
+
+The liveness checks are:
+
+* the heap memory use (see [5.3](#53-maintenance-mode-and-the-memory-threshold));
+* deadlock detection.
+
+The readiness checks are:
+
+* The server authentication key and its OCSP response. The check is `DOWN` when the token is not active
+  (`TOKEN_NOT_ACTIVE`) or the OCSP response is not `good`. A missing key or certificate gives `UP` with an `AWAITING_*`
+  status.
+* The global configuration is valid and not expired.
 * The `serverconf` database is accessible.
-* The `global configuration` is valid and not expired.
+* The message log database of this node is accessible. This check runs only when the message log is switched on
+  (`xroad.proxy.message-log.enabled=true`).
+* The hardware security module (HSM). This check runs only when `xroad.proxy.hsm-health-check-enabled=true`.
 
-Each of these status checks has a separate timeout of 5 seconds. If the status check fails to produce a response in this
-time, it will be considered a health check failure and will cause a `HTTP 500` response.
+The authentication key and HSM checks time out after 5 seconds. A check result is cached for a short time to avoid excess
+resource usage. The cache is controlled by the properties with the prefixes `xroad.proxy.health-check.auth-key.` and
+`xroad.proxy.health-check.hsm.`. A successful result is cached for 2 seconds. A failure is cached for 5 seconds, and the
+failure time grows by a factor of 2 up to 30 seconds while the check keeps failing.
 
-In addition, each status check result will be cached for a short while to avoid excess resource usage. A successful status
-check result will be cached for 2 seconds before a new verification is triggered. This is to make sure the OK results are
-as fresh as possible while avoiding per-request verification. The only exception is checking the software token state
-(logged in / out) since the software token status check result is cached for 300 seconds. In contrast, verification failures are 
-cached for 30 seconds before a new verification is triggered. This should allow for the Security Server to get up and 
-running after a failure or possible reboot before the status is queried again.
+Before testing with an actual load balancer, you can test the endpoints on a node with `curl`:
 
-Security Server's health check interface can also be manually switched to a maintenance mode in order to inform the load
-balancing solution that the Security Server will be undergoing maintenance and should be removed from active use.
+```bash
+curl -i http://localhost:5588/q/health/live
+curl -i http://localhost:5588/q/health/ready
+```
 
-When in maintenance mode the health check interface will only respond with `HTTP 503 Service unavailable` and the message
-`Health check interface is in maintenance mode` and no actual health check diagnostics will be run. Maintenance mode is disabled
-by default and will automatically reset to its default when the proxy service is restarted.
+If the health check endpoints are on and the node is ready, both commands return `HTTP 200`. A node that is not ready
+returns `HTTP 503` on `/q/health/ready`.
 
-Maintenance mode can be enabled or disabled by sending `HTTP GET`-request from the target Security Server to its proxy admin port `5566`.
-The intended new state can be defined using the `targetState` HTTP-parameter:
+### 5.3 Maintenance mode and the memory threshold
+
+You can switch the readiness endpoint of a Security Server to a maintenance mode. This tells the load balancer that the
+Security Server is under maintenance and that it must stop sending traffic to it.
+
+In maintenance mode `/q/health/ready` and `/q/health` return `HTTP 503` with the check `MAINTENANCE_MODE`. The
+endpoint `/q/health/live` is not affected. Maintenance mode is disabled by default and resets to its default when the
+proxy service is restarted.
+
+To enable or disable the maintenance mode, send an `HTTP GET` request from the Security Server to its proxy admin port
+`5566`. Give the new state in the `targetState` HTTP parameter:
 
 | Command                  | URI                                                   |
 | ------------------------ | ----------------------------------------------------- |
 | Enable maintenance mode  | `http://localhost:5566/maintenance?targetState=true`  |
 | Disable maintenance mode | `http://localhost:5566/maintenance?targetState=false` |
 
-Proxy admin port will respond with `200 OK` and a message detailing the actualized maintenance mode state change,
-e.g. `Maintenance mode set: false => true`. In case the maintenance mode state could not be changed, the returned
-message will detail the reason.
-
-#### 3.4.1 Known check result inconsistencies vs. actual state
-There is a known but rarely and not naturally occurring issue where the health check will report an OK condition for a
-limited time but sending some messages might not be possible. This happens when an admin user logs out of the keys.
-
-The health check will detect if the tokens (the key containers) have not been signed into after `xroad-signer` startup.
-It will however, not detect immediately when the tokens are manually logged out of. The keys are cached by the `xroad-proxy`
-process for a short while. As long as the authentication key is still cached, the health check will return OK, even though
-the necessary signing context values for sending a message might no longer be cached. This means messages might fail to be sent
-even if the health check returns OK. As the authentication key expires from the cache (after a maximum of 5 minutes), the
-health check will start returning failures. This is a feature of caching and not a bug per se. In addition, logging out
-of a Security Server's keys should not occur by accident so it should not be a surprise that the node cannot send messages
-after not having access to it's keys.
-
-
-#### 3.4.2 Health check examples
-
-Before testing with an actual load balancer, you can test the health check service with `curl`, for example.
-
-Below is an example response from the Health check service when everything is up and running and messages should go through
-this node:
-```bash
-$ curl -i localhost:5588
-   HTTP/1.1 200 OK
-   Content-Length: 0
-```
-
-And a health check service response on the same node when the service `xroad-signer` is not running:
-```bash
-$ curl -i localhost:5588
-HTTP/1.1 500 Server Error
-Transfer-Encoding: chunked
-
-Fetching health check response timed out for: Authentication key OCSP status
-```
-
-
-Continue to [chapter 6](#6-verifying-the-setup) to verify the setup.
-
-#### 3.4.3 Proxy memory health check
-
-Besides the health checks mentioned above, Proxy can also be configured to check its own memory usage. To turn this memory check on `memory-usage-threshold` System Property needs to be set to a numerical value which represents a percentage of the maximum memory being used over which the health check starts failing. For example if this is set to 80, then the health check will fail if more than 80% of the maximum is being used by the Proxy. The maximum memory is configured by the java `-Xmx` flag. For more info about configuring the Security Server Proxy's memory allocation see [Security Server User Guide](../ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
-
-## 4. Database replication setup
-
-For technical details on the PostgreSQL replication, refer to the [official documentation](https://www.postgresql.org/docs/current/high-availability.html).
-Note that the versions of PostgreSQL distributed with RHEL and Ubuntu are different. RHEL 9 uses PostgreSQL 15, RHEL 10 uses PostgreSQL 16, Ubuntu 22.04 uses version 14, and Ubuntu 24.04 uses version 16.
-
-### 4.1 Setting up TLS certificates for database authentication
-
-This section describes how to create and set up certificate authentication between the secondary and primary database instances.
-
-For further details on the certificate authentication, see the
-[PostgreSQL documentation](https://www.postgresql.org/docs/15/auth-methods.html#AUTH-CERT).
-
-1. Generate the Certificate Authority key and a self-signed certificate for the root-of-trust:
-
-   ```bash
-   openssl req -new -x509 -days 7300 -nodes -sha256 -out ca.crt -keyout ca.key -subj '/O=cluster/CN=CA'
-   ```
-   The subject name does not really matter here. Remember to keep the `ca.key` file in a safe place.
-
-   Alternatively, an existing internal CA can be used for managing the certificates. A sub-CA should be created as the database cluster
-   root-of-trust and used for issuing the secondary and primary certificates.
-
-2. Generate keys and certificates signed by the CA for each postgresql instance, including the primary. Do not use the CA
-   certificate and key as the database certificate and key.
-
-   Generate a key and the Certificate Signing Request for it:
-   ```bash
-   openssl req -new -nodes -days 7300 -keyout server.key -out server.csr -subj "/O=cluster/CN=<nodename>"
-   ```
-
-   **Note:** The `<nodename>` (the subject common name) will be used for identifying the cluster nodes. For secondary nodes,
-   it needs to match the replication user name that is added to the primary database and the username that the secondary node
-   database uses to connect to the primary. For example, in a system with one primary and two secondaries, the names of the nodes
-   could be `primary`, `replica1` and `replica2`. Other parts of the subject name do not matter and can be named as is
-   convenient.
-
-   For more information on adding the replication user name to the primary database, see chapter [4.3 Configuring the primary instance for replication](#43-configuring-the-primary-instance-for-replication).
-
-   Configuring the username on the secondary nodes is detailed in chapter [4.4 Configuring the secondary instance for replication](#44-configuring-the-secondary-instance-for-replication)).
-
-   Sign the CSR with the CA, creating a certificate:
-
-   ```bash
-   openssl x509 -req -in server.csr -CAcreateserial -CA ca.crt -CAkey ca.key -days 7300 -out server.crt
-   ```
-   Repeat the above steps for each node.
-
-3. Copy the certificates and keys to the nodes:
-
-   First, prepare a directory for them:
-
-   ```bash
-   sudo mkdir -p -m 0755 /etc/xroad/postgresql
-   sudo chmod o+x /etc/xroad
-   ```
-   Then, copy the certificates (ca.crt, and the instance's server.crt and server.key) to `/etc/xroad/postgresql` on each
-   cluster instance.
-
-   Finally, set the owner and access rights for the key and certificates:
-
-   ```bash
-   sudo chown postgres /etc/xroad/postgresql/*
-   sudo chmod 400 /etc/xroad/postgresql/*
-   ```
-
-### 4.2 Creating a separate PostgreSQL instance for the `serverconf` database
-
-#### 4.2.1 on RHEL
-
-On RHEL, we assume that the PostgreSQL default configuration files are located in the `PGDATA` directory `/var/lib/pgsql/serverconf`.
->**Note:** If the location is different in your system (for example `/var/lib/pgsql/15/serverconf`), then directory `/var/lib/pgsql/serverconf` need to be replaced with your data directory (for example `/var/lib/pgsql/15/serverconf`) in the following scripts.
-
-Create a new `systemctl` service unit for the new database. As root, make a copy for the new service
->**Note:** We assume that the default PostgreSQL database service file is `/lib/systemd/system/postgresql.service`, but depending on the PostgreSQL installation, the service file name can be a little bit different, for example `/lib/systemd/system/postgresql-15.service`.
-
-```bash
-cp /lib/systemd/system/postgresql.service /etc/systemd/system/postgresql-serverconf.service 
-```
-
-Edit `/etc/systemd/system/postgresql-serverconf.service` and override the following properties:
-
-```properties
-[Service]
-...
-Environment=PGPORT=5433
-Environment=PGDATA=/var/lib/pgsql/serverconf
-```
-
-Create the database:
-
-```bash
-# Init db
-sudo su postgres
-cd /tmp
-initdb --auth-local=peer --auth-host=scram-sha-256 --locale=en_US.UTF-8 --encoding=UTF8 -D /var/lib/pgsql/serverconf/
-exit
-```
-* >**Note:** if PostgreSQL is not installed with the default configuration, the database creation command may be different, for example:
-    ```bash
-    # Init db
-    sudo su postgres
-    cd /tmp
-    /usr/pgsql-15/bin/initdb --auth-local=peer --auth-host=scram-sha-256 --locale=en_US.UTF-8 --encoding=UTF8 -D /var/lib/pgsql/15/serverconf/
-    exit
-    ```
-
-Configure SELinux:
-
-```bash
-semanage port -a -t postgresql_port_t -p tcp 5433
-systemctl enable postgresql-serverconf
-```
-
-#### 4.2.2 on Ubuntu
-
-```bash
-sudo -u postgres pg_createcluster -p 5433 16 serverconf
-```
-In the above command, `16` is the *postgresql major version*. Use `pg_lsclusters` to find out what version(s) are available.
-
-### 4.3 Configuring the primary instance for replication
-
-Edit `postgresql.conf` and set the following options:
->* On RHEL, we assume that default configuration files are located in the `PGDATA` directory `/var/lib/pgsql/serverconf`.
->  * **Note:** depending on the PostgreSQL installation, the configuration files can be located in different directory, for example `/var/lib/pgsql/15/serverconf`.
->* Ubuntu keeps the config in `/etc/postgresql/<postgresql major version>/<cluster name>`, e.g. `/etc/postgresql/16/serverconf`.
-
-```properties
-ssl = on
-ssl_ca_file   = '/etc/xroad/postgresql/ca.crt'
-ssl_cert_file = '/etc/xroad/postgresql/server.crt'
-ssl_key_file  = '/etc/xroad/postgresql/server.key'
-
-listen_addresses  = '*'  # (default is localhost. Alternatively: localhost, <IP of the interface the secondaries connect to>")
-
-wal_level = replica
-
-max_wal_senders = 3   # should be ~ number of secondaries plus some small number. Here, we assume there are two secondaries.
-wal_keep_size   = 8   # keep some wal size so that secondaries that are offline can catch up.
-```
-
-For more information about the streaming replication configuration options,
-see the [PostgreSQL documentation](https://www.postgresql.org/docs/15/runtime-config-replication.html).
-
-Edit `pg_hba.conf` and enable connections to the replication pseudo database using client certificates. See chapter
-[4.1](#41-setting-up-tls-certificates-for-database-authentication) for the authentication setup.
-
-```
-hostssl     replication     +slavenode  samenet     cert
-```
-**Note:** The CN field in the certificate subject must match a replication user name in postgresql. 
-See the [PostgreSQL documentation](https://www.postgresql.org/docs/15/auth-pg-hba-conf.html) for more details.
-
-The `samenet` above assumes that the secondaries will be in the same subnet as the primary.
-
-Start the primary instance:
-
-**Ubuntu:**
-
-```bash
-systemctl start postgresql@<postgresql major version>-serverconf
-```
-
-**RHEL:**
-
-```bash
-systemctl start postgresql-serverconf
-```
-
-Create the replication user(s) with password authentication disabled:
-```bash
-sudo -u postgres psql -p 5433 -c "CREATE ROLE slavenode NOLOGIN";
-sudo -u postgres psql -p 5433 -c "CREATE USER "<nodename>" REPLICATION PASSWORD NULL IN ROLE slavenode";
-```
-
-Create a user named `serverconf` for local `serverconf` database access:
-
-```bash
-sudo -u postgres psql -p 5433 -c "CREATE USER serverconf PASSWORD '<password>'";
-sudo -u postgres psql -p 5433 -c "CREATE USER serverconf_admin PASSWORD '<password>'";
-```
-
-Copy the `serverconf` database from the default instance to the new instance:
-
-```bash
-sudo -u postgres pg_dump -C serverconf | sudo -u postgres psql -p 5433 -f -
-```
-
-To avoid confusion, the *old* `serverconf` database on the primary should be renamed, or even deleted.
-```bash
-sudo -u postgres psql -p 5432 -c "ALTER DATABASE serverconf RENAME TO serverconf_old";
-```
-
-### 4.4 Configuring the secondary instance for replication
-
-Prerequisites:
-* A separate postgresql instance has been created.
-* TLS keys and certificates have been configured in `/etc/xroad/postgresql` as described in section
-[4.1 Setting up TLS certificates for database authentication](#41-setting-up-tls-certificates-for-database-authentication)
-
-Go to the postgresql data directory:
- * RHEL: `/var/lib/pgsql/serverconf`
-    >**Note:** depending on the PostgreSQL installation, the configuration files can be located in different directory, for example `/var/lib/pgsql/15/serverconf`.
- * Ubuntu: `/var/lib/postgresql/<postgresql major version>/serverconf`
-
-Clear the data directory:
-
-```bash
- rm -rf *
-```
-
-Then, do a base backup with `pg_basebackup`:
-```bash
-sudo -u postgres PGSSLMODE=verify-ca PGSSLROOTCERT=/etc/xroad/postgresql/ca.crt PGSSLCERT=/etc/xroad/postgresql/server.crt PGSSLKEY=/etc/xroad/postgresql/server.key pg_basebackup -h <primary> -p 5433 -U <nodename> -D .
-```
-Where `<primary>` is the DNS or IP address of the primary node and `<nodename>` is the node name (the replication user name added to the primary database).
-
-**Note:** This warning by `pg_basebackup` can be ignored:
-```
-NOTICE: WAL archiving is not enabled; you must ensure that all required WAL segments are copied through other means to complete the backup
-```
-
-Create an empty `standby.signal` file in the data directory. Set the owner of the file to `postgres:postgres`, mode `0600`.
-
-Next, modify `postgresql.conf`:
->* On RHEL, we assume that default configuration files are located in the `PGDATA` directory `/var/lib/pgsql/serverconf`.
->  * **Note:** depending on the PostgreSQL installation, the configuration files can be located in different directory, for example `/var/lib/pgsql/15/serverconf`.
->* Ubuntu keeps the config in `/etc/postgresql/<postgresql major version>/<cluster name>`, e.g. `/etc/postgresql/16/serverconf`.
-```properties
-ssl = on
-ssl_ca_file   = '/etc/xroad/postgresql/ca.crt'
-ssl_cert_file = '/etc/xroad/postgresql/server.crt'
-ssl_key_file  = '/etc/xroad/postgresql/server.key'
-
-listen_addresses = localhost
-
-# no need to send WAL logs
-# wal_level = replica
-# max_wal_senders = 3
-# wal_keep_size = 8
-
-hot_standby = on
-hot_standby_feedback = on
-```
-
-Add the primary_conninfo to postgresql.conf:
-```properties
-primary_conninfo = 'host=<primary> port=5433 user=<nodename> sslmode=verify-ca sslcert=/etc/xroad/postgresql/server.crt sslkey=/etc/xroad/postgresql/server.key sslrootcert=/etc/xroad/postgresql/ca.crt'
-```
-Where, as above, `<primary>` is the DNS or IP address of the primary node and `<nodename>` is the node name (the replication user name added to the primary database).
-
-Notice that on RHEL, during `pg_basebackup` the `postgresql.conf` was copied from the primary node so the WAL sender
-parameters should be disabled. Also check that `listen_addresses` is localhost-only.
-
-Finally, start the database instance
-
-**RHEL:**
-```bash
-systemctl start postgresql-serverconf
-```
-
-**Ubuntu:**
-```bash
-systemctl start postgresql@<postgresql major version>-serverconf
-```
-
-## 5. Configuring data replication with rsync over SSH
-
-### 5.1 Set up SSH between secondaries and the primary
-
-On the primary, set up a system user that can read `/etc/xroad`. A system user has their password disabled and can not log
-in normally.
-
-**Ubuntu:**
-
-```bash
-adduser --system --shell /bin/bash --ingroup xroad --home /home/xroad-slave xroad-slave
-```
-**RHEL:**
-
-```bash
-useradd -r -m -g xroad xroad-slave
-```
-
-Create an `.ssh` folder and the authorized keys file:
-```bash
-sudo mkdir -m 755 -p /home/xroad-slave/.ssh && sudo touch /home/xroad-slave/.ssh/authorized_keys
-```
-**Warning:**  The owner of the file should be `root` and `xroad-slave` should not have write permission to the file.
-
-On the secondary nodes, create an ssh key (`ssh-keygen`) without a passphrase for the `xroad` user and add the public keys in
-the `/home/xroad-slave/.ssh/authorized_keys` of the primary node. To finish, from secondary nodes, connect to the primary host
-using `ssh` and accept the host key.
-
-### 5.2 Set up periodic configuration synchronization on the secondary nodes
-
-The following configuration, which will be set up on the secondary nodes will synchronize the configuration in `/etc/xroad`
-periodically (once per minute) and before the services are started. That means that during boot, if the primary server is
-available, the configuration will be synchronized before the `xroad-proxy` service is started. If the primary node is down,
-there will be a small delay before the services are started.
-
-Note that only modifications to the signer keyconf will be applied when the system is running. Changes to any other
-configuration files,  like `local.ini`, require restarting the services, which is not automatic.
-
-#### 5.2.1 Use systemd for configuration synchronization
-
-First, add `xroad-sync` as a `systemd` service.
-
-Create a new file `/etc/systemd/system/xroad-sync.service`:
-
-```
-[Unit]
-Description=X-Road Sync Task
-After=network.target
-Before=xroad-proxy.service
-Before=xroad-signer.service
-Before=xroad-confclient.service
-Before=xroad-proxy-ui-api.service
-[Service]
-User=xroad
-Group=xroad
-Type=oneshot
-Environment=XROAD_USER=xroad-slave
-Environment=MASTER=<primary_host>
-
-ExecStartPre=/usr/bin/test ! -f /var/tmp/xroad/sync-disabled
-
-ExecStart=/usr/bin/rsync -e "ssh -o ConnectTimeout=5 " -aqz --timeout=10 --delete-delay --exclude db.properties --exclude "/conf.d/node.ini" --exclude "*.tmp" --exclude "/postgresql" --exclude "/globalconf" --exclude "/gpghome" --exclude "secret-store-client-token" --delay-updates --log-file=/var/log/xroad/slave-sync.log ${XROAD_USER}@${MASTER}:/etc/xroad/ /etc/xroad/
-[Install]
-WantedBy=multi-user.target
-WantedBy=xroad-proxy.service
-```
-Where `<primary_host>` is the DNS name or IP address of the primary node.
-
-The service will log `rsync` events to `/var/log/xroad/slave-sync.log`.
-
-Then, add a timer for periodic updates.
-
-Create a new file `/etc/systemd/system/xroad-sync.timer`:
-
-```
-[Unit]
-Description=Sync X-Road configuration
-[Timer]
-OnBootSec=60
-OnUnitActiveSec=60
-[Install]
-WantedBy=timers.target
-```
-
-RHEL only: Configure SELinux to allow `rsync` to be run as a `systemd` service
-
-```bash
-setsebool -P rsync_client 1
-setsebool -P rsync_full_access 1
-```
->**Note:** If the applications or services running on the system are customized, updating the SELinux policy to reflect the changes may be required, see [more information](https://access.redhat.com/articles/5494701).
-
-Finally, enable the services:
-```bash
-systemctl enable xroad-sync.timer xroad-sync.service
-systemctl start xroad-sync.timer
-```
-
->**About the `rsync` options**
->
->* `--delay-updates` and `--delete-delay` make the sync more atomic by delaying modifications until data has been
->  downloaded. It is not fully atomic, however, since the files will be moved into place one by one. If the synchronization
->  is disrupted, no modifications will be made.
->* low connect timeout (5 seconds) and receive timeout (10 seconds) ensure that the synchronization won't hang if e.g.
->  a network connection fails.
-
-
-### 5.3 Set up log rotation for the sync log on the secondary nodes
-
-The configuration synchronization will log events to `/var/log/xroad/slave-sync.log` on the secondary nodes. The following
-configuration example rotates those logs daily and keeps them for 7 days which should be enough for troubleshooting.
-
-Create a new file `/etc/logrotate.d/xroad-slave-sync` on the secondary nodes:
-
-```
-/var/log/xroad/slave-sync.log {
-        daily
-        rotate 7
-        missingok
-        compress
-        su xroad xroad
-        nocreate
-}
-```
+The proxy admin port responds with `200 OK` and a message with the change of state, for example
+`Maintenance mode set: false => true`. If the health check endpoints are off, the admin port responds with
+`Healthcheck endpoint disabled, maintenance mode not set`.
+
+The proxy can also check its own memory use. The system parameter `xroad.health-check.memory.threshold-percent` is an
+integer percentage of the maximum heap memory. If it is set to 80, the liveness check fails when the proxy uses more than
+80% of the maximum. The maximum is set with the java `-Xmx` flag. If the parameter is not set, the check never fails. For
+more info about configuring the Security Server Proxy's memory allocation see [Security Server User Guide](../ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
+To set the parameter, see [3.4 Cluster-wide settings](#34-cluster-wide-settings).
+
+### 5.4 Token PIN and failover
+
+The token PIN is shared by the cluster. A login or logout of the token on the primary applies to every node. A logout on
+one node logs out every node, and the nodes stop signing about one minute later. Do not log out of the
+token unless you want to stop the whole cluster from signing. After a logout, log in again on the primary.
+
+If the primary fails and does not come back, promote another node. These steps have not been run on a cluster, so back
+up the node first.
+
+1. Make sure the failed primary does not start again with the type `primary`. Stop it, or set its type to `secondary` in
+   `/etc/xroad/conf.d/node.ini`.
+2. On the node that becomes the primary, set the type to `primary` in `/etc/xroad/conf.d/node.ini`.
+3. Restart the X-Road services on that node. They read the node type when they start.
+4. Wait until `/q/health/ready` of the node returns `HTTP 200`.
+5. Change the load balancer rule for port 80 to the new primary.
+
+Never run two nodes with the type `primary`.
+
+When you start a new cluster, start the primary first and wait until it is ready, see step 11 of
+[3.2 The primary](#32-the-primary).
 
 ## 6. Verifying the setup
 
-This chapter briefly describes how to check that the replication works. Message delivery is difficult to test without a
+This chapter briefly describes how to check that the cluster works. Message delivery is difficult to test without a
 connection to an X-Road instance test environment.
 
-### 6.1 Verifying rsync+ssh replication
+### 6.1 Verifying the health checks
 
-To test the configuration file replication, a new file can be added to `/etc/xroad/` or `/etc/xroad/signer/` on the
-primary node and verify it has been replicated to the secondary nodes in a few minutes. Make sure the file is owned by
-the group `xroad`.
+On each node, check that `/q/health/ready` returns `HTTP 200`:
 
-Alternatively, check the sync log `/var/log/xroad/slave-sync.log` on the secondary nodes and verify it lists successful
-transfers. A transfer of an added test file called `sync.testfile` to `/etc/xroad/signer/` might look like this:
-
-```
-2017/03/10 11:42:01 [10505] receiving file list
-2017/03/10 11:42:01 [10507] .d..t...... signer/
-2017/03/10 11:42:01 [10507] >f..t...... signer/keyconf.xml
-2017/03/10 11:42:01 [10507] >f+++++++++ signer/sync.testfile
-2017/03/10 11:42:01 [10505] sent 264 bytes  received 1,886 bytes  total size 65,346
-```
-
-### 6.2 Verifying database replication
-
-To see if the database replication is working, connect to the new `serverconf` instance on the primary node and verify
-that the secondary nodes are listed.
 ```bash
-sudo -u postgres psql -p 5433 -c "select * from pg_stat_replication;"
+curl -i http://localhost:5588/q/health/ready
 ```
-A successful replication with two secondary nodes could look like this:
 
-| pid  | usesysid | usename  | application_name | client_addr    | client_hostname | client_port | backend_start                 | state     | sent_location | write_location | flush_location | replay_location | sync_priority | sync_state |
-| ---- | -------- | -------- | ---------------- | -------------- | --------------- | ----------- | ----------------------------- | --------- | ------------- | -------------- | -------------- | --------------- | ------------- | ---------- |
-| 1890 | 16719    | hdev-ss3 | walreceiver      | 172.31.128.151 |                 | 45275       | 2017-03-10 06:30:50.470084+02 | streaming | 0/4058A40     | 0/4058A40      | 0/4058A40      | 0/4058A40       | 0             | async      |
-| 1891 | 16718    | hdev-ss2 | walreceiver      | 172.31.128.82  |                 | 50174       | 2017-03-10 06:30:50.918481+02 | streaming | 0/4058A40     | 0/4058A40      | 0/4058A40      | 0/4058A40       | 0             | async      |
+Then check the same endpoint through the load balancer, and check that the load balancer lists every node as healthy.
+Switch on the maintenance mode of one node (see [5.3](#53-maintenance-mode-and-the-memory-threshold)) and check that the
+load balancer stops sending traffic to it. You do not need a load balancer frontend on port 5588: the load balancer
+checks port 5588 of each node itself. With HAProxy (`option httpchk GET /q/health/ready`), the log shows the state of a
+node, for example `Server b_5500/ss2 is DOWN, reason: Layer7 wrong status, code: 503`.
 
-For more information on the `pg_stat_replication` view, see the [PostgreSQL documentation](https://www.postgresql.org/docs/10/monitoring-stats.html#PG-STAT-REPLICATION-VIEW).
-
-### 6.3 Verifying replication from the admin user interface
+### 6.2 Verifying the shared configuration
 
 Verifying the cluster setup via the admin interface requires the cluster to be part of an existing X-Road instance like
 `FI-DEV` or `FI-TEST` or using a custom, configured X-Road environment with at least a Central Server and the security
 server cluster behind a load balancer.
 
-To test the configuration file replication from the admin user interface, a key can be created in the admin interface of the
-primary node. In addition, a certificate signing request can be created for the key in the UI, downloaded, signed by an
-external CA and then uploaded back to the admin UI. For help on these tasks, see the  Security Server User Guide
-\[[UG-SS](#13-references)\].
+A new subsystem can be added to the primary node. A registration request can be sent to the Central Server, but it is not
+required. The added subsystem should appear on the secondary nodes immediately, because all nodes read the same `serverconf`
+database.
 
-The keys and certificate changes should be propagated to the secondary nodes in a few minutes.
+A key can be created in the admin interface of the primary node. In addition, a certificate signing request can be created
+for the key in the UI, downloaded, signed by an external CA and then uploaded back to the admin UI. For help on these
+tasks, see the Security Server User Guide \[[UG-SS](#13-references)\]. The keys and certificates should be visible
+on the secondary nodes immediately.
 
-The `serverconf` database replication can also be tested on the admin UI once the basic configuration, as mentioned in
-[3. X-Road Installation and configuration](#3-x-road-installation-and-configuration) is done. A new subsystem can be added
-to the primary node. A registration request can be sent to the Central Server, but it is not required. The added subsystem
-should appear on the secondary nodes immediately.
+Log in to the token on the primary node. Check that the token is logged in on the secondary nodes.
+
+### 6.3 Verifying the database connections and the message logs
+
+With a database administrator account, check the number of connections on the shared PostgreSQL server and compare it
+with `max_connections`:
+
+```bash
+psql -h <shared> -U <admin> -c "select count(*) from pg_stat_activity;" -c "show max_connections;"
+```
+
+Check that every node has its own message log database, for example `messagelog_node1` and `messagelog_node2`:
+
+```bash
+psql -h <shared> -U <admin> -l
+```
+
+### 6.4 Known limitations
+
+* A native cluster in this release can be used for testing only. It is not supported for production use.
+* Signer: HSM discovery write paths break on secondary nodes.
+* In X-Road 7, the signer on a secondary cluster node changes the HSM.
+* The token login state is shared by the cluster: one logout logs out every node. You cannot log out one node only. See
+  [5.4 Token PIN and failover](#54-token-pin-and-failover).
+* The upgrade wizard of X-Road 7.8 to X-Road 8 is not supported on a secondary node that already uses a writable shared
+  database. Every write of the wizard replaces a row, so it silently overwrites the shared rows, and the guide has no
+  step that finds this. Only the two-phase order of [7.1](#71-upgrading-from-x-road-78-to-x-road-8) is described.
+* The upgrade of a secondary node in phase 1 is not supported unattended. A person must read each failure of the wizard
+  and decide on the next step, see step 9 of [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout).
+* `dpkg-reconfigure xroad-proxy` is not supported on a cluster node (Ubuntu). It runs the database setup again with the
+  stored installer answer, which can point the serverconf database URL to another database.
+* On Ubuntu, the package `xroad-secret-store-local` possibly sets the installer answer `xroad-common/database-host` from
+  `/etc/openbao/xroad-openbao.env`, see step 4 of [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout). This
+  comes from the code and was not tested. If so, the upgrade wizard on the primary can set again the answer that step
+  4.1 cleared, and move the serverconf database URL back to port 5432. Step 4 of 7.1.2 gives the check after the wizard
+  and the fix.
+* The agreement token signing key is created by the primary on its first start. Nothing in the packages makes a
+  secondary wait for it. Start no secondary before the primary is ready, see step 11 of
+  [3.2 The primary](#32-the-primary).
+* This guide covers native packages only; for Kubernetes see \[[UG-K-SS-SIDECAR](#13-references)\].
+* The node backup fails if the `pg_dump` of the node is older than the shared server, for example PostgreSQL 15 on an
+  RHEL 9 node and PostgreSQL 16 on the server. The error is
+  `pg_dump: error: aborting because of server version mismatch`.
+
+  **Experimental.** Neither remedy below was run on the shipped packages. Before you try one, back up the shared
+  database with the tools of the database service. There are two remedies:
+  * Use a shared server of the major version of the node.
+  * On a node converted as in section 7.1.3, add `-S` to the backup command, and back up the shared database with the
+    tools of the database service. `-S` does not help on a node installed as in chapter 3, because the backup also
+    dumps the OpenBao database on the shared server. It does not help on a primary whose `openbao` database was on
+    port 5433 either, see the next limitation.
+* The node backup of a primary whose `openbao` database was in the database instance on port 5433 fails after step 9 of
+  [7.1.3](#713-phase-2-convert-the-nodes-to-the-shared-database-and-openbao). The step stops that instance, the
+  `openbao` database cannot be reached, and the backup dumps the OpenBao database as long as `/etc/openbao` exists. The
+  database is on port 5433 when the node had no OpenBao environment file in step 4 of
+  [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout).
+
+  **Experimental.** Neither remedy below was run on the shipped packages. Both need a decision before step 9 of
+  [7.1.3](#713-phase-2-convert-the-nodes-to-the-shared-database-and-openbao):
+  * Dump the `openbao` database from port 5433, restore it to port 5432, and write an OpenBao environment file that
+    names port 5432. The role `openbao` must exist in the instance on port 5432 for the restore.
+  * Run the manual backup with `SKIP_OPENBAO_BACKUP=true`, which skips the OpenBao dump. The backup scripts read the
+    variable from their environment, and `sudo` does not pass the shell environment on. Give the variable to `sudo`,
+    for example:
+    ```bash
+    sudo -u xroad SKIP_OPENBAO_BACKUP=true \
+      /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh -s <server id> -f <backup file>
+    ```
+    The scheduled backup has no such switch. X-Road does not back up the shared OpenBao, see
+    [4.4 Accepted costs](#44-accepted-costs).
+
+The defects behind the workarounds of this guide are tracked as follow-up stories.
 
 ## 7. Upgrading a clustered X-Road Security Server installation
 
-This chapter briefly discusses ways of upgrading the X-Road software in a clustered environment. The offline option will
-disrupt message delivery while the online option should allow upgrades with minimal disruption.
+This chapter describes two upgrades of a cluster: from X-Road 7.8 to X-Road 8 ([7.1](#71-upgrading-from-x-road-78-to-x-road-8)),
+and from one X-Road 8 release to a later one ([7.2](#72-upgrading-from-one-x-road-8-release-to-a-later-one)).
+Upgrades from versions older than 7.8 are not covered. Upgrade such a cluster to 7.8 first.
 
-### 7.1 Offline upgrade
-If the X-Road Security Server cluster can be shut down for an offline upgrade, the procedure remains fairly simple:
-1. Stop the X-Road services (`xroad-proxy`, `xroad-signer`, `xroad-confclient`, `xroad-proxy-ui-api` and `xroad-monitor`) on all
-   the nodes. You can read more about the services in the Security Server User Guide
-\[[UG-SS](#13-references)\] chapter on [System services](../ug-ss_x-road_6_security_server_user_guide.md#171-system-services).
-2. Upgrade the packages on the primary node to the new software version.
-3. Let any database and configuration changes propagate to the cluster members.
-4. Upgrade the packages on the secondary nodes.
-5. Start the X-Road services.
+The upgrade procedures in this chapter are workarounds on the shipped packages and are not supported for production use,
+see [6.4 Known limitations](#64-known-limitations).
 
+In the commands for X-Road 8 nodes, `<services>` is the list of the X-Road services of a node. The list is defined at the
+start of [3. X-Road Installation and configuration](#3-x-road-installation-and-configuration). Do not use `xroad-*` with a
+pattern on an X-Road 8 node.
 
-### 7.2 Online rolling upgrade
-It is possible to upgrade the software in a cluster to a new version with minimal service disruption.
+### 7.1 Upgrading from X-Road 7.8 to X-Road 8
 
-The steps are in more detail below, but in short, the procedure is:
+An X-Road 7.8 cluster has a database `serverconf` that the secondaries get by replication, files under `/etc/xroad` that
+are copied from the primary with rsync, and a local PostgreSQL server on every node. An X-Road 8 cluster has one shared
+PostgreSQL server and one shared OpenBao, see [2. Overview](#2-overview). The upgrade has two phases. The cluster keeps
+serving messages during both phases.
 
-1. Pause the database and configuration synchronization on the secondary nodes. Pausing the synchronization ensures that
-   potentially incompatible changes are not propagated to secondaries before they are upgraded.
-2. Set the primary node to maintenance mode or manually disable it from the external load balancer, upgrade the software,
-   then resume operation.
-3. One by one, set a secondary node to maintenance mode or manually disable it from the external load balancer, re-enable
-   synchronization, upgrade it, then resume operation.
+1. **Phase 1:** upgrade every node to X-Road 8 on the old layout. The primary goes first, while the secondaries keep
+   serving on X-Road 7.8. Then each secondary is upgraded, on its read-only copy of the `serverconf` database.
+2. **Phase 2:** convert the nodes one by one to the shared database and the shared OpenBao, see
+   [7.1.3](#713-phase-2-convert-the-nodes-to-the-shared-database-and-openbao).
 
-#### 7.2.1 Pausing the database and configuration synchronization
+At the end, the X-Road 7 replication and rsync are retired, see
+[7.1.4 Retire the X-Road 7 replication and file synchronization](#714-retire-the-x-road-7-replication-and-file-synchronization).
 
-1. Pause the database synchronization. Assuming that the `serverconf` database is running in port `5433`, issue the
-    following command:
+Each node is down while it is upgraded or converted, and the other nodes keep serving. The downtime depends on the host
+and on the load. Plan for the longer time:
 
-    ```bash
-    # PostgreSQL version < 10
-    sudo -u postgres psql -p 5433 -c 'select pg_xlog_replay_pause();'
-    ```
+| Step | Node | Downtime |
+|------|------|----------|
+| Phase 1 | primary | about 1.5 to 6 minutes, plus the token login |
+| Phase 1 | each secondary | up to about 8 minutes (*) |
+| Phase 2 | primary | about 5 minutes |
+| Phase 2 | each secondary | about 1 to 4 minutes; plan for 4 minutes (*) |
 
-    ```bash
-    # PostgreSQL version >= 10
-    sudo -u postgres psql -p 5433 -c 'select pg_wal_replay_pause();'
-    ```
+(*) The figures for a secondary were measured with the previous branch's packages, not with the shipped packages.
 
-2. Disable the configuration synchronization on the secondary nodes:
-    ```bash
-    sudo -u xroad touch /var/tmp/xroad/sync-disabled
-    ```
-    **Note:** Check that the synchronization service is configured to honor the `sync-disabled` flag. See the chapter on
-    [Setting up periodic configuration synchronization on the secondary nodes](#52-set-up-periodic-configuration-synchronization-on-the-secondary-nodes)
-    for more details.
+#### 7.1.1 Before you start
 
-#### 7.2.2 Upgrading the primary
+1. Upgrade the Central Server first, as described in the [Central Server Upgrade Guide](../ig-cs_x-road_v8_central_server_upgrade_guide.md).
+   Keep the defaults of the legacy call settings until every Security Server of the instance is upgraded:
+   * Do not refuse legacy calls: do not set `legacyProtocolDisabled` on the Central Server or
+     `xroad.proxy.legacy-protocol-disabled` on a Security Server.
+   * Do not raise the minimum global configuration version.
 
-1. <a name="primary-upgrade-step-1">Either</a> use the health check maintenance mode or manually disable the primary node from your external load balancer.
-   A disabled node on the load balancer should be handled gracefully so that in-flight requests are allowed to finish while
-   new requests are routed to other nodes (*connection draining*).
+   The Security Servers of the cluster work in a mix of X-Road 7.8 and X-Road 8 during the upgrade.
+2. Prepare the shared PostgreSQL server and the shared OpenBao as described in
+   [3.1 Prerequisites](#31-prerequisites) and [4.1 Prepare the remote OpenBao](#41-prepare-the-remote-openbao). Create the
+   OpenBao token of each node. Do not create the `serverconf`, `ds-control-plane` and `ds-identity-hub` databases or their
+   roles on the shared server: phase 2 copies them from the primary.
+3. Check the database host answer of the installer. Do not change it now. Step 4 of
+   [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout) clears it on the Ubuntu primary only.
+   * On Ubuntu, the answer `xroad-common/database-host` beats the host and port of the stored serverconf database URL in
+     `/etc/xroad/db.properties` when the packages are upgraded. On a 7.8 cluster node the answer names port 5432 and the
+     stored URL names port 5433. On the primary the upgrade then points the serverconf database to an empty database on
+     port 5432, and the upgrade stops. On a secondary the packages skip the serverconf setup, so the answer has no
+     effect there: keep it.
+   * On RHEL, the package gets no answer, so the stored URL stays.
+   * The databases that are new in X-Road 8 (OpenBao, `ds-control-plane` and `ds-identity-hub`) take their host and port
+     in this order: the answer (Ubuntu only), else the host and port of the stored serverconf URL, else `127.0.0.1:5432`.
+     On a 7.8 cluster node the stored URL names port 5433, so these databases land in the instance of the replicated
+     `serverconf` database. Step 4 of [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout) prevents this for
+     OpenBao, and step 9 for the `ds-control-plane` and `ds-identity-hub` databases of a secondary. On the primary these
+     two databases stay in that instance, and
+     [7.1.3](#713-phase-2-convert-the-nodes-to-the-shared-database-and-openbao) finds them before the copy.
+   * On Ubuntu, check the answer:
+     ```bash
+     sudo debconf-show xroad-proxy | grep xroad-common/database-host
+     ```
+   * Never run `dpkg-reconfigure xroad-proxy` on a cluster node. It runs the same database setup with the stored answer.
+4. Check that `/etc/xroad/conf.d/node.ini` of every node has the type of the node: `master` (or `primary`) on the primary
+   and `slave` (or `secondary`) on the secondaries. The packages read this file. On a secondary they skip the setup of
+   the `serverconf` database.
+5. Compare the message log database encryption keystore of the nodes. Skip this step if message log database encryption
+   is not switched on (`messagelog-encryption-enabled`). Do this on the X-Road 7.8 cluster, before any node is
+   upgraded: the upgrade wizard deletes the keystore file after it moves the key to OpenBao, so the files cannot be
+   compared later.
 
-   You can read more about the health check maintenance mode in the chapter about the
-   [health check service configuration](#34-health-check-service-configuration).
-
-   In short, to enable the maintenance mode, on the primary node, call the proxy admin port (default port `5566`) with:
+   On every node, run the commands below. The first command reads the keystore path from `messagelog-keystore` in the
+   `[message-log]` section of `/etc/xroad/conf.d/local.ini`. The default path is `/etc/xroad/messagelog/messagelog.p12`:
    ```bash
-   curl http://localhost:5566/maintenance?targetState=true
+   ks=$(sudo crudini --get /etc/xroad/conf.d/local.ini message-log messagelog-keystore 2>/dev/null || echo /etc/xroad/messagelog/messagelog.p12)
+   sudo sha256sum "$ks"
    ```
-   The admin port should respond with:
-   ```
-   Maintenance mode set: false => true
-   ```
+   The checksums must be the same on all nodes. If they differ, stop. Do not copy the keystore of the primary over the
+   keystore of another node: a copy does not re-encrypt the records that the node wrote with its own key, so it leaves
+   them unreadable. After phase 2 every node reads its message log records with the key of the primary only, and the
+   upgrade wizard moves only the key named by `messagelog-key-id` to OpenBao. A node can read the records that it wrote
+   earlier only if that key encrypted them.
+6. Configure the load balancer for the upgrade:
+   * Keep port 5500 on every node during the whole upgrade.
+   * Send the ports 7183, 7185 and 8183 only to nodes that are converted in phase 2. A node that is not converted has no
+     certificate `tls/ds-https` and has local `ds-*` databases, so it cannot answer dataspace requests.
+   * Use a health check that works for both versions. A node on X-Road 7.8 answers `HTTP 200` on every path of the
+     health check port, so the check `GET /q/health/ready` works for both versions, see
+     [5.2 Health checks](#52-health-checks).
+7. Take a backup of every node and of the databases, as described in the upgrade guide
+   [Security Server Upgrade Guide: X-Road 7.8 to X-Road 8](../ig-ss_x-road_v8_security_server_upgrade_guide.md).
+   1. On the primary, run the backup script as the `xroad` user. `-s` is the server identifier and `-f` is the absolute
+      path of the backup file. Without `-f` the script prints its usage:
+      ```bash
+      sudo -u xroad /usr/share/xroad/scripts/backup_xroad_proxy_configuration.sh -s <server id> -f /var/lib/xroad/backup/<name>.tar
+      ```
+   2. On a secondary, take the pre-upgrade backup by hand. The X-Road 7 file synchronization excludes
+      `/etc/xroad/gpghome`, so a secondary may not have it, and the X-Road 7 configuration backup of such a secondary
+      fails. Make a dump of the local `messagelog` database and a copy of `/etc/xroad`. The `serverconf` database of a
+      secondary is a replica of the primary, and the primary backup holds it:
+      ```bash
+      sudo -u postgres pg_dump -p 5432 -Fc -f /var/tmp/messagelog.dump messagelog
+      sudo tar -czf /var/tmp/etc-xroad.tar.gz -C /etc xroad
+      sudo chmod 600 /var/tmp/messagelog.dump /var/tmp/etc-xroad.tar.gz
+      ```
+   3. Move the files off the node. Both files hold sensitive data, and the archive holds the private keys.
 
-2. <a name="primary-upgrade-step-2">Check</a> that the primary is no longer processing requests and stop the X-Road services
-   (`xroad-proxy`, `xroad-signer`, `xroad-confclient`, `xroad-monitor`, `xroad-proxy-ui-api`) on the primary node. You can read
-   more about the services in the Security Server User Guide
-   \[[UG-SS](#13-references)\] chapter on [System services](../ug-ss_x-road_6_security_server_user_guide.md#171-system-services).
+   A node that has `/etc/xroad/gpghome` keeps it, and it can decrypt the archives it made. The upgrade does not move or
+   copy this directory. Keep it on every node that has it, also after phase 2.
 
-   To ensure that the node is no longer processing requests, you can monitor `/var/log/xroad/proxy.log` to verify that
-   no more requests are arriving or check that there are no connections to the port 5500 with:
+#### 7.1.2 Phase 1: upgrade every node on the old layout
+
+In phase 1 every node keeps its own local PostgreSQL clusters and its own local OpenBao.
+
+First prepare all secondaries. This stops the changes of the primary from reaching a secondary that is not yet upgraded:
+
+1. Disable the file synchronization on every secondary. Leave it disabled for the rest of the upgrade:
    ```bash
+   sudo -u xroad touch /var/tmp/xroad/sync-disabled
+   ```
+   The `xroad-sync` unit reports `failed` while the file exists. This is expected.
+2. Pause the database replication on every secondary. This assumes that the `serverconf` database runs on port `5433`:
+   ```bash
+   sudo -u postgres psql -p 5433 -c 'select pg_wal_replay_pause();'
+   ```
+   The secondary now serves on the database state of X-Road 7.8.
+
+Then upgrade the primary. The secondaries keep serving during this step.
+
+3. Switch the primary to maintenance mode, or take it out of the load balancer. Wait until the load balancer marks the
+   node down and the node has no connections to port 5500, as described in [5.3 Maintenance mode and the memory threshold](#53-maintenance-mode-and-the-memory-threshold):
+   ```bash
+   curl 'http://localhost:5566/maintenance?targetState=true'
    watch -n1 ss -tn state established sport = :5500 or dport = :5500
    ```
-3. Upgrade the packages on the primary node to the new software version.
-
-4. Start the X-Road services and wait until the primary node is healthy.
-
-5. <a name="primary-upgrade-step-5">a)</a> If the maintenance mode was enabled, the maintenance status from the health check
-      port was cleared on startup of the `xroad-proxy` service. The health check should start returning a `200 OK` status
-      as soon as Security Server can process messages.
-
-   b) If the primary node was disabled manually from the external load balancer, verify that the primary node is working
-      and enable it from the load balancer. To check if a node is healthy, you can use the health check service:
+   The admin port answers `Maintenance mode set: false => true`. This works when the health check is switched on in the
+   X-Road 7.8 configuration of the node.
+4. Prepare the primary and run the upgrade wizard on it:
+   1. **Experimental.** On Ubuntu only, clear the installer answer for the database host. Without this, the package
+      upgrade points the serverconf database to port 5432, see step 3 of
+      [7.1.1](#711-before-you-start). Do not use `dpkg-reconfigure` for this. Check the result: the second command must
+      print the key with an empty value.
       ```bash
-      curl -i http://localhost:<health-check-port>
+      echo "xroad-common xroad-common/database-host string" | sudo debconf-set-selections
+      sudo debconf-show xroad-proxy | grep xroad-common/database-host
       ```
-      See [3.4 Health check service configuration](#34-health-check-service-configuration) for more details.
+   2. **Experimental.** On RHEL and on Ubuntu, write the OpenBao environment file with the local database
+      `127.0.0.1:5432`. Without the file, the local OpenBao database is created in the database instance of the stored
+      serverconf URL, that is port 5433, the instance of the replicated `serverconf` database. An X-Road 7.8 node has no
+      OpenBao, so the file does not exist yet. The rules of the file are in step 3 of
+      [3.3 A secondary](#33-a-secondary). The password is generated, and it is on no command line:
+      ```bash
+      BAO_PW=$(openssl rand -hex 24)
 
-#### 7.2.3 Upgrade a single secondary node
+      sudo install -d -m 755 /etc/openbao
+      sudo install -m 600 /dev/null /etc/openbao/xroad-openbao.env
+      sudo tee /etc/openbao/xroad-openbao.env >/dev/null <<EOF
+      BAO_PG_USER=openbao
+      BAO_PG_PASSWORD=${BAO_PW}
+      BAO_PG_HOST=127.0.0.1
+      BAO_PG_PORT=5432
+      BAO_PG_DATABASE=openbao
+      BAO_PG_SCHEMA=openbao
+      BAO_PG_CONNECTION_URL=postgres://openbao:${BAO_PW}@127.0.0.1:5432/openbao?search_path=openbao
+      EOF
+      ```
+      The file must hold all seven keys with a value. The command must print `7`:
+      ```bash
+      sudo grep -cE '^(BAO_PG_USER|BAO_PG_PASSWORD|BAO_PG_HOST|BAO_PG_PORT|BAO_PG_DATABASE|BAO_PG_SCHEMA|BAO_PG_CONNECTION_URL)=.' /etc/openbao/xroad-openbao.env
+      ```
+   3. Run the upgrade wizard on the primary, see [Upgrade with the wizard](../ig-ss_x-road_v8_security_server_upgrade_guide.md#upgrade-with-the-wizard).
+      After the wizard, `sudo systemctl is-active openbao` must print `active`.
 
-Repeat this process for each secondary node, one by one.
-
-1. Gracefully disable the secondary node from the load balancer, either manually or using the health check maintenance mode.
-   See [step 1 from the primary update instructions](#primary-upgrade-step-1) for more details.
-
-2. Stop the X-Road services once the secondary has stopped processing requests. See [step 2 from the primary update instructions](#primary-upgrade-step-2)
-   for more details.
-
-3. Enable database synchronization on the secondary:
+      On Ubuntu, the package `xroad-secret-store-local` possibly sets the installer answer `xroad-common/database-host`
+      from `/etc/openbao/xroad-openbao.env`
+      (`deployment/native-packages/src/xroad/ubuntu/generic/xroad-secret-store-local.config` in the X-Road source). This
+      comes from the code and was not tested. If so, the wizard sets again the answer that step 4.1 cleared, and moves
+      the serverconf database URL back to port 5432. After the wizard, check the answer and the URL. The answer must be
+      empty, and the serverconf URL must name port 5433:
+      ```bash
+      sudo debconf-show xroad-proxy | grep xroad-common/database-host
+      sudo grep -E '^xroad\.db\.serverconf\.hibernate\.connection\.url' /etc/xroad/db.properties
+      ```
+      If the answer is not empty, clear it again as in step 4.1. If the URL names port 5432, stop the X-Road services,
+      set the URL back to port 5433 and start the services:
+      ```bash
+      echo "xroad-common xroad-common/database-host string" | sudo debconf-set-selections
+      sudo crudini --set /etc/xroad/db.properties '' xroad.db.serverconf.hibernate.connection.url jdbc:postgresql://127.0.0.1:5433/serverconf
+      ```
+5. Check the primary. Without `/etc/xroad/autologin` the token is logged out after the wizard. Until you log in to the
+   token (admin user interface or REST API), `/q/health/ready` on the health check port returns 503 `TOKEN_NOT_ACTIVE`.
+   Then it returns `HTTP 200`:
    ```bash
-   #PostgreSQL version < 10
-   sudo -u postgres psql -p 5433 -c 'select pg_xlog_replay_resume()'
+   curl -i http://localhost:5588/q/health/ready
    ```
+   The upgrade clears the maintenance mode, so the node returns to the load balancer when its health check answers
+   `HTTP 200`. If it does not, switch the mode off:
    ```bash
-   #PostgreSQL version >= 10
-   sudo -u postgres psql -p 5433 -c 'select pg_wal_replay_resume()'
+   curl 'http://localhost:5566/maintenance?targetState=false'
    ```
-   Note that the above command assumes that the `serverconf` database is running in port `5433`.
+   The admin port prints `Maintenance mode set: false => false` when the mode was already off.
 
-   **Note:** Before proceeding, make sure that the database is up to date. The following should return `t`:
+Then upgrade each secondary, one at a time:
+
+6. Switch the secondary to maintenance mode, or take it out of the load balancer. Wait until the load balancer marks
+   it down and it has no connections to port 5500, as in step 3.
+7. Stop the X-Road services of X-Road 7.8, so that they do not run against the new schema. The node still runs
+   X-Road 7.8, so the pattern is correct here: every X-Road unit must stop.
    ```bash
-   #PostgreSQL < 10
-   sudo -u postgres psql -p 5433 -c 'select pg_last_xlog_replay_location() = pg_last_xlog_receive_location()'
+   sudo systemctl stop 'xroad-*'
    ```
+8. Resume the replication, and wait until the secondary has received and replayed everything that the primary has
+   written. The pause is lost when PostgreSQL restarts, and a paused secondary does not reconnect after the primary
+   restarted. So resume the replication even if the secondary is not paused any more.
+   1. On the primary, read the current write position:
+      ```bash
+      sudo -u postgres psql -p 5433 -Atc 'select pg_current_wal_lsn();'
+      ```
+   2. On the secondary, resume the replication:
+      ```bash
+      sudo -u postgres psql -p 5433 -c 'select pg_wal_replay_resume();'
+      ```
+   3. On the secondary, replace `<lsn>` with the value from the primary, and repeat the command until it returns `t`.
+      Then the secondary has received and replayed everything that the primary had written when you read its position:
+      ```bash
+      sudo -u postgres psql -p 5433 -c "select pg_last_wal_receive_lsn() >= '<lsn>' and pg_last_wal_replay_lsn() >= '<lsn>';"
+      ```
+9. **Experimental.** Upgrade the secondary with the wizard and the manual steps below. This route was not run on RHEL
+   or on the shipped packages. It needs a person at the console. It is not supported unattended.
+
+   The wizard does not work on a secondary by itself. It writes to the `serverconf` database in steps that the primary
+   already did, and the database of a secondary is a read-only copy. The steps fail with `cannot execute ... in a
+   read-only transaction` or `cannot execute LOCK TABLE during recovery`.
+   1. Put the installer in `/opt/xroad-installer`, with the offline route of
+      [Upgrade with the wizard](../ig-ss_x-road_v8_security_server_upgrade_guide.md#upgrade-with-the-wizard). You need the
+      task scripts of the installer in later steps.
+   2. Write the OpenBao environment file with the local database `127.0.0.1:5432`, as in sub-step 2 of step 4. This
+      applies to RHEL and to Ubuntu.
+   3. Pre-seed the URLs of the `ds-control-plane` and `ds-identity-hub` databases at `127.0.0.1:5432`. Without them,
+      the packages try to create these local databases in the instance of the replicated `serverconf` database. This
+      instance is read-only, so the package scripts fail. The wizard keeps the lines that start with `xroad.db.`:
+      ```bash
+      sudo crudini --set /etc/xroad/db.properties '' xroad.db.ds-control-plane.hibernate.connection.url jdbc:postgresql://127.0.0.1:5432/ds-control-plane
+      sudo crudini --set /etc/xroad/db.properties '' xroad.db.ds-identity-hub.hibernate.connection.url jdbc:postgresql://127.0.0.1:5432/ds-identity-hub
+      ```
+      Phase 2 discards these local databases.
+   4. Run the upgrade wizard as in sub-step 3 of step 4. When it asks for the keystore password of ACME, you may leave
+      it empty on a secondary. The wizard stops at the step that removes duplicate identifiers in the `serverconf`
+      database, with the error `cannot execute LOCK TABLE during recovery`. At this point the X-Road services are
+      stopped, the X-Road 8 repository is active, and `/etc/xroad/db.properties` is in the X-Road 8 format. Do not run
+      the wizard again now: it starts at the same step and fails again.
+   5. Run the package task of the installer. Set `XROAD_SS_PACKAGE` to the same value as in the configuration file of
+      the wizard, by default `xroad-connector`. The task adds the country package of the node itself:
+      ```bash
+      sudo env XROAD_SS_PACKAGE=xroad-connector bash /opt/xroad-installer/tasks/migration/upgrade_packages.sh
+      ```
+      On a secondary the package scripts skip the setup of the `serverconf` database. The output has the line
+      `Skipping database setup on cluster secondary node`.
+   6. Mark the package step of the wizard as done:
+      ```bash
+      sudo touch /var/lib/xroad-upgrade/phase-packages.done
+      ```
+   7. Set the database dialect of X-Road 8. The skipped setup left the dialect of X-Road 7, and the proxy and the
+      admin service fail at start with `ClassNotFoundException: ee.ria.xroad.common.db.CustomPostgreSQLDialect`. The
+      primary has the same value:
+      ```bash
+      sudo crudini --set /etc/xroad/db.properties '' xroad.db.serverconf.hibernate.dialect org.hibernate.dialect.PostgreSQLDialect
+      ```
+   8. Mark the steps that write a row which the primary already wrote: the configuration anchor, the migration of
+      `local.ini` and the question about strict identifier checks:
+      ```bash
+      sudo touch /var/lib/xroad-upgrade/step-configuration-anchor.done \
+                 /var/lib/xroad-upgrade/step-ini-to-db-local.done \
+                 /var/lib/xroad-upgrade/step-strict-identifier-checks-prompt.done
+      ```
+   9. Run the wizard again. It resumes after the package step. The step `signer-token-pins` fails after it stored the
+      token PIN in the local OpenBao: `Failed to save configuration property xroad.signer.autologin.enabled`, with
+      `cannot execute INSERT in a read-only transaction`. The primary already wrote this row, so mark the step as done
+      and run the wizard again:
+      ```bash
+      sudo touch /var/lib/xroad-upgrade/step-signer-token-pins.done
+      ```
+      Another step can fail the same way, for example `signer-devices` (a `devices.ini` with an HSM),
+      `properties-to-db-ssl`, `file-to-db-acme` and `file-to-db-mail`. The log of the wizard has a line
+      `Sentinel written: /var/lib/xroad-upgrade/step-<id>.done` for each finished step, and the failed step has none.
+      Mark a further step as done only when its error is `read-only transaction`, with the same command and the id of
+      that step, and run the wizard again. A step with another error is not to be marked: see the fallback below. Never
+      write `SUCCESS` into a sentinel. The cleanup of the wizard then believes that the PIN was stored, and it deletes
+      the PIN files of a node where nothing proves that.
+
+   The wizard ends with `X-Road 8.0 upgrade completed successfully!` and the warning that it kept `/etc/xroad/autologin`.
+   Check the node as in step 10.
+
+   **Experimental.** Fallback: if a step stops with another error, rebuild the secondary as a fresh X-Road 8 node
+   after the primary is converted in phase 2. Follow [3.3 A secondary](#33-a-secondary), with the copy of the
+   database properties lines from the primary. The local message log of the node is lost. Keep the `messagelog` dump of
+   step 7 of [7.1.1](#711-before-you-start) if you need the records.
+10. Check the secondary as in step 5. The wizard keeps `/etc/xroad/autologin` on a secondary, because the step
+    `signer-token-pins` has no record of success. Check that the token is logged in, then delete the file:
+    ```bash
+    sudo rm /etc/xroad/autologin
+    ```
+
+When all nodes are upgraded, the cluster is on X-Road 8 with the X-Road 7 layout: the `serverconf` database is replicated
+from the primary, and every node has its own OpenBao.
+
+#### 7.1.3 Phase 2: convert the nodes to the shared database and OpenBao
+
+Convert the primary first, then each secondary, one at a time. The other nodes keep serving while a node is converted.
+
+Phase 2 moves the databases `serverconf`, `ds-control-plane` and `ds-identity-hub` and all secrets to the shared servers.
+The message log stays local: every node keeps its message log database `messagelog` in its local PostgreSQL server.
+Keep the local PostgreSQL cluster of the message log (port `5432`) running.
+
+Before you convert the first node, check `show max_connections;` on the shared server, see
+[3.1 Prerequisites](#31-prerequisites). With the default value 100, `xroad-proxy-ui-api` of a node fails with
+`SQLState 53300` while the proxy still reports ready.
+
+In the commands, replace:
+
+* `<shared>` with the address of the shared PostgreSQL server;
+* `<superuser>` with the superuser of the shared PostgreSQL server.
+
+Give the credentials of the superuser to `psql` with a `~/.pgpass` file, not on the command line.
+
+**Convert the primary**
+
+1. Switch the primary to maintenance mode. Wait until it has no connections to port 5500, as in step 3 of phase 1.
+2. Stop the X-Road services. Do not stop the local OpenBao, because step 6 reads the secrets from it:
    ```bash
-   #PostgreSQL >= 10
-   sudo -u postgres psql -p 5433 -c 'select pg_last_wal_replay_lsn() = pg_last_wal_receive_lsn()'
+   sudo systemctl stop <services>
    ```
-4. Upgrade the packages on the secondary node to the new software version.
-
-5. Enable the shared configuration synchronization on the secondary node:
+3. Find the port of each of the databases `serverconf`, `ds-control-plane` and `ds-identity-hub` in its connection
+   URL. The primary uses only the instance that this URL names. Do this also when you wrote the OpenBao environment
+   file in step 4 of [7.1.2](#712-phase-1-upgrade-every-node-on-the-old-layout): the `ds-control-plane` and
+   `ds-identity-hub` databases of the primary can be on port 5433, see step 3 of [7.1.1](#711-before-you-start). Do
+   this step before step 8, because step 8 changes the URLs:
    ```bash
-   sudo rm /var/tmp/xroad/sync-disabled
+   sudo grep -oE '^xroad\.db\.(serverconf|ds-control-plane|ds-identity-hub)\.hibernate\.connection\.url *= *jdbc:postgresql://[^/]*' /etc/xroad/db.properties
    ```
-6. Wait for the primary node configuration changes to propagate to the secondary node.
+   If a database has no line, stop. The port is the number after the host. A URL without a port means port 5432. Use
+   these ports in place of `<serverconf-port>`, `<ds-control-plane-port>` and `<ds-identity-hub-port>` in this step and
+   in step 4.
 
-   The configuration synchronization can be forced, if necessary.
-
+   **Experimental.** Make sure that each database is in the instance of its URL:
    ```bash
-   service xroad-sync start
+   sudo -u postgres psql -p 5433 -Atc 'select datname from pg_database'
+   sudo -u postgres psql -p 5432 -Atc 'select datname from pg_database'
    ```
-   
-7. Restart the X-Road services and wait until the secondary node is healthy.
+   If the instance of the URL does not list the database, stop. A database with the same name in the other instance is
+   an old copy: do not copy it. For example, an X-Road 7 cluster can leave an old `serverconf` database on port 5432. A
+   `pg_dump` on a wrong port fails, but the pipe to `psql` hides the error.
 
-8. After the node is healthy, enable the secondary node in the load balancer if you manually disabled it. If using the
-   maintenance mode, it was cleared on `xroad-proxy` service restart. See
-   [step 5 from the primary update instructions](#primary-upgrade-step-5) for more details.
+   Create the roles of the three databases on the shared server, with the passwords that they have on the primary. The
+   password hashes go through the pipe and are not printed:
+   ```bash
+   { sudo -u postgres pg_dumpall -p <serverconf-port> --roles-only | grep -E '^(CREATE|ALTER) ROLE "?(serverconf|serverconf_admin)"?[ ;]'
+     sudo -u postgres pg_dumpall -p <ds-control-plane-port> --roles-only | grep -E '^(CREATE|ALTER) ROLE "?(ds-control-plane|ds-control-plane_admin)"?[ ;]'
+     sudo -u postgres pg_dumpall -p <ds-identity-hub-port> --roles-only | grep -E '^(CREATE|ALTER) ROLE "?(ds-identity-hub|ds-identity-hub_admin)"?[ ;]'
+   } | psql -h <shared> -U <superuser> -d postgres -v ON_ERROR_STOP=1
+   ```
+4. Copy the three databases to the shared server. The superuser of the shared server must be allowed to create databases:
+   ```bash
+   sudo -u postgres pg_dump -p <serverconf-port> -C serverconf | psql -h <shared> -U <superuser> -d postgres -v ON_ERROR_STOP=1 -q -f -
+   sudo -u postgres pg_dump -p <ds-control-plane-port> -C ds-control-plane | psql -h <shared> -U <superuser> -d postgres -v ON_ERROR_STOP=1 -q -f -
+   sudo -u postgres pg_dump -p <ds-identity-hub-port> -C ds-identity-hub | psql -h <shared> -U <superuser> -d postgres -v ON_ERROR_STOP=1 -q -f -
+   ```
+5. Trust the CA of the shared OpenBao: step 1 of [4.2](#42-connect-a-node-to-the-remote-openbao). The next step connects
+   to the shared OpenBao over TLS.
+6. Copy the secrets of the primary to the shared OpenBao, as described in [4.3](#43-copy-the-secrets-of-the-primary).
+   Copy all paths, including everything under `message-log/` and `acme/`. A node that was upgraded in phase 1
+   can hold the message log encryption keys, the archive PGP keys and the ACME account keys in its OpenBao.
+7. Connect the primary to the shared OpenBao: steps 2 to 4 of [4.2](#42-connect-a-node-to-the-remote-openbao).
+8. Point the database URLs to the shared server. Keep the URL of the `messagelog` database as it is:
+   ```bash
+   sudo cp -a /etc/xroad/db.properties /etc/xroad/db.properties.before-shared
+   sudo sed -i -E 's#^(xroad\.db\.(serverconf|ds-control-plane|ds-identity-hub)\.hibernate\.connection\.url *= *jdbc:postgresql://)[^/]+/#\1<shared>:5432/#' /etc/xroad/db.properties
+   ```
+   The command writes one host and port. If the nodes reach the database through a multi-host JDBC URL (see
+   [3.1 Prerequisites](#31-prerequisites)), write that URL in the three properties instead.
+9. If the query of step 3 found the database `openbao` on port 5433, it cannot be reached when the instance stops. The
+   backup of the node then fails, because it dumps the OpenBao database as long as `/etc/openbao` exists. Decide on a
+   remedy before you stop the instance, see [6.4 Known limitations](#64-known-limitations).
+
+   Stop the local `serverconf` PostgreSQL cluster of X-Road 7 (port `5433`), and keep it from starting again. On Ubuntu,
+   for PostgreSQL 16:
+   ```bash
+   sudo systemctl stop postgresql@16-serverconf
+   echo manual | sudo tee /etc/postgresql/16/serverconf/start.conf
+   ```
+   On RHEL, stop and disable the service `postgresql-serverconf`. On both platforms, the cluster on port `5432` stays,
+   because it holds the message log.
+10. Start the services:
+    ```bash
+    sudo systemctl start <services>
+    ```
+11. Wait until `/q/health/ready` returns `HTTP 200`. Maintenance mode is off after the start.
+12. Enroll the certificate `tls/ds-https` as described at the end of [4.3](#43-copy-the-secrets-of-the-primary).
+13. Add the primary to the load balancer rules of the ports 7183, 7185 and 8183.
+
+**Convert each secondary**
+
+Start with the first secondary only after the primary is ready, because the primary now holds the shared secrets.
+
+1. Switch the secondary to maintenance mode. Wait until it has no connections to port 5500.
+2. Stop the X-Road services:
+   ```bash
+   sudo systemctl stop <services>
+   ```
+3. **Experimental.** Steps 3, 4, 6 and 7 copy the database credentials of the primary to the secondary by hand. On the
+   primary, as root, read the lines and keys of step 12 of [3.2 The primary](#32-the-primary). The primary now points to
+   the shared server, so the lines name the shared server.
+4. Move the lines and keys to the secondary over a secure channel. They hold passwords in clear text.
+5. On the secondary, back up the two properties files:
+   ```bash
+   sudo cp -a /etc/xroad/db.properties /etc/xroad/db.properties.before-shared
+   root_props=/etc/xroad.properties; [ -f /etc/xroad/xroad.properties ] && root_props=/etc/xroad/xroad.properties
+   sudo cp -a "$root_props" "$root_props.before-shared"
+   ```
+6. **Experimental.** On the secondary, replace or add the database credentials of the node with the lines and keys of
+   the primary. Do not put them on a command line, because the passwords would be visible in the process list. Use an
+   editor.
+   1. In `/etc/xroad/db.properties`, delete every line that starts with `xroad.db.serverconf.`,
+      `xroad.db.ds-control-plane.` or `xroad.db.ds-identity-hub.`. Add the lines of the primary. Keep the lines of the
+      `messagelog` database of this node. Mode 640, owner and group `xroad:xroad`.
+   2. In the root properties file (`/etc/xroad/xroad.properties` if it exists, else `/etc/xroad.properties`), replace
+      or add the keys `serverconf.database.admin_user` and `serverconf.database.admin_password`, and the same two keys
+      for `ds-control-plane` and `ds-identity-hub`, with the keys of the primary. Mode 600, owner and group `root:root`.
+   3. Check the owner and the mode of both files after the edit:
+      ```bash
+      root_props=/etc/xroad.properties; [ -f /etc/xroad/xroad.properties ] && root_props=/etc/xroad/xroad.properties
+      sudo stat -c '%U:%G %a %n' /etc/xroad/db.properties "$root_props"
+      ```
+   4. Test the login with `psql`. For each of the databases `serverconf`, `ds-control-plane` and `ds-identity-hub`, log
+      in once as the admin user and once as the database user of the copied lines. Use the option `-W`, so that you
+      type the password at the prompt and it is not on the command line. Set the libpq settings that the shared server
+      needs (for example `PGSSLMODE=require`) in the environment:
+      ```bash
+      psql -h <shared> -p 5432 -U <user> -W -c 'select 1' <database>
+      ```
+      If a login fails, correct the copied lines before you go on.
+7. Delete every transfer copy of the copied lines: the files and the editor backup and swap files on the primary, on the
+   secondary and on any host that carried them. The lines in the two properties files of the secondary stay. The URL of
+   the `messagelog` database and its credentials stay as they are.
+8. Make sure that you have the backup of this node from step 7 of [7.1.1](#711-before-you-start). It holds the message log
+   keystore and `/etc/xroad/gpghome`, if the node has it, from before the upgrade. The next step drops the data in the
+   local OpenBao.
+9. Connect the secondary to the shared OpenBao with its own token: steps 1 to 4 of
+   [4.2](#42-connect-a-node-to-the-remote-openbao). Do not copy the secrets again.
+   * The step drops the data in the local OpenBao of the secondary. This includes the message log encryption key and
+     the archive PGP keys that the local OpenBao held.
+   * From now on the node uses the secrets of the primary: its TLS keys, the token PIN and the agreement token signing
+     key.
+   * If the node has its own `/etc/xroad/gpghome` (step 7 of [7.1.1](#711-before-you-start)), it keeps it.
+   * The node can read the message log records in its local database with the key of the primary, because the keystores
+     are the same (step 5 of [7.1.1](#711-before-you-start)). Records that another key of the keystore encrypted stay
+     unreadable.
+10. Stop the local `serverconf` PostgreSQL cluster (the replica on port `5433`), as in step 9 of the primary.
+11. Start the services:
+    ```bash
+    sudo systemctl start <services>
+    ```
+12. Wait until `/q/health/ready` returns `HTTP 200`.
+13. Add the secondary to the load balancer rules of the ports 7183, 7185 and 8183.
+
+When all nodes are converted, run the checks of [6. Verifying the setup](#6-verifying-the-setup). The old local
+`serverconf` databases, an old X-Road 7 `serverconf` database on port 5432 if there is one, and the databases
+`ds-control-plane` and `ds-identity-hub` on the nodes are not used any more.
+Keep them until you are sure that the cluster works, then remove them. Keep the `openbao` database: the backup of the
+node dumps it while `/etc/openbao` exists. If the `openbao` database of the primary is in the stopped instance on port
+5433, keep that instance and its database until you have made the dump of the first remedy in
+[6.4 Known limitations](#64-known-limitations).
+
+#### 7.1.4 Retire the X-Road 7 replication and file synchronization
+
+After all nodes are converted:
+
+1. On every secondary, stop and disable the file synchronization, and remove its units and the flag:
+   ```bash
+   sudo systemctl disable --now xroad-sync.timer xroad-sync.service
+   sudo rm /etc/systemd/system/xroad-sync.timer /etc/systemd/system/xroad-sync.service /etc/logrotate.d/xroad-slave-sync
+   sudo systemctl daemon-reload
+   sudo systemctl reset-failed xroad-sync.service
+   sudo rm -f /var/tmp/xroad/sync-disabled
+   ```
+   If `reset-failed` reports that the unit is not loaded, the unit was not in the failed state, and you can ignore the
+   message.
+2. Optional: remove the user `xroad-slave` and its `authorized_keys` file on the primary. They are not needed any more.
+3. The file synchronization copied the files under `/etc/xroad` that were not excluded. X-Road 8 does not copy any file
+   between nodes. If you have custom files under `/etc/xroad`, copy them by hand to every node.
+
+### 7.2 Upgrading from one X-Road 8 release to a later one
+
+**Experimental.** The procedure in this section is a workaround. It was not run, because there is no later X-Road 8
+release yet. It is not supported for production use, see [6.4 Known limitations](#64-known-limitations).
+
+All nodes share one database. The upgrade of the primary changes its schema, and a node that still runs the old release
+reads the new schema. So the procedure stops the secondaries before it upgrades the primary.
+
+#### 7.2.1 Default procedure with a short outage
+
+1. On Ubuntu, check the installer answer for the database host on every node, before you upgrade any node. Each package
+   upgrade runs the database setup again, and the answer beats the host and port of the stored serverconf URL, see
+   step 3 of [7.1.1](#711-before-you-start). The answer must be empty or equal to the host and port of the stored
+   serverconf URL:
+   ```bash
+   sudo debconf-show xroad-proxy | grep xroad-common/database-host
+   sudo crudini --get /etc/xroad/db.properties '' xroad.db.serverconf.hibernate.connection.url
+   ```
+   If the answer is neither, set it to the empty value, or to `<shared>:5432`. Do not use `dpkg-reconfigure`:
+   ```bash
+   echo "xroad-common xroad-common/database-host string" | sudo debconf-set-selections
+   ```
+   For `<shared>:5432`, write it after `string`. On RHEL the package gets no answer, so there is nothing to check.
+2. Remove the secondaries from the load balancer, and stop their X-Road services:
+   ```bash
+   sudo systemctl stop <services>
+   ```
+   Removing a secondary from the load balancer is not enough: a running secondary would read the schema that the
+   upgrade of the primary changes.
+3. Upgrade the packages of the primary to the new release. The cluster is down while the primary is upgraded. A package
+   upgrade may undo the masking of the local OpenBao units, see [4.4 Accepted costs](#44-accepted-costs). After the
+   upgrade, check the units. Both commands must print `masked`. If a unit is not masked, mask it again as in step 4 of
+   [4.2](#42-connect-a-node-to-the-remote-openbao):
+   ```bash
+   systemctl is-enabled openbao.service
+   systemctl is-enabled xroad-secret-store-local.service
+   ```
+   Start the services of the primary, if the upgrade did not start them, and wait until `/q/health/ready` returns
+   `HTTP 200`.
+4. Upgrade each secondary, one at a time: upgrade the packages, check the masked units as in step 3, start the
+   services, wait until `/q/health/ready` returns `HTTP 200`, and add the node back to the load balancer.

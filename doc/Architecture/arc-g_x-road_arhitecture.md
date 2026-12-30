@@ -2,9 +2,8 @@
 
 **X-Road Architecture**
 
-Version: 1.18  
-14.12.2026
-<!-- 16 pages -->
+Version: 1.19  
+17.12.2026
 Doc. ID: ARC-G
 
 ---
@@ -38,6 +37,7 @@ Doc. ID: ARC-G
 | 19.10.2026 | 1.16    | Operational monitoring store and query over gRPC                                                              | Eneli Reimets      |
 | 22.10.2026 | 1.17    | Operational monitoring daemon needs no global configuration                                                   | Eneli Reimets      |
 | 14.12.2026 | 1.18    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace                           | Egidijus Milierius |
+| 17.12.2026 | 1.19    | Updated the document for X-Road 8                                                                             | Ričardas Bučiūnas  |
 
 ## Table of Contents
 
@@ -50,7 +50,7 @@ Doc. ID: ARC-G
   - [1 Introduction](#1-introduction)
     - [1.1 Overview](#11-overview)
     - [1.2 Design Goals](#12-design-goals)
-  - [1.3 Terms and abbreviations](#13-terms-and-abbreviations)
+    - [1.3 Terms and abbreviations](#13-terms-and-abbreviations)
     - [1.4 References](#14-references)
   - [2 System Components](#2-system-components)
     - [2.1 Registry](#21-registry)
@@ -117,7 +117,7 @@ The following list contains main design goals and design decisions of the X-Road
 
 -   **Two-level authentication** – X-Road core handles authentication and access control on the organisation level. End-user authentication is performed by the Information System of the service client.
 
-## 1.3 Terms and abbreviations
+### 1.3 Terms and abbreviations
 
 See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
@@ -169,6 +169,18 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 23. <a id="Ref_PR-REST" class="anchor"></a>\[PR-REST\] X-Road Message Protocol for REST. Document ID: [PR-REST](../Protocols/pr-rest_x-road_message_protocol_for_rest.md).
 
+24. <a id="Ref_DSP" class="anchor"></a>\[DSP\] Eclipse Dataspace Working Group: Dataspace Protocol, 2025-1, <https://eclipse-dataspace-protocol-base.github.io/DataspaceProtocol/>.
+
+25. <a id="Ref_DCP" class="anchor"></a>\[DCP\] Eclipse Dataspace Working Group: Decentralised Claims Protocol, 1.0, <https://eclipse-dataspace-dcp.github.io/decentralized-claims-protocol/>.
+
+26. <a id="Ref_DID-CORE" class="anchor"></a>\[DID-CORE\] World Wide Web Consortium: Decentralized Identifiers (DIDs) v1.0, W3C Recommendation, <https://www.w3.org/TR/did-core/>.
+
+27. <a id="Ref_ARC-SEC" class="anchor"></a>\[ARC-SEC\] X-Road Security Architecture. Document ID: [ARC-SEC](arc-sec_x_road_security_architecture.md).
+
+28. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](arc-tm_x-road_threat_model.md).
+
+29. <a id="Ref_PR-MREST" class="anchor"></a>\[PR-MREST\] X-Road: Service Metadata Protocol for REST. Document ID: [PR-MREST](../Protocols/pr-mrest_x-road_service_metadata_protocol_for_rest.md).
+
 ## 2 System Components
 
 [Figure 1](#Logical_structure_of_X_Road) shows the main components and interfaces of the X-Road system. The components that are not part of the X-Road core are marked with grey colour. The components and the interfaces are described in detail in the following sections.
@@ -184,35 +196,53 @@ See the list of technologies used in components here: [ARC-TEC](#Ref_ARC-TEC)
 
 ### 2.1 Registry
 
-The Registry (see \[[ARC-CS](#Ref_ARC-CS)\] for details) manages the database of Participants and Connectors. In addition, the Registry contains the security policy that the Dataspace Governance Authority sets for the Dataspace. The security policy consists of the following items:
+The Registry (see \[[ARC-CS](#Ref_ARC-CS)\] for details) manages the database of Participants and Connectors. The Registry hosts the Issuer Service, which issues membership credentials to Participants. A Connector requests the membership credentials of its Participants from the Issuer Service (see \[[ARC-TM](#Ref_ARC-TM)\], TB-13). The Registry also uses a Secret store. The Secret store holds the Issuer Service signing key, the Dataspace TLS key, the TLS keys of the administration and management services and the other secrets of the Registry. The TLS key with which the Registry serves the global configuration download is not in the Secret store (see \[[ARC-TM](#Ref_ARC-TM)\], TB-09). The Registry also contains the security policy that the Dataspace Governance Authority sets for the Dataspace. The security policy consists of the following items:
 
 -   list of trusted certification authorities,
+
+-   list of Approved Dataspace TLS Certification Authorities,
+
+-   list of trusted credential issuers,
 
 -   list of trusted time-stamping authorities,
 
 -   tunable parameters such as maximum allowed lifetime of an OCSP response.
 
-Both the Participant database and the security policy are made available to the Connectors via HTTP protocol (see Section [3.2](#32-protocol-for-downloading-configuration)). This distributed set of data forms the global configuration.
+For each Connector, the Participant database includes the System DID: the Decentralised Identifier (DID, see \[[DID-CORE](#Ref_DID-CORE)\]) of the Connector itself. It also includes the DSP base URL: the address at which the Connector serves the Dataspace Protocol (DSP, see \[[DSP](#Ref_DSP)\]). In addition, it includes the Participant DID of each Participant that the Connector serves. The Participant database and the security policy are available to the Connectors over HTTP and HTTPS, and the Connectors prefer HTTPS (see Section [3.2](#32-protocol-for-downloading-configuration)). This distributed set of data forms the global configuration.
 
-In addition to configuration distribution, the Registry provides interface for performing management tasks such as adding and removing Connector clients. These tasks are invoked from the user interface of the Connectors. The management services are implemented as standard X-Road services and offered via the Management Connector. See Section [3.6](#36-management-services-protocol) for details.
+In addition to configuration distribution, the Registry provides interface for performing management tasks such as adding and removing Connector clients. These tasks are invoked from the user interface of the Connectors. Most management services are standard X-Road services that the Dataspace Operator offers via the Management Connector. Section [3.6](#36-management-services-protocol) describes the exceptions.
 
 
 ### 2.2 Connector
 
 The Connector (see \[[ARC-SS](#Ref_ARC-SS)\] for details) mediates service calls and service responses between Information Systems. The Connector encapsulates the security aspects of the X-Road infrastructure: managing keys for signing and authentication, sending messages over secure channel, creating the proof value for messages with digital signatures, time-stamping (see Section [3.8](#38-time-stamping-protocol)) and logging. For the service client and the service provider Information System, the Connector offers a message protocol for SOAP and a message protocol for REST (see Section [3.1](#31-x-road-message-protocol)). The protocols are the same for both the client and the service provider, making the Connector transparent to the applications.
 
-A single Connector can host several Participants (multi-tenancy). The Participant managing the Connector is the Connector owner, the hosted Participants are Connector clients.
+A single Connector can host several Participants (multi-tenancy). The Participant managing the Connector is the Connector owner. The hosted Participants and their Subsystems are Connector clients.
 
-The Connector manages two types of keys. The authentication keys are assigned to a Connector and used for establishing cryptographically secure communication channels with the other Connectors (see Section [3.3](#33-message-transport-protocol)). The signing keys are assigned to the Connector's clients and used for signing the exchanged messages. The keys can be stored either on hard disk (software token) or on an SSCD.
+The signer of the Connector (see \[[ARC-SEC](#Ref_ARC-SEC)\], Section 16) manages two types of keys for message exchange. The authentication keys are assigned to a Connector and used for establishing cryptographically secure communication channels with the other Connectors (see Section [3.3](#33-message-transport-protocol)). The signing keys are assigned to the Connector's clients and used for signing the exchanged messages. A software token keeps its keys in the signer database (see \[[ARC-TM](#Ref_ARC-TM)\], TB-09). The authentication keys are on a software token only. The signing keys can be on a software token or on an SSCD (see \[[ARC-SEC](#Ref_ARC-SEC)\]).
+
+The Connector also holds the dataspace keys. The DID keys sign the tokens with which the Connector identifies itself to the other Connectors: the Connector has one DID key for each Participant DID and one for the System DID. The agreement token signing key signs the agreement tokens that the Connector issues as a Provider for its Agreements. The Dataspace TLS key secures the dataspace endpoints of the Connector. See \[[ARC-TM](#Ref_ARC-TM)\] for the details.
+
+The Connector has the following dataspace and operational components:
+
+-   The Control plane discovers a Provider and runs the Contract Negotiation with its Connector (see Section [3.3](#33-message-transport-protocol)).
+
+-   The Identity Hub serves the DID documents of the Participants of the Connector and holds their membership credentials.
+
+-   The Auxiliary service backs up and restores the Connector. It also schedules the archiving and the cleanup of the message log.
+
+-   The Message Log Archiver is a command-line application. It writes the time-stamped message log records to archive files and cleans archived records from the database.
+
+-   The Secret store holds the dataspace keys, the token PINs and the other secrets of the Connector.
 
 The Connector downloads and caches up-to-date global configuration and certificate validity information (see Section [3.7](#37-ocsp-protocol)). Caching allows the Connector to operate even when the information sources are unavailable.
 
-The Connector contains an optional monitoring component that keeps track of environmental properties such as running processes, available disk space, installed packages etc. The monitoring component publishes this data via environmental monitoring service (see Section [3.11](#311-store-operational-monitoring-data)).
+The Connector contains a monitoring component that is part of the standard installation. It keeps track of environmental properties such as running processes, available disk space, installed packages etc. The monitoring component publishes this data via environmental monitoring service (see Section [3.14](#314-environmental-monitoring-protocol)).
 
 
 ### 2.3 Information System
 
-The Information System uses and/or provides services via the X-Road.
+The Information System uses and/or provides services via the X-Road. It may expose one or more Subsystems. A Subsystem is a logical part of the Information System. It is registered in the Registry and can be a Connector client.
 
 For the service client Information System, the Connector acts as an entry point to all the X-Road services (see Section [3.1](#31-x-road-message-protocol)). The client Information System is responsible for implementing a user authentication and access control mechanism that complies with the requirements of the particular Dataspace. The identity of the end user is made available to the service provider by including it in the service request. The client can discover the Participants and available services by using the X-Road metadata protocol (see Section [3.4](#34-service-metadata-protocol)).
 
@@ -232,10 +262,14 @@ The Certification Authority (CA) issues authentication certificates to Connector
 
 The CA must distribute certificate validity information via the OCSP protocol (see Section [3.7](#37-ocsp-protocol)). The Connectors cache the OCSP responses to reduce the load in the OCSP service and to increase availability. The load on the OCSP service depends on the number of certificates issued.
 
+The Approved Certification Service Providers and the Approved Timestamp Service Providers are Trust Anchors. The global configuration lists two more kinds of Trust Anchor. The Approved Dataspace TLS Certification Authorities issue the TLS certificates of the dataspace endpoints of the Connectors and of the Registry. The credential issuers issue the membership credentials that Participants present to each other. In X-Road, the credential issuer is the Issuer Service of the Registry.
+
+The Automatic Certificate Management Environment (ACME) protocol partly automates the ordering of certificates. A Connector can order its authentication and signing certificates from an approved CA that supports ACME. A Connector or the Registry can order its Dataspace TLS certificate from an Approved Dataspace TLS Certification Authority that supports ACME (see \[[ARC-SEC](#Ref_ARC-SEC)\], Section 16, and \[[ARC-TM](#Ref_ARC-TM)\], TB-08).
+
 
 ### 2.6 Registry Proxy
 
-The Registry Proxy (see \[[ARC-CP](#Ref_ARC-CP)\] for details) implements both the client part and the server part of the configuration distribution protocol (see Section [3.2](#32-protocol-for-downloading-configuration) ). The Registry Proxy downloads the configuration, stores it, and makes it available for download. Thus, the Registry Proxy can be used to increase system availability by creating an additional configuration source and reduce load on the Registry.
+The Registry Proxy (see \[[ARC-CP](#Ref_ARC-CP)\] for details) implements both the client part and the server part of the configuration distribution protocol (see Section [3.2](#32-protocol-for-downloading-configuration) ). The Registry Proxy downloads the configuration, stores it, and makes it available for download. Thus, the Registry Proxy can be used to increase system availability by creating an additional configuration source and reduce load on the Registry. The Registry Proxy also uses a Secret store that holds its keys and secrets (see \[[ARC-CP](#Ref_ARC-CP)\], Section 2.5).
 
 
 ### 2.7 Operational Monitoring Daemon
@@ -268,7 +302,7 @@ Configuration clients download the generated global configuration files from the
 
 The configuration download protocol is a synchronous protocol that is offered by the Registry. It is used by configuration clients such as Connectors and Registry Proxies.
 
-The protocol is based on HTTP and MIME multipart messaging (see \[[PR-GCONF](#Ref_PR-GCONF)\] for details). The configuration is signed by the Registry to protect it against modification. Usually the configuration consists of several parts. The protocol allows configuration clients to check whether the configuration has changed and only download the modified parts.
+The protocol is based on HTTP and MIME multipart messaging (see \[[PR-GCONF](#Ref_PR-GCONF)\] for details). The Registry offers the download over HTTP and HTTPS. For each configuration source, a configuration client tries the HTTPS address first and falls back to the HTTP address. After a fallback, the configuration client tries the working address first in the next downloads. The configuration is signed by the Registry to protect it against modification. Usually the configuration consists of several parts. The protocol allows configuration clients to check whether the configuration has changed and only download the modified parts.
 
 Connectors maintain a local copy of the global configuration, which they periodically update from their respective configuration source. This cached global configuration has a validity period, which, in general, is longer than the period at which configuration clients are configured to update their local copy. Connectors continue to be fully operational while the cached global configuration remains valid. However, an out-of-date copy of the global configuration severely restricts the management capabilities of Connector administrators and forbids Connectors from processing incoming requests. As such, a short downtime of the interface is permissible within the limits of the configured configuration validity period.
 
@@ -281,6 +315,10 @@ The protocol is a synchronous RPC style protocol that is initiated by the Connec
 
 The protocol is based on HTTPS and uses mutual certificate-based TLS authentication. The SOAP/REST messages received from the client and the service provider Information System are wrapped in MIME multipart message together with additional security-related data, such as signatures and OCSP responses. See \[[PR-MESSTRANSP](#Ref_PR-MESSTRANSP)\] for details.
 
+A call between X-Road 8 Connectors is negotiated when the Provider has published a DID in the global configuration. Before the first call to a service, the Connectors run a Contract Negotiation for that service over the Dataspace Protocol \[[DSP](#Ref_DSP)\]. The result is an Agreement. The Provider issues an agreement token for the Agreement, and the Consumer sends the token with each negotiated call. The Connectors exchange credentials over the Decentralised Claims Protocol \[[DCP](#Ref_DCP)\]. See \[[ARC-TM](#Ref_ARC-TM)\] for the interfaces.
+
+X-Road 8 Connectors also exchange messages with X-Road 7 Connectors. A Provider without a published DID, for example one served by an X-Road 7 Connector, receives unnegotiated calls, unless a Connector setting or the Dataspace setting refuses legacy calls. Metadata services are never negotiated.
+
 This protocol (together with X-Road message protocol) forms the core of the X-Road data exchange. If the involved components are not available, then the data exchange is impossible. X-Road architecture makes possible to improve the availability of the involved components by using redundancy.
 
 
@@ -290,7 +328,7 @@ The X-Road Service Metadata Protocol can be used by the service client Informati
 
 The protocol is a synchronous RPC style protocol that is initiated by the service client Information System.
 
-Some of the information services are implemented as HTTP(S) GET requests to simplify client Information System implementation. The other information services are called as standard X-Road services (see Section [3.1](#31-x-road-message-protocol)). See \[[PR-META](#Ref_PR-META)\] for further details.
+Some of the information services are implemented as HTTP(S) GET requests to simplify client Information System implementation. The other information services are called as standard X-Road services (see Section [3.1](#31-x-road-message-protocol)). See \[[PR-META](#Ref_PR-META)\] and \[[PR-MREST](#Ref_PR-MREST)\] for further details.
 
 The Service Metadata Protocol is used for client Information System configuration and therefore the availability, throughput and latency of its implementing components are not critical to the functioning of the X-Road.
 
@@ -310,9 +348,9 @@ The management services are called by Connectors to perform management tasks suc
 
 The management service protocol is a synchronous RPC-style protocol that is offered by the Participant management and registration web services. The services are called by Connectors.
 
-The management services are implemented as standard X-Road services (see Section 3.1 for details) that are offered by the Dataspace Operator. The exception is the authentication certificate registration service that, for technical reasons, is implemented directly by the registration web service. Full details of the management services are described in \[[PR-MSERV](#Ref_PR-MSERV)\].
+Most management services are standard X-Road services (see Section 3.1 for details) that the Dataspace Operator offers. The exceptions are the authentication certificate registration service (*authCertReg*) and the System DID registration service (*systemDidReg*). For technical reasons, the registration web service implements them directly and the Connector sends them as HTTPS POST. The *systemDidReg* service registers the System DID and the DSP base URL of the Connector. The *memberDidReg* service registers the Participant DID of each Participant that the Connector serves. Full details of the management services are described in \[[PR-MSERV](#Ref_PR-MSERV)\].
 
-In general, the management services are not critical to operation of X-Road and therefore their availability is not paramount. If the management services are unavailable, the Connectors cannot manage their clients and authentication certificates. Some actions (such as removing clients and certificates) can be performed manually by the Registry administrator, without using the management services. The management service operations are not time-critical (the Connector administrator explicitly chooses to send the management request and the user interface does not imply that this operation is instantaneous).
+In general, the management services are not critical to operation of X-Road and therefore their availability is not paramount. If the management services are unavailable, the Connectors cannot manage their clients and authentication certificates, and cannot register their DIDs. Some actions (such as removing clients and certificates) can be performed manually by the Registry administrator, without using the management services. The management service operations are not time-critical (the Connector administrator explicitly chooses to send the management request and the user interface does not imply that this operation is instantaneous).
 
 
 ### 3.7 OCSP Protocol
@@ -367,19 +405,23 @@ This interface is used by external monitoring systems to gather operational info
 
 ### 3.14 Environmental Monitoring Protocol
 
-The environmental monitoring interface responds to queries for monitoring environmental data from the Connector's serverproxy interface. The environmental monitoring data is collected by environmental monitoring service.
+The environmental monitoring interface responds to queries for monitoring environmental data from the Connector's serverproxy interface. The environmental monitoring data is collected by environmental monitoring service. The protocol is a synchronous RPC-style protocol that extends the X-Road message protocol \[[PR-MESS](#Ref_PR-MESS)\]: the Connector answers the query itself, as a built-in service. See \[[ARC-ENVMON](#Ref_ARC-ENVMON)\] for details.
 
 
 ### 3.15 Environmental Monitoring Query
 
-The environmental monitoring query interface is used by the Connector to retrieve environmental monitoring data from the environmental monitoring daemon.
+The environmental monitoring query interface is used by the Connector to retrieve environmental monitoring data from the environmental monitoring daemon. The protocol is a synchronous RPC-style protocol based on gRPC.
 
 
 ## 4 Deployment View
 
 [Figure 2](#Deployment_view_of_X_Road) shows deployment view of a basic Dataspace. In practice, all the components can use redundancy to improve availability and throughput. The deployment options for various components are described in the detailed architecture documents.
 
+The view describes the native packages. The Sidecar image runs the same Connector components in one container. The Kubernetes deployment is not described.
+
 The diagram also shows what components are installed and hosted by any given organisation. The Dataspace Operator installs and maintains the Registry and the Management Connector on behalf of the Dataspace Governance Authority. The Registry Proxy is an optional component that is typically used for distributing configuration to federated Dataspaces. The service client and service provider Participants host their Information System and Connector that connects the Information System to the X-Road.
+
+The diagram does not show the parts inside each product. The Registry includes the Issuer Service. The Registry, the Registry Proxy and each Connector use their own Secret store. See \[[ARC-TM](#Ref_ARC-TM)\] for these parts.
 
 <a id="Deployment_view_of_X_Road" class="anchor"></a>
 ![](img/arc-g_deployment_view_of_x_road.svg)

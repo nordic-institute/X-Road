@@ -93,6 +93,7 @@ rm -rf %{buildroot}
 %attr(755,root,root) /usr/share/xroad/scripts/write_tls_config.sh
 %attr(755,root,root) /usr/share/xroad/scripts/setup_xroad_admin_user.sh
 /usr/share/xroad/scripts/_migration_common.sh
+/usr/share/xroad/scripts/_previous_version.sh
 %attr(755,root,root) /usr/share/xroad/scripts/run_migrations.sh
 %attr(755,root,root) /usr/share/xroad/scripts/db_property.sh
 %attr(755,root,root) /usr/share/xroad/scripts/secret-store-cluster-bundle.sh

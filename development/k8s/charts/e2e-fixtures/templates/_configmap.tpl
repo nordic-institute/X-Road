@@ -1,5 +1,5 @@
 {{/*
-Env ConfigMap for a service. Identical to the central-server chart's copy.
+Env ConfigMap for a service. Identical to the registry chart's copy.
 */}}
 {{- define "xroad.configmap.env" -}}
 apiVersion: v1

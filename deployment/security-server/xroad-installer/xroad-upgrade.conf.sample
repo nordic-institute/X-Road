@@ -10,7 +10,7 @@ XROAD_REPO_GPG_KEY_URL=
 XROAD_REPO_URL_OVERRIDE=
 OPENBAO_MIRROR=
 OPENBAO_MIRROR_USER=
-XROAD_SS_PACKAGE=xroad-securityserver
+XROAD_SS_PACKAGE=xroad-connector
 XROAD_DELETE_OBSOLETE_FILES=
 
 # DID port and DSP port, 1024-65535, different from each other. Stored before the services start.

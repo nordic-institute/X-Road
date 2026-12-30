@@ -3,8 +3,8 @@
 # pulls other packages through dependencies. Keep in sync with the same default in the
 # xroad-ss role.
 xroad_ss_package: >-
-  {{ 'xroad-securityserver' if (variant | default('vanilla')) == 'vanilla'
-     else 'xroad-securityserver-' + variant }}
+  {{ 'xroad-connector' if (variant | default('vanilla')) == 'vanilla'
+     else 'xroad-connector-' + variant }}
 
 # When true: skip the bootstrapper/tarball entirely and run the installer
 # scripts from this checkout (synchronized to the target). Also flips
@@ -19,7 +19,7 @@ xroad_installer_local_source: "{{ playbook_dir }}/../../deployment/security-serv
 
 # Full URL of the bootstrapper script. REQUIRED when xroad_installer_local_mode
 # is false (asserted in main.yml).
-# Example: https://artifactory.niis.org/artifactory/xroad-scripts/0.0.1-beta/get-xroad.sh
+# Example: https://artifactory.niis.org/artifactory/xroad-scripts/8.0.0-rc1/get-xroad.sh
 bootstrapper_url: ""
 
 # Optional: override the package repo the installer points apt/dnf at.

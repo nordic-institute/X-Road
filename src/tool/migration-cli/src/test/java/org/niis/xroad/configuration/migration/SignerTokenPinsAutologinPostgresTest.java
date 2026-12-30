@@ -123,7 +123,8 @@ class SignerTokenPinsAutologinPostgresTest {
 
         migrate(installation, dbProperties, pinFile(PIN_FIXTURE + "\n"));
 
-        assertThat(openBao.storedByPath()).containsOnlyKeys("signer/token-pins/node_b/0");
+        assertThat(openBao.storedByPath())
+                .containsOnlyKeys("signer/token-pins/" + nodeOf(installation).name() + "/0");
         assertThat(autologinFlag(database)).containsExactly("true");
     }
 
@@ -187,6 +188,21 @@ class SignerTokenPinsAutologinPostgresTest {
 
     @ParameterizedTest
     @EnumSource(InstallationType.class)
+    void shouldUpdateTheSharedRowOnASecondWriteWithoutConflict(InstallationType installation) throws Exception {
+        String database = freshDatabase(installation);
+        Path dbProperties = writeDbProperties(installation, database);
+        new SinglePropertySetter(AUTOLOGIN_KEY, "true").store(dbProperties.toString(), installation);
+        execute(database, "UPDATE configuration_properties SET property_value = 'false' WHERE property_key = '"
+                + AUTOLOGIN_KEY + "'");
+
+        new SinglePropertySetter(AUTOLOGIN_KEY, "true").store(dbProperties.toString(), installation);
+
+        assertThat(autologinFlag(database)).containsExactly("true");
+        assertThat(autologinFlagNodeNames(database)).containsOnlyNulls();
+    }
+
+    @ParameterizedTest
+    @EnumSource(InstallationType.class)
     void shouldNotWriteTheFlagWhenNoPinIsStored(InstallationType installation) throws Exception {
         String database = freshDatabase(installation);
         Path dbProperties = writeDbProperties(installation, database);
@@ -200,7 +216,7 @@ class SignerTokenPinsAutologinPostgresTest {
     private void migrate(InstallationType installation, Path dbProperties, Path pinFile) throws IOException {
         PinSourceLocations locations = new PinSourceLocations(null, tempDir.resolve("no-custom.sh"),
                 tempDir.resolve("no-default.sh"), pinFile);
-        LegacyConfigMigrationCLI.migrateSignerTokenPins(NODE, installation, dbProperties.toString(), locations);
+        LegacyConfigMigrationCLI.migrateSignerTokenPins(nodeOf(installation), installation, dbProperties.toString(), locations);
     }
 
     private Path pinFile(String content) throws IOException {
@@ -208,17 +224,23 @@ class SignerTokenPinsAutologinPostgresTest {
     }
 
     private Path writeDbProperties(InstallationType installation, String database) throws IOException {
-        String content = installation == InstallationType.SECURITY_SERVER
-                ? """
+        String content = switch (installation) {
+            case SECURITY_SERVER -> """
                 xroad.db.serverconf.hibernate.connection.url=%s
                 xroad.db.serverconf.hibernate.connection.username=%s
                 xroad.db.serverconf.hibernate.connection.password=%s
-                """
-                : """
+                """;
+            case CENTRAL_SERVER -> """
                 spring.datasource.url=%s
                 spring.datasource.username=%s
                 spring.datasource.password=%s
                 """;
+            case CONFIGURATION_PROXY -> """
+                xroad.db.confproxy.hibernate.connection.url=%s
+                xroad.db.confproxy.hibernate.connection.username=%s
+                xroad.db.confproxy.hibernate.connection.password=%s
+                """;
+        };
         return Files.writeString(tempDir.resolve("db.properties"),
                 content.formatted(url(database), POSTGRES.getUsername(), POSTGRES.getPassword()));
     }
@@ -266,9 +288,15 @@ class SignerTokenPinsAutologinPostgresTest {
     }
 
     private static String changelogOf(InstallationType installation) {
-        return installation == InstallationType.SECURITY_SERVER
-                ? "liquibase/serverconf-changelog.xml"
-                : "liquibase/centerui-changelog.xml";
+        return switch (installation) {
+            case SECURITY_SERVER -> "liquibase/serverconf-changelog.xml";
+            case CENTRAL_SERVER -> "liquibase/centerui-changelog.xml";
+            case CONFIGURATION_PROXY -> "liquibase/confproxy-changelog.xml";
+        };
+    }
+
+    private static NodeIdentity nodeOf(InstallationType installation) {
+        return installation == InstallationType.CONFIGURATION_PROXY ? NodeIdentity.resolve(null) : NODE;
     }
 
     private static void execute(String targetDatabase, String sql) throws SQLException {

@@ -5,8 +5,8 @@ on:
     paths:
       - 'src/gradle.properties'
       - 'deployment/native-packages/src/xroad/ubuntu/generic/changelog'
-      - 'deployment/security-server/k8s/charts/security-server/values.yaml'
-      - 'deployment/k8s/charts/configuration-proxy/values.yaml'
+      - 'deployment/security-server/k8s/charts/connector/values.yaml'
+      - 'deployment/k8s/charts/registry-proxy/values.yaml'
       - 'development/docker/security-server/env.template'
       - 'development/docker/configuration-proxy/env.template'
       - 'CHANGELOG.md'
@@ -24,8 +24,8 @@ on:
     paths:
       - 'src/gradle.properties'
       - 'deployment/native-packages/src/xroad/ubuntu/generic/changelog'
-      - 'deployment/security-server/k8s/charts/security-server/values.yaml'
-      - 'deployment/k8s/charts/configuration-proxy/values.yaml'
+      - 'deployment/security-server/k8s/charts/connector/values.yaml'
+      - 'deployment/k8s/charts/registry-proxy/values.yaml'
       - 'development/docker/security-server/env.template'
       - 'development/docker/configuration-proxy/env.template'
       - 'CHANGELOG.md'

@@ -76,7 +76,7 @@ class InstallationOptionTest {
         assertThatThrownBy(() -> InstallationOption.extract(new String[]{"--installation=xx"}))
                 .isInstanceOf(MigrationException.class)
                 .hasMessageContaining("'xx'")
-                .hasMessageContaining("accepted values: ss, cs");
+                .hasMessageContaining("accepted values: ss, cs, cp");
     }
 
     @Test
@@ -84,14 +84,14 @@ class InstallationOptionTest {
         assertThatThrownBy(() -> InstallationOption.extract(new String[]{"/some/file.ini", "--installation"}))
                 .isInstanceOf(MigrationException.class)
                 .hasMessageContaining("requires a value")
-                .hasMessageContaining("ss, cs");
+                .hasMessageContaining("ss, cs, cp");
     }
 
     @Test
     void shouldRejectOptionWithEmptyValue() {
         assertThatThrownBy(() -> InstallationOption.extract(new String[]{"--installation="}))
                 .isInstanceOf(MigrationException.class)
-                .hasMessageContaining("accepted values: ss, cs");
+                .hasMessageContaining("accepted values: ss, cs, cp");
     }
 
     @Test

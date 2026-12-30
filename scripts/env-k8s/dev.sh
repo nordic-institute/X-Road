@@ -5,7 +5,7 @@ set -e
 source "${BASH_SOURCE%/*}/_common.sh"
 
 # service-config.csv row → container image tag. Identity for every service
-# except proxy-ui-api (image is ss-proxy-ui-api, source row is admin-service).
+# except proxy-ui-api (image is connector-proxy-ui-api, source row is admin-service).
 SUPPORTED_SERVICES=(
   proxy
   signer
@@ -88,14 +88,14 @@ validate_service() {
 
 service_to_image() {
   case "${SERVICE}" in
-    proxy-ui-api) echo "ss-proxy-ui-api" ;;
+    proxy-ui-api) echo "connector-proxy-ui-api" ;;
     ds-*)         echo "${SERVICE}" ;;
-    *)            echo "ss-${SERVICE}" ;;
+    *)            echo "connector-${SERVICE}" ;;
   esac
 }
 
 # service-config.csv uses `admin-service` as the build target whose output is
-# tagged `ss-proxy-ui-api`. Every other service name matches its csv row.
+# tagged `connector-proxy-ui-api`. Every other service name matches its csv row.
 service_to_build_target() {
   case "${SERVICE}" in
     proxy-ui-api) echo "admin-service" ;;
@@ -133,7 +133,7 @@ handleBuild() {
   IMAGE_REGISTRY="localhost:5555" "${CORE_ROOT}/scripts/images/build-security-server.sh" "${target}" --push
   log_success "Image built: localhost:5555/$(service_to_image):latest"
 
-  # Releases overriding services.signer.imageName run ss-signer-with-hsm, layered on ss-signer.
+  # Releases overriding services.signer.imageName run ss-signer-with-hsm, layered on connector-signer.
   # Rebuild it alongside so both variants stay on the same code.
   if [[ "${SERVICE}" == "signer" ]]; then
     log_info "Building SoftHSM signer variant"
