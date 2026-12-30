@@ -2,15 +2,16 @@
 
 **X-ROAD 8**
 
-Version: 1.1  
+Version: 1.2  
 Doc. ID: UG-SYSPAR-8
 
 ## Version history
 
-| Date       | Version | Description     | Author        |
-|------------|---------|-----------------|---------------|
-| 22.12.2026 | 1.0     | Initial version | Eneli Reimets |
-| 30.12.2026 | 1.1     | Minor updates | Eneli Reimets |
+| Date       | Version | Description                                                                                                             | Author           |
+|------------|---------|-------------------------------------------------------------------------------------------------------------------------|------------------|
+| 22.12.2026 | 1.0     | Initial version                                                                                                         | Eneli Reimets    |
+| 30.12.2026 | 1.1     | Added SOAP attachments to the message log size and truncation parameters in section [3.7.1](#371-message-logging-parameters-xroadproxymessage-log) | Petteri Kivimäki |
+| 30.12.2026 | 1.2     | Minor updates                                                                                                           | Eneli Reimets    |
 
 ## Table of Contents
 
@@ -549,8 +550,8 @@ The message log parameters belong to four prefixes: `xroad.proxy.message-log` (m
 |---|---|---|
 | `xroad.proxy.message-log.enabled` | true | Enable message logging. |
 | `xroad.proxy.message-log.message-body-logging` | true | Controls whether the message body is logged.<br/>`true` – the messages are logged in their original form;<br/>`false` – the message body is cleared of its contents (the SOAP body has an empty child element, the REST message body, service path and query parameters are omitted). In addition, only a specific set of the SOAP header elements and the REST HTTP headers is logged, see section [3.7.5](#375-note-on-logged-x-road-message-headers). Details such as the formatting and the namespace labels of the XML message can change, and new elements can appear for default values in the SOAP header. Removing the message body is usually done for confidentiality reasons. A message that has been changed this way cannot be verified with the `asicverifier` tool. Country profile value: `FI`, `IS`: `false`. |
-| `xroad.proxy.message-log.max-loggable-message-body-size` | 10485760 | Maximum loggable size of a REST message body, in bytes. Country profile value: `EE`, `EE-sidecar`: `20971520`. |
-| `xroad.proxy.message-log.truncated-body-allowed` | false | Controls what happens when a REST message body is larger than `max-loggable-message-body-size`.<br/>`true` – the body is truncated in the log;<br/>`false` – the message is rejected. |
+| `xroad.proxy.message-log.max-loggable-message-body-size` | 10485760 | Maximum loggable size of a REST message body or a SOAP attachment, in bytes. The limit applies to each SOAP attachment separately. If the value is `0`, REST message bodies and SOAP attachments are not logged. SOAP attachments are logged only for messages that have a non-batch signature, see `xroad.proxy.batch-signing-enabled`. Country profile value: `EE`, `EE-sidecar`: `20971520`. |
+| `xroad.proxy.message-log.truncated-body-allowed` | false | Controls what happens when a REST message body or a SOAP attachment is larger than `max-loggable-message-body-size`.<br/>`true` – the body or the attachment is truncated in the log;<br/>`false` – the message is rejected. |
 | `xroad.proxy.message-log.hash-algo-id` | SHA-512 | Algorithm that the message log uses for hashing. The possible values are SHA-224, SHA-256, SHA-384 and SHA-512. |
 | `xroad.proxy.message-log.timestamping-prioritization-strategy` | NONE | Strategy that determines which time-stamping services the proxy uses, and in which order.<br/>`ONLY_FREE` – only free services;<br/>`ONLY_PAID` – only paid services;<br/>`FREE_FIRST` – free services first, then paid services if there is no successful response, then services whose cost type is undefined;<br/>`PAID_FIRST` – paid services first, then free services if there is no successful response, then services whose cost type is undefined;<br/>`NONE` – the proxy does not reorder or filter the services. |
 | `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` | (empty) | Subsystem-specific overrides of the message body logging for local producer subsystems, that is, the subsystems of this Connector that provide services to external clients. The Connector uses the parameter when `message-body-logging` is `false`. The value is a comma-separated list of the identifiers of the subsystems for which message body logging is enabled, for example `DEV/COM/222/SUBSYSTEM_A1, DEV/COM/222/SUBSYSTEM_A2`, where `DEV` is the Dataspace, `COM` is the Participant class, `222` is the Participant code and `SUBSYSTEM_A1` is the subsystem code. The parameter works on the subsystem level only; you cannot configure message body logging per Participant. A subsystem whose code contains a slash (`/`) cannot be configured with this parameter. |
