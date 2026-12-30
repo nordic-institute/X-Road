@@ -2034,7 +2034,7 @@ The message log settings are X-Road system parameters, each identified by a full
 
 #### 11.1.2 Logging Parameters
 
-1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents, and SOAP attachments and REST message bodies are not logged. Defaults to `true`.
+1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents, and SOAP attachments are not logged. Defaults to `true`.
 
 2.  `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the local producer subsystems.
 
@@ -2056,9 +2056,16 @@ The signature type is determined by the Connector that signs the message. On thi
 
 The message bodies can be encrypted (`xroad.message-log-encryption.db.encryption-enabled = true`) when stored to the database. By default, the encryption is disabled. Also, the encryption is fully transparent to all the external interfaces, e.g., the signed document download service. The encryption is symmetric, the used cipher is AES-CTR, and the encryption is performed using Java code.
 
-In the message log database, there are two separate columns for plaintext (`message`) and encrypted (`ciphermessage`) message body. The message body is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column.
+In the message log database, the content of a message is stored in two places:
 
-SOAP attachments and REST message bodies are stored in a separate table (`message_attachment`). They are encrypted under the same setting as the message body.
+- The log record (the `logrecord` table) contains the SOAP message, including its SOAP body, or the REST message without its body, that is, the request or status line and the HTTP headers.
+- The `message_attachment` table contains the attachments of a SOAP message, or the body of a REST message.
+
+When encryption is enabled, the content is encrypted in both places. When it is disabled, the content is stored in plaintext in both places.
+
+The log record has two separate columns for the content: `message` for plaintext and `ciphermessage` for encrypted content. The content is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. The `message_attachment` table has only one column for the content (`attachment`), which is used for both plaintext and encrypted content.
+
+When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column. The same applies to the `message_attachment` table: the content that is already stored there is not encrypted or decrypted afterwards.
 
 The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secrets vault when the Connector is initialized; there is no keystore file to create or manage.
 
