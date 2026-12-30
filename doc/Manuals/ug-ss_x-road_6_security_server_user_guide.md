@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 2.130
+Version: 2.131
 Doc. ID: UG-SS
 
 ---
@@ -159,6 +159,7 @@ Doc. ID: UG-SS
 | 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 | 21.12.2026 | 2.129   | The log files in [17.1 System Services](#171-system-services) are named after the services: `confclient.log`, `opmonitor.log`, `auxiliary-service.log`, `clientproxy-access.log`, `serverproxy-access.log` and `proxy-ui-api-access.log` | Justas Samuolis      |
 | 23.12.2026 | 2.130   | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                     | Eneli Reimets        |
+| 30.12.2026 | 2.131   | Described the logging of SOAP attachments in sections [11.1.2](#1112-logging-parameters) and [11.1.3](#1113-message-log-encryption) | Petteri Kivimäki     |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -2033,7 +2034,7 @@ The message log settings are X-Road system parameters, each identified by a full
 
 #### 11.1.2 Logging Parameters
 
-1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents. Defaults to `true`.
+1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents, and SOAP attachments and REST message bodies are not logged. Defaults to `true`.
 
 2.  `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the local producer subsystems.
 
@@ -2043,15 +2044,21 @@ The message log settings are X-Road system parameters, each identified by a full
 
 5.  `xroad.proxy.message-log.disabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the remote producer subsystems.
 
-6.  `xroad.proxy.message-log.max-loggable-message-body-size` - the maximum REST message body size that will be written to the messagelog. Defaults to `10485760` (10 MB).
+6.  `xroad.proxy.message-log.max-loggable-message-body-size` - the maximum size, in bytes, of a REST message body or a SOAP attachment that will be written to the messagelog. The limit applies to each SOAP attachment separately. If set to `0`, REST message bodies and SOAP attachments are not logged. Defaults to `10485760` (10 MB).
 
-7.  `xroad.proxy.message-log.truncated-body-allowed` - if the REST message body size exceeds the max-loggable-message-body-size truncate the body (true) or reject the message (false). Defaults to `false`.
+7.  `xroad.proxy.message-log.truncated-body-allowed` - if the size of a REST message body or a SOAP attachment exceeds the max-loggable-message-body-size, truncate the body or attachment in the messagelog (true) or reject the message (false). Defaults to `false`.
+
+SOAP attachments are logged only for messages that have a non-batch signature. When a message has a batch signature, its attachments are not logged, and the hash chain stored with the message contains their digests instead. REST message bodies are logged regardless of the signature type.
+
+The signature type is determined by the Connector that signs the message. On this Connector, it is controlled by `xroad.proxy.batch-signing-enabled`, which defaults to `false` (non-batch signatures). The `EE` and `EE-sidecar` country profiles set it to `true`. The request and the response of the same message exchange are signed by different Connectors, so the attachments of one may be logged while the attachments of the other are not. If large SOAP attachments are exchanged, take them into account when estimating the disk space needed for the message log database and the archive files.
 
 #### 11.1.3 Message Log Encryption
 
 The message bodies can be encrypted (`xroad.message-log-encryption.db.encryption-enabled = true`) when stored to the database. By default, the encryption is disabled. Also, the encryption is fully transparent to all the external interfaces, e.g., the signed document download service. The encryption is symmetric, the used cipher is AES-CTR, and the encryption is performed using Java code.
 
 In the message log database, there are two separate columns for plaintext (`message`) and encrypted (`ciphermessage`) message body. The message body is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column.
+
+SOAP attachments and REST message bodies are stored in a separate table (`message_attachment`). They are encrypted under the same setting as the message body.
 
 The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secrets vault when the Connector is initialized; there is no keystore file to create or manage.
 
