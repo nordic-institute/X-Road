@@ -1,6 +1,6 @@
 # X-Road: Message Log Data Model
 
-Version: 1.14
+Version: 1.15
 Doc. ID: DM-ML
 
 | Date       | Version | Description                                                  | Author             |
@@ -27,6 +27,7 @@ Doc. ID: DM-ML
 | 21.03.2025 | 1.12    | Syntax and styling                               					  | Pauline Dimmek		 |
 | 01.04.2026 | 1.13    | Update minimum PostgreSQL version to 15                      | Egidijus M         |
 | 14.12.2026 | 1.14    | Updated terminology: Connector, Registry, Registry Proxy, Participant and Dataspace | Egidijus Milierius |
+| 30.12.2026 | 1.15    | Added the MESSAGE_ATTACHMENT entity, which stores SOAP attachments and REST message bodies, and removed the attachment column from LOGRECORD | Petteri Kivimäki   |
 
 ## Table of Contents
 <!-- vim-markdown-toc GFM -->
@@ -51,6 +52,9 @@ Doc. ID: DM-ML
     - [2.3.1 Attributes](#231-attributes)
   - [2.4 DATABASECHANGELOGLOCK](#24-databasechangeloglock)
     - [2.4.1 Attributes](#241-attributes)
+  - [2.5 MESSAGE_ATTACHMENT](#25-message_attachment)
+    - [2.5.1 Indexes](#251-indexes)
+    - [2.5.2 Attributes](#252-attributes)
 
 <!-- vim-markdown-toc -->
 
@@ -140,7 +144,6 @@ Log record can either be a message record or a timestamp record. A message recor
 | memberclass          | character varying(255) |            | Participant Class of the client who sent this message. Only present for message records. |
 | membercode           | character varying(255) |            | Participant Code of the client who sent this message. Only present for message records. |
 | subsystemcode        | character varying(255) |            | Subsystem code of the client who sent this message. Only present for message records. |
-| attachment           | oid                    |            | The REST message body (a large binary object) |
 | xrequestid           | character varying(255) |            | An optional id which is shared between a request and a response. |
 | keyid                | character varying(255) |            | ID of the key used to encrypt/decrypt the message. |
 | ciphermessage        | bytea                  |            | The SOAP message body or REST request data in encrypted form. Only present for message records. Created only when encryption is switched on. |
@@ -202,3 +205,27 @@ Lock used by Liquibase to allow only one migration of the database to run at a t
 | locked      | boolean                  | NOT NULL   | Set to "1" if the Liquibase is running against this database. Otherwise set to "0". |
 | lockgranted | timestamp with time zone |            | Date and time when the lock was granted. |
 | lockedby    | character varying(255)   |            | Human-readable description of who the lock was granted to. |
+
+### 2.5 MESSAGE_ATTACHMENT
+
+Stores the attachments of a SOAP message, or the body of a REST message, that belong to a message record in the LOGRECORD table. A SOAP message has one record for each attachment. A REST message with a body has one record.
+
+The records are created together with the message record when message body logging is enabled for the message and the maximum loggable message body size is greater than zero. In addition, SOAP attachments are stored only if the message has a non-batch signature. If the signature is a batch signature, the attachments are not stored, and the hash chain of the message record contains their digests. REST message bodies are stored regardless of the signature type.
+
+The records are never modified. They are deleted, together with the large objects they refer to, when the message record is deleted.
+
+#### 2.5.1 Indexes
+
+| Name                                              | Columns                     | Partial index details  |
+| ------------------------------------------------- |:---------------------------:| ----------------------:|
+| message_attachment_pkey                           | id                          | N/A                    |
+| message_attachment_logrecord_id_attachment_no_key | logrecord_id, attachment_no | N/A                    |
+
+#### 2.5.2 Attributes
+
+| Name              | Type    | Modifiers  | Description |
+| ----------------- |:-------:| ----------:| -----------:|
+| id [PK]           | bigint  | NOT NULL   | Primary key |
+| logrecord_id [FK] | bigint  | NOT NULL   | Identifies the message record that the attachment belongs to. References id attribute of LOGRECORD entity. |
+| attachment_no     | integer | NOT NULL   | The order number of the attachment in the message, starting from 1. Always 1 for a REST message body. |
+| attachment        | oid     | NOT NULL   | The SOAP attachment or REST message body (a large binary object). The content is encrypted when message log database encryption is switched on. |
