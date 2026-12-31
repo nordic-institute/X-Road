@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.1
+Version: 1.2
 Doc. ID: IG-SS-RHEL-8
 
 ---
@@ -13,6 +13,7 @@ Doc. ID: IG-SS-RHEL-8
 |------------|---------|-----------------|---------------|
 | 06.12.2026 | 1.0     | Initial version | Eneli Reimets |
 | 14.12.2026 | 1.1     | Use the Connector package names | Egidijus Milierius |
+| 30.12.2026 | 1.2     | Refer to the X-Road 8 guides instead of the X-Road 7 guides | Eneli Reimets |
 
 ## License
 
@@ -54,6 +55,7 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
   - [4.2 Java 25 is not the default Java](#42-java-25-is-not-the-default-java)
   - [4.3 EPEL OpenBao package conflict](#43-epel-openbao-package-conflict)
   - [4.4 Repository or signing key error](#44-repository-or-signing-key-error)
+  - [4.5 ERROR: Upgrade Supported from Version X.Y.Z or Newer](#45-error-upgrade-supported-from-version-xyz-or-newer)
 - [Annex A Security Server Default Database Properties](#annex-a-security-server-default-database-properties)
 - [Annex B Default Database Users](#annex-b-default-database-users)
 - [Annex C `xroad-secret-store-local` default configuration](#annex-c-xroad-secret-store-local-default-configuration)
@@ -78,9 +80,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 8. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
-3. <a id="Ref_IG-SS-RHEL" class="anchor"></a>\[IG-SS-RHEL\] X-Road 7. Security Server Installation Guide for Red Hat Enterprise Linux. Document ID: [IG-SS-RHEL](ig-ss_x-road_v6_security_server_installation_guide_for_rhel.md)
 
 ## 2 Installation
 
@@ -551,112 +552,13 @@ The DID port must accept inbound connections from the Central Server and from ot
 
 The X-Road installer script is a second way to install the Security Server. It asks the same questions on RHEL and on Ubuntu and does the installation steps for you. Use it instead of the package manager route in sections [2.5](#25-setup-package-repositories) and [2.7](#27-security-server-installation), not together with it.
 
-The installer does these steps:
+For the steps that the installer does, how to download and run it, the interactive questions, the unattended installation and the configuration keys, see the [Security Server Installer Guide](ig-ss_x-road_v8_security_server_installer_guide.md). This section holds only the steps that are specific to RHEL.
 
-* sets the operating system locale and installs the English language pack `glibc-langpack-en`, EPEL, `dnf-plugins-core`, `crudini` and the other tools that it needs;
-* adds the X-Road and OpenBao package repositories;
-* installs the PostgreSQL packages for a local database. For a remote database, it installs the package `xroad-database-remote`, stores the master user, checks the connection and the PostgreSQL version, and writes the connection URL of the database `serverconf` (see [2.6.2](#262-remote-database-setup));
-* creates the X-Road system administrator user, installs the Security Server package and stores the TLS names, the DID and DSP ports and the message log setting;
-* asks if it must start `xroad-proxy`.
+**Enable the PostgreSQL module stream**
 
-The installer supports the platforms in section [2.1](#21-prerequisites-to-installation): RHEL 9.8 or newer, and RHEL 10.1 or newer. It needs a terminal, because it asks a question for each setting that you did not put in the configuration file.
+Only on RHEL 9: enable the `postgresql:16` module stream with `sudo dnf module enable postgresql:16` before you run the installer. The installer does not enable it. For a local database, see section [2.6.1 Local Database Setup](#261-local-database-setup). The installer installs PostgreSQL itself, so it needs no other step from that section.
 
-**Prerequisites**
-
-Do these steps before you run the installer. The installer does not do them.
-
-* Install Java 25 and make it the default Java, as described in section [2.4 Preparing OS](#24-preparing-os). The installer stops if the default Java is not version 25.
-
-* Only on RHEL 9: enable the `postgresql:16` module stream with `sudo dnf module enable postgresql:16`. The installer does not enable it. For a local database, see section [2.6.1 Local Database Setup](#261-local-database-setup). The installer installs PostgreSQL itself, so it needs no other step from that section. For a remote database, the installer needs the PostgreSQL client of this stream. When `XROAD_DB_TYPE=remote` and `dnf` sees no PostgreSQL client of version 15 or newer, the installer stops before it installs `xroad-database-remote` and names the command. Enable the stream as in step 1 of [2.6.2 Remote Database Setup](#262-remote-database-setup), and run the installer again. You need no other step from section 2.6.2 except the conditions of the database server.
-
-**Run the installer**
-
-The installer needs one setting that it cannot ask for: the address of the X-Road package repository, in the key `XROAD_REPO_URL_OVERRIDE`. Write this key to a configuration file. Then download the bootstrap script `get-xroad.sh` and run it with the full path of the configuration file. A relative path does not work. The script downloads the installer, changes to the directory of the installer and runs `xroad-installer.sh` with `sudo`. The installer asks for every other setting in the terminal.
-
-```bash
-echo "XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'" > xroad-installer.conf
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
-bash get-xroad.sh --config-file "$PWD/xroad-installer.conf"
-```
-
-Replace `<major>` with the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). It is the same repository as in section [2.5](#25-setup-package-repositories). The installer imports the signing key of the X-Road repository from its default address, so the file needs no key setting.
-
-The installer writes a log file `xroad-installer-<timestamp>.log` to the directory that you ran the command in.
-
-At the end, the installer asks if it must start the Security Server. This question does not have a configuration key. When you answer yes, it starts `xroad-proxy`. The installer does not start the dataspace services `xroad-ds-control-plane` and `xroad-ds-identity-hub`.
-
-Remove the configuration file when the installer is done:
-
-```bash
-rm xroad-installer.conf
-```
-
-**Unattended installation**
-
-To make the installation repeatable, put the other settings in the configuration file too. With a local database, the installer then asks only the question at the end about the start of the Security Server. With a remote database, the installer also shows a dialog after it checks the connection to the database server. See the text after the remote database lines below.
-
-The installer reads the file as a shell script. Write a value that contains a space or a special character in single quotes. A value in single quotes cannot contain a single quote, so do not use a password that contains `'`. A key that you do not set is asked for in the terminal, with one exception: when you set `XROAD_DB_TYPE` in the file, the installer does not ask for the remote database keys. Then set all the required remote database keys in the file too.
-
-The file holds the password of the administrator user, and for a remote database the password of the master user, in plain text. Create the file with mode 0600, so that only `root` can read it. The commands below create the file in the home directory of `root` and write the example values to it. Replace the example values with your own values. See the table below the example.
-
-```bash
-sudo install -m 0600 /dev/null /root/xroad-installer.conf
-sudo tee /root/xroad-installer.conf >/dev/null <<'EOF'
-XROAD_ADMIN_USERNAME=xrd
-XROAD_ADMIN_PASSWORD='<admin password>'
-XROAD_DB_TYPE=local
-XROAD_SECRET_STORE_TYPE=local
-XROAD_TLS_HOSTNAME=server.domain.tld
-XROAD_TLS_ALT_NAMES=IP:1.2.3.4,DNS:server.domain.tld
-XROAD_DID_PORT=7183
-XROAD_DSP_PORT=8183
-XROAD_SS_PACKAGE=xroad-connector
-XROAD_PROXY_MEM_SETTING='512m 1g'
-XROAD_MESSAGELOG_ENABLED=true
-XROAD_REPO_URL_OVERRIDE='https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current'
-EOF
-```
-
-For a remote database, replace the line `XROAD_DB_TYPE=local` with the following lines. The password follows the rule for single quotes above. The installer stores the master user in `/etc/xroad.properties`. You can remove it after the installation (see step 3 in [2.6.2](#262-remote-database-setup)).
-
-```bash
-XROAD_DB_TYPE=remote
-XROAD_DB_CONNECTION_HOST_PORT=db.domain.tld:5432
-XROAD_DB_USER=<master user>
-XROAD_DB_PASSWORD='<master password>'
-```
-
-With a remote database, the installer checks the connection and shows one of two dialogs. Someone must answer it at the terminal, so the installation is not fully unattended. When the connection works but the database server version is earlier than 15, the installer shows no dialog and stops with an error.
-
-* The check succeeds: the installer shows the message "Database connectivity verified successfully." in the dialog "Database Connection". Select OK to continue.
-* The check fails: the installer shows the error of `psql` in the dialog "Database Connection Failed" and asks "Do you want to continue with the installation anyway?". Answer Yes to continue, or No to stop the installation.
-
-| Key                        | Meaning                                                                                                                                                                                                                                                                                                                                | Default                           |
-|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
-| `XROAD_ADMIN_USERNAME`     | The user name of the system administrator user (**reference data: 1.4**). All roles in the user interface are granted to this user. Do not use `xroad`, it is reserved for the X-Road system user.                                                                                                                                     | `xrd` when asked in the terminal  |
-| `XROAD_ADMIN_PASSWORD`     | The password of the administrator user. It is the password for the login to the user interface.                                                                                                                                                                                                                                        | not set, asked in the terminal    |
-| `XROAD_DB_TYPE`            | The type of the database: `local` for PostgreSQL on the Security Server host, `remote` for PostgreSQL on another host (see [2.6.2 Remote Database Setup](#262-remote-database-setup)). With `remote` on RHEL 9, the installer stops with a message that names the command `dnf module enable postgresql:16` when `dnf` sees no PostgreSQL client of version 15 or newer: enable the stream before you run the installer. Otherwise it installs `xroad-database-remote`, stores the master user in `/etc/xroad.properties`, checks the connection and the PostgreSQL version, and writes the connection URL of `serverconf` to `/etc/xroad/db.properties` before it installs the Security Server. You can remove the master user from `/etc/xroad.properties` after the installation. Add it back before an upgrade that creates a database and before you install a new component, see step 3 in [2.6.2](#262-remote-database-setup).                                                                                                                                                                                                                                | asked in the terminal             |
-| `XROAD_DB_CONNECTION_HOST_PORT` | Remote database only. The write address of the database server in the format `<host>:<port>` (**reference data: 1.13**). Required with `XROAD_DB_TYPE=remote`: the installer stops when it is not set. | none |
-| `XROAD_DB_USER`            | Remote database only. The name of the database master user (**reference data: 1.14**). Required with `XROAD_DB_TYPE=remote`. The installer dialog calls the master user the "database superuser". The role needs the attributes CREATEDB and CREATEROLE, but not the superuser attribute, see [Annex B](#annex-b-default-database-users). | none |
-| `XROAD_DB_PASSWORD`        | Remote database only. The password of the database master user (**reference data: 1.14**), which the installer dialog calls the "database superuser" password. Required with `XROAD_DB_TYPE=remote`. | none |
-| `XROAD_DB_LIBPQ_CONTENT`   | Remote database only, optional. The content of the file `/etc/xroad/db_libpq.env`, which sets libpq environment variables. Write each line as `export <variable>="<value>"`, for example `export PGSSLMODE="verify-full"`. A line without `export` has no effect on the database connection. The installer writes the file only when it does not exist. | none |
-| `XROAD_SECRET_STORE_TYPE`  | The type of the secret store. This guide covers only the secret store on the Security Server host. Use `local`.                                                                                                                                                                                                                        | asked in the terminal             |
-| `XROAD_TLS_HOSTNAME`       | The *Subject Common Name* of the TLS certificates of the user interface and of the information system access point, in the format `server.domain.tld` (**reference data: 1.9; 1.11; 1.12**). See [2.7.1 Provisioning TLS certificates](#271-provisioning-tls-certificates).                                                            | asked in the terminal             |
-| `XROAD_TLS_ALT_NAMES`      | The alternative names (*subjectAltName*) of the TLS certificates, for example `IP:1.2.3.4,DNS:server.domain.tld`. Set this key together with `XROAD_TLS_HOSTNAME`: when one of the two keys is not set, the installer asks for the missing one.                                                                                        | asked in the terminal             |
-| `XROAD_DID_PORT`           | The DID port, a number from 1024 to 65535. It must differ from the DSP port. The installer applies it on the first installation only. See [2.7.3 DID and DSP ports](#273-did-and-dsp-ports).                                                                                                                                           | 7183                              |
-| `XROAD_DSP_PORT`           | The DSP port, a number from 1024 to 65535. It must differ from the DID port. The installer applies it on the first installation only.                                                                                                                                                                                                  | 8183                              |
-| `XROAD_SS_PACKAGE`         | The Security Server package to install. Use `xroad-connector`, or a country package: `xroad-connector-fi`, `xroad-connector-fo` or `xroad-connector-is`. See [2.7.2 Country profile](#272-country-profile).                                                                                                        | asked in the terminal             |
-| `XROAD_PROXY_MEM_SETTING`  | The memory allocation of the Java Virtual Machine (JVM) of the proxy service, as a minimum and a maximum such as `'512m 1g'`. In the file, only this form works. The choices for the recommended values and for the default values are available only when you answer the question in the dialog: leave the key out to get the dialog. | asked in the terminal             |
-| `XROAD_MESSAGELOG_ENABLED` | Turns the message log on (`true`) or off (`false`). The message log records the exchanged messages for non-repudiation.                                                                                                                                                                                                                | `true` when asked in the terminal |
-| `XROAD_REPO_URL_OVERRIDE`  | The address of the X-Road package repository. Set it to the same repository as in section [2.5](#25-setup-package-repositories), with `<major>` replaced by the RHEL major version of the host, 9 or 10 (**reference data: 1.1**). The installer default is the repository root, which does not hold the packages for RHEL.            | none                              |
-
-Run the installer with this file, then remove the file, because it holds the password of the administrator user:
-
-```bash
-curl -fsSL -O https://artifactory.niis.org/xroad-scripts/8.0.0-rc1/get-xroad.sh
-bash get-xroad.sh --config-file /root/xroad-installer.conf
-sudo rm /root/xroad-installer.conf
-```
+For a remote database, the installer needs the PostgreSQL client of this stream. When `XROAD_DB_TYPE=remote` and `dnf` sees no PostgreSQL client of version 15 or newer, the installer stops before it installs `xroad-database-remote` and names the command. Enable the stream as in step 1 of [2.6.2 Remote Database Setup](#262-remote-database-setup), and run the installer again. You need no other step from section 2.6.2 except the conditions of the database server.
 
 **After the installation**
 
@@ -754,11 +656,11 @@ The installation enables the service `xroad-opmonitor` but does not start it. Th
 
 ## 3 Security Server Initial Configuration
 
-Refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Security Server Initial Configuration". Configure backup encryption as described in section [13.4](ug-ss_x-road_6_security_server_user_guide.md#134-backup-encryption-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+Do the initial configuration in the Security Server user interface, as described in section [2.5 Initial Configuration](ug-ss_x-road_6_security_server_user_guide.md#25-initial-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. Configure backup encryption as described in section [13.4](ug-ss_x-road_6_security_server_user_guide.md#134-backup-encryption-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 ## 4 Installation Error handling
 
-This section lists the installation errors that are specific to X-Road 8 on RHEL. For the other installation errors, refer to X-Road 7. Security Server Installation Guide for RHEL [IG-SS-RHEL](#Ref_IG-SS-RHEL), section "Installation Error handling".
+This section lists the installation errors that are specific to X-Road 8 on RHEL. For installation errors that are not specific to RHEL, see section [4 Installation Error handling](ig-ss_x-road_v8_security_server_installation_guide.md#4-installation-error-handling) of the Security Server Installation Guide for Ubuntu.
 
 ### 4.1 PostgreSQL version is too old
 
@@ -821,7 +723,7 @@ Do this only on a host where `xroad-secret-store-local` is not installed. `dnf r
 
 Check the following, as described in section [2.5 Setup Package Repositories](#25-setup-package-repositories):
 
-* The X-Road repository URL contains the RHEL major version of the host, `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current`. If the variable `RHEL_MAJOR_VERSION` was empty in the shell session of the `dnf config-manager --add-repo` command, the URL is wrong. Remove the wrong repository file from `/etc/yum.repos.d/` and run the command again. When you use the installer, the same URL is set with `XROAD_REPO_URL_OVERRIDE`.
+* The X-Road repository URL contains the RHEL major version of the host, `https://artifactory.niis.org/xroad8-snapshot-rpm/rhel/<major>/current`. If the variable `RHEL_MAJOR_VERSION` was empty in the shell session of the `dnf config-manager --add-repo` command, the URL is wrong. Remove the wrong repository file from `/etc/yum.repos.d/` and run the command again. When you use the installer, it sets the same URL itself.
 * The X-Road signing key is imported, as in the repository key step.
 * The OpenBao signing key is imported, as in the OpenBao repository step.
 
@@ -831,6 +733,10 @@ Then update the repository metadata:
 sudo dnf clean all
 sudo dnf makecache
 ```
+
+### 4.5 ERROR: Upgrade Supported from Version X.Y.Z or Newer
+
+This error is the same on RHEL and on Ubuntu. See section [4.4](ig-ss_x-road_v8_security_server_installation_guide.md#44-error-upgrade-supported-from-version-xyz-or-newer) of the Security Server Installation Guide for Ubuntu.
 
 ## Annex A Security Server Default Database Properties
 

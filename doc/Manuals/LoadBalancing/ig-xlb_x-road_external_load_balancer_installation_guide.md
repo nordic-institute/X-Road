@@ -1,6 +1,6 @@
 # X-Road: External Load Balancer Installation Guide
 
-Version: 1.35
+Version: 1.36
 Doc. ID: IG-XLB
 
 
@@ -42,6 +42,7 @@ Doc. ID: IG-XLB
 | 22.05.2026 | 1.33    | Added ACME HTTP challenge port clarification for secondaries                                                             | Mikk-Erik Bachmann          |
 | 07.12.2026 | 1.34    | Listed the secondary node user groups and API key roles for token activation and the connection test                     | Eneli Reimets               |
 | 16.12.2026 | 1.35    | Updated the installation and upgrade procedures for X-Road 8 native clusters                                             | Stefan Cvetkovski           |
+| 30.12.2026 | 1.36    | Use the `export` form for the libpq settings and refer to the Security Server Installer Guide | Eneli Reimets |
 
 ## Table of Contents
 
@@ -288,8 +289,8 @@ node:
 
 ### 3.2 The primary
 
-**Get the installer.** On a host with internet access, run `get-xroad.sh` with `--config-file`, as in section 2.7 of the
-RHEL guide \[[IG-SS-RHEL](#13-references)\]. On a host without internet access, copy `xroad-installer.tar.gz` from the
+**Get the installer.** On a host with internet access, run `get-xroad.sh` with `--config-file`, as in section 2 of the
+[Security Server Installer Guide](../ig-ss_x-road_v8_security_server_installer_guide.md#2-get-the-installer). On a host without internet access, copy `xroad-installer.tar.gz` from the
 address of `get-xroad.sh` to the node, extract it with `sudo tar -xzf xroad-installer.tar.gz -C /opt/` and run
 `sudo bash <installer>/xroad-installer.sh --config-file <file>`. In this guide `<installer>` is `/opt/xroad-installer`.
 
@@ -342,7 +343,7 @@ address of `get-xroad.sh` to the node, extract it with `sudo tar -xzf xroad-inst
    | `XROAD_DB_TYPE` | `remote` |
    | `XROAD_DB_CONNECTION_HOST_PORT` | `<shared>:5432` |
    | `XROAD_DB_USER` and `XROAD_DB_PASSWORD` | The superuser of the shared PostgreSQL server |
-   | `XROAD_DB_LIBPQ_CONTENT` | The libpq connection settings, for example `PGSSLMODE=require`. The sample file documents the accepted values |
+   | `XROAD_DB_LIBPQ_CONTENT` | The libpq connection settings, one line per setting in the form `export KEY="value"`, for example `export PGSSLMODE="require"`. A line without `export` does not reach `psql` |
 
    When `XROAD_DB_TYPE` is set, the installer asks no database question, so the file must hold the host and port, the
    user and the password. The installer asks a question for each other setting that the file leaves out, and a question

@@ -46,7 +46,7 @@
 - [\[UG-CS\] Registry User Guide](Manuals/ug-cs_x-road_6_central_server_user_guide.md)
 - [\[UG-SC\] Signer Console Users Guide](Manuals/ug-sc_x-road_signer-console_user_guide.md)
 - [\[UG-SIGDOC\] Signed Document Download and Verification Manual](Manuals/ug-sigdoc_x-road_signed_document_download_and_verification_manual.md)
-- [\[UG-CP\] Registry Proxy Manual](Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md)
+- [\[UG-CP\] Registry Proxy Manual (X-Road 7)](Manuals/ug-cp_x-road_v6_configuration_proxy_manual.md)
 - [\[UG-CP-8\] X-Road 8 Registry Proxy Manual](Manuals/ug-cp_x-road_v8_configuration_proxy_manual.md)
 - [\[IG-CP-8-UPGRADE\] Configuration Proxy Upgrade Guide: X-Road 7.8 to X-Road 8](Manuals/ig-cp_x-road_v8_configuration_proxy_upgrade_guide.md)
 - [\[UG-SYSPAR\] System Parameters (X-Road 7)](Manuals/ug-syspar_x-road_v6_system_parameters.md)

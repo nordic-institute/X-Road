@@ -2,14 +2,16 @@
 
 **X-ROAD 8**
 
-Version: 1.0  
+Version: 1.2  
 Doc. ID: UG-SYSPAR-8
 
 ## Version history
 
-| Date       | Version | Description     | Author        |
-|------------|---------|-----------------|---------------|
-| 22.12.2026 | 1.0     | Initial version | Eneli Reimets |
+| Date       | Version | Description                                                                                                             | Author           |
+|------------|---------|-------------------------------------------------------------------------------------------------------------------------|------------------|
+| 22.12.2026 | 1.0     | Initial version                                                                                                         | Eneli Reimets    |
+| 30.12.2026 | 1.1     | Added SOAP attachments to the message log size and truncation parameters in section [3.7.1](#371-message-logging-parameters-xroadproxymessage-log) | Petteri Kivimäki |
+| 30.12.2026 | 1.2     | Minor updates                                                                                                           | Eneli Reimets    |
 
 ## Table of Contents
 
@@ -26,7 +28,7 @@ Doc. ID: UG-SYSPAR-8
         - [2.1 Where a value comes from](#21-where-a-value-comes-from)
         - [2.2 Shared rows and node rows](#22-shared-rows-and-node-rows)
         - [2.3 Changing a value](#23-changing-a-value)
-        - [2.4 Settings of X-Road 7](#24-settings-of-x-road-7)
+        - [2.4 Settings files and environment variables](#24-settings-files-and-environment-variables)
     - [3 Connector System Parameters](#3-connector-system-parameters)
         - [3.1 Common parameters](#31-common-parameters)
         - [3.2 Proxy parameters: `xroad.proxy`](#32-proxy-parameters-xroadproxy)
@@ -165,18 +167,18 @@ A service reads the value of a parameter once, when the service starts. The valu
 A parameter can have two kinds of rows in the database:
 
 * The shared row. Its value applies to all nodes.
-* A node row. Its value applies to one node of a Registry cluster. A node row has priority over the shared row, so the node uses the value of its own row and the nodes without their own row use the shared row.
+* A node row. Its value applies to one node of a Registry cluster or to the secondary node of a Connector Sidecar. A node row has priority over the shared row, so the node uses the value of its own row and the nodes without their own row use the shared row.
 
-The node name is the value of the environment variable `XROAD_NODE_NAME`. When the variable is not set or is empty, the node name is `node_0`. A node of a native Registry gets the variable from the file `/etc/xroad/conf.d/node.ini`.
+The node name is the value of the environment variable `XROAD_NODE_NAME`. When the variable is not set or is blank, the node name is `node_0`. A node name starts with a letter or a digit, contains only letters, digits, `_` and `-`, and has at most 63 characters. A service that reads node rows does not start when the variable holds a value that breaks this rule. A node of a native Registry gets the variable from the file `/etc/xroad/conf.d/node.ini`.
 
-A service that reads node rows takes the row of its node name before the shared row. These services read node rows for all their parameters: `xroad-signer`, `xroad-confclient` and `xroad-auxiliary-service` wherever they run, and on a Registry also `xroad-registry-core`, `xroad-registry-management-service`, `xroad-registry-registration-service` and `xroad-ds-issuer-service`. The Issuer Service reads the parameter `xroad.dataspace.issuer.did-port` from the shared row only. The other services read node rows for some of their parameters only, so use the shared row for them.
+A service that reads node rows takes the row of its node name before the shared row. These services read node rows for all their parameters: `xroad-signer`, `xroad-confclient` and `xroad-auxiliary-service` wherever they run, and on a Registry also `xroad-registry-core`, `xroad-registry-management-service` and `xroad-registry-registration-service`. On a Registry the Issuer Service `xroad-ds-issuer-service` also reads node rows, except for the parameter `xroad.dataspace.issuer.did-port`, which it reads from the shared row only. The other services read node rows for some of their parameters only, so use the shared row for them.
 
 Use node rows only on a Registry cluster, and on the secondary node of a Connector Sidecar. On the secondary node, the Sidecar sets the node name `secondary` for `xroad-auxiliary-service` only. The service reads the node row `secondary` to turn off the message log archiving on that node. On every other server use the shared row.
 
 ### 2.3 Changing a value
 
 * **System Parameters view.** In the user interface of the Connector or the Registry, open the System Parameters view. The view shows the parameters that the user interface exposes. A change in the view saves the shared row. The Management REST API of the Connector and of the Registry works in the same way.
-* **Script.** The script `/usr/share/xroad/scripts/db_property.sh` changes any parameter, including the parameters that are not shown in the System Parameters view and the parameters of a Registry Proxy. The commands are `get`, `set`, `remove` and `list`. Without `--node` a command works on the shared row. With `--node <node name>` a command works only on the row of that node. Use `--node` only on a native Registry, for the parameters of the services that read node rows, see section [2.2](#22-shared-rows-and-node-rows). The option `--node` is not available on a Registry Proxy host. The script does not check the value.
+* **Script.** The script `/usr/share/xroad/scripts/db_property.sh` changes any parameter, including the parameters that are not shown in the System Parameters view and the parameters of a Registry Proxy. The commands are `get`, `set`, `remove` and `list`. Without `--node` a command works on the shared row. With `--node <node name>` a command works only on the row of that node. Use `--node` only for a Registry cluster and, for `xroad-auxiliary-service`, on the secondary node of a Connector Sidecar. Use it only for the parameters of the services that read node rows, see section [2.2](#22-shared-rows-and-node-rows). The option `--node` is not available on a Registry Proxy host. The command `get` without `--node` shows the shared row, not the value that a node uses. To see the row of a node, use `get --node <node name>`. A value that starts with `-` must come after `--`, so that the script does not read it as an option. The script does not check the value.
 
   The commands without `--node` work on the shared row of any server. The two commands with `--node` are for a Registry cluster that has a node named `node_1`.
 
@@ -193,14 +195,26 @@ Use node rows only on a Registry cluster, and on the secondary node of a Connect
 
 **WARNING! The script `db_property.sh` does not validate the value, so take care when you change a value. For example, a non-numeric value for a port number stops the service from starting.**
 
-### 2.4 Settings of X-Road 7
+### 2.4 Settings files and environment variables
 
 The files `/etc/xroad/conf.d/local.ini` and `/etc/xroad/conf.d/override-*.ini` of X-Road 7 are not read in X-Road 8. When you upgrade from X-Road 7.8, the migration tool converts the values of these files to rows in the configuration database, see \[[IG-SS-8-UPGRADE](#Ref_IG-SS-8-UPGRADE)\], \[[IG-CS-8-UPGRADE](#Ref_IG-CS-8-UPGRADE)\] and \[[IG-CP-8-UPGRADE](#Ref_IG-CP-8-UPGRADE)\].
 
-Environment variables are not a source of system parameters. If an environment variable has the name of a registered parameter (for example `XROAD_ANTI_DOS_MAX_CPU_LOAD` for `xroad.anti-dos.max-cpu-load`), the service ignores it and writes a warning to its log. Two environment variables are exceptions:
+Environment variables are not one of the sources that section [2.1](#21-where-a-value-comes-from) lists. If an environment variable has the name of a registered parameter (for example `XROAD_ANTI_DOS_MAX_CPU_LOAD` for `xroad.anti-dos.max-cpu-load`), the service does not use it for the value of the parameter and writes a warning to its log. These environment variables are exceptions:
 
 * The environment variable `XROAD_HOST` sets the default value of the parameters `common-name` of the TLS certificate provisioning, for example `xroad.proxy.tls.certificate-provisioning.common-name`. A value in the database has priority over it.
 * The environment variable `XROAD_NODE_NAME` sets the node name, see section [2.2](#22-shared-rows-and-node-rows).
+
+The following parameters are also passed to the settings of the application framework of the service (Quarkus or Spring Boot):
+
+* `xroad.proxy.health-check-enabled`, `xroad.proxy.health-check-interface` and `xroad.proxy.health-check-port`;
+* `xroad.proxy.message-log.enabled`;
+* `xroad.proxy-ui-api.request-size-limit-binary-upload` and `xroad.admin-service.request-size-limit-binary-upload`;
+* `xroad.proxy-ui-api.dataspace.provisioning-tick-ms` and `xroad.admin-service.global-configuration-generation-rate-in-seconds`;
+* `xroad.configuration-proxy.update-interval`;
+* `xroad.dataspace.issuer.listen-address`, `xroad.dataspace.issuer.health-check-listen-address` and `xroad.dataspace.issuer.health-check-port`;
+* all `xroad.dsp.*` parameters.
+
+For these parameters, an environment variable with the name of the parameter has priority over the database row in the framework setting. To make the name of the variable, write the parameter name in upper case and replace each `.` and `-` with `_`. For example, the variable for `xroad.proxy.health-check-port` is `XROAD_PROXY_HEALTH_CHECK_PORT`.
 
 The file `/etc/xroad/conf.d/local.yaml` does not set the system parameters of this guide. It affects only settings of the application framework, such as logging.
 
@@ -536,8 +550,8 @@ The message log parameters belong to four prefixes: `xroad.proxy.message-log` (m
 |---|---|---|
 | `xroad.proxy.message-log.enabled` | true | Enable message logging. |
 | `xroad.proxy.message-log.message-body-logging` | true | Controls whether the message body is logged.<br/>`true` – the messages are logged in their original form;<br/>`false` – the message body is cleared of its contents (the SOAP body has an empty child element, the REST message body, service path and query parameters are omitted). In addition, only a specific set of the SOAP header elements and the REST HTTP headers is logged, see section [3.7.5](#375-note-on-logged-x-road-message-headers). Details such as the formatting and the namespace labels of the XML message can change, and new elements can appear for default values in the SOAP header. Removing the message body is usually done for confidentiality reasons. A message that has been changed this way cannot be verified with the `asicverifier` tool. Country profile value: `FI`, `IS`: `false`. |
-| `xroad.proxy.message-log.max-loggable-message-body-size` | 10485760 | Maximum loggable size of a REST message body, in bytes. Country profile value: `EE`, `EE-sidecar`: `20971520`. |
-| `xroad.proxy.message-log.truncated-body-allowed` | false | Controls what happens when a REST message body is larger than `max-loggable-message-body-size`.<br/>`true` – the body is truncated in the log;<br/>`false` – the message is rejected. |
+| `xroad.proxy.message-log.max-loggable-message-body-size` | 10485760 | Maximum loggable size of a REST message body or a SOAP attachment, in bytes. The limit applies to each SOAP attachment separately. If the value is `0`, REST message bodies and SOAP attachments are not logged. SOAP attachments are logged only for messages that have a non-batch signature, see `xroad.proxy.batch-signing-enabled`. Country profile value: `EE`, `EE-sidecar`: `20971520`. |
+| `xroad.proxy.message-log.truncated-body-allowed` | false | Controls what happens when a REST message body or a SOAP attachment is larger than `max-loggable-message-body-size`.<br/>`true` – the body or the attachment is truncated in the log;<br/>`false` – the message is rejected. |
 | `xroad.proxy.message-log.hash-algo-id` | SHA-512 | Algorithm that the message log uses for hashing. The possible values are SHA-224, SHA-256, SHA-384 and SHA-512. |
 | `xroad.proxy.message-log.timestamping-prioritization-strategy` | NONE | Strategy that determines which time-stamping services the proxy uses, and in which order.<br/>`ONLY_FREE` – only free services;<br/>`ONLY_PAID` – only paid services;<br/>`FREE_FIRST` – free services first, then paid services if there is no successful response, then services whose cost type is undefined;<br/>`PAID_FIRST` – paid services first, then free services if there is no successful response, then services whose cost type is undefined;<br/>`NONE` – the proxy does not reorder or filter the services. |
 | `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` | (empty) | Subsystem-specific overrides of the message body logging for local producer subsystems, that is, the subsystems of this Connector that provide services to external clients. The Connector uses the parameter when `message-body-logging` is `false`. The value is a comma-separated list of the identifiers of the subsystems for which message body logging is enabled, for example `DEV/COM/222/SUBSYSTEM_A1, DEV/COM/222/SUBSYSTEM_A2`, where `DEV` is the Dataspace, `COM` is the Participant class, `222` is the Participant code and `SUBSYSTEM_A1` is the subsystem code. The parameter works on the subsystem level only; you cannot configure message body logging per Participant. A subsystem whose code contains a slash (`/`) cannot be configured with this parameter. |

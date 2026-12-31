@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 2.129
+Version: 2.131
 Doc. ID: UG-SS
 
 ---
@@ -158,6 +158,8 @@ Doc. ID: UG-SS
 | 14.12.2026 | 2.127   | Removed the system parameter `dataspace.identity-hub-url` from section [10.1](#101-managing-the-connector-address): the dataspace TLS certificate always names the registered address                                                                                                                                                                                                              | Andres Rosenthal           |
 | 14.12.2026 | 2.128   | Reviewed the guide against X-Road 8 and corrected outdated statements, including the title banner and the Security Server Installation Guide reference in the references list                                                                                                                                                                                                                             | Marc David           |
 | 23.12.2026 | 2.129   | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                                     | Eneli Reimets        |
+| 30.12.2026 | 2.130   | Described the logging of SOAP attachments in sections [11.1.2](#1112-logging-parameters) and [11.1.3](#1113-message-log-encryption) | Petteri Kivimäki     |
+| 30.12.2026 | 2.131   | Described the initial configuration wizard in section [2.5](#25-initial-configuration)                                                                                                                                                  | Eneli Reimets        |
 ## Table of Contents <!-- omit in toc -->
 
 <!-- toc -->
@@ -178,6 +180,7 @@ Doc. ID: UG-SS
     - [2.4.1 Creating a new API key](#241-creating-a-new-api-key)
     - [2.4.2 Editing the roles of an API key](#242-editing-the-roles-of-an-api-key)
     - [2.4.3 Revoking an API key](#243-revoking-an-api-key)
+  - [2.5 Initial Configuration](#25-initial-configuration)
 - [3 Connector Registration](#3-connector-registration)
   - [3.1 Configuring the Signing Key and Certificate for the Connector Owner](#31-configuring-the-signing-key-and-certificate-for-the-connector-owner)
     - [3.1.1 Generating a Signing Key and Certificate Signing Request](#311-generating-a-signing-key-and-certificate-signing-request)
@@ -604,6 +607,83 @@ API keys are used to authenticate API calls to Connector's management REST API. 
 2.  In the opening view, select **API Keys**.
 
 3.  In the opening view, in the API key list, locate the API key you want to revoke and click **Revoke key** at the end of the API key row. In the dialog that opens click **Yes**.
+
+
+### 2.5 Initial Configuration
+
+**Access rights:** [System Administrator](#xroad-system-administrator)
+
+A new Connector must be configured once in the user interface before it can be used. The installation guides \[[IG-SS](#Ref_IG-SS)\] for Ubuntu and [IG-SS-RHEL-8](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md) for RHEL end at this point. The initial configuration wizard sets the configuration anchor of the Registry, the owner Participant and the code of the Connector, and the PIN of the software token. When the wizard is finished, configure the keys and certificates of the Connector and register it, as described in chapter [3](#3-connector-registration).
+
+The Connector owner is assumed to be a Participant that is already registered in the Registry.
+
+The Registry's administrator provides the data in rows 1 to 3 of the following table. The person who installs the Connector chooses the data in rows 4 and 5.
+
+| Ref | Example value                           | Explanation                                                   |
+|-----|-----------------------------------------|---------------------------------------------------------------|
+| 1   | `<configuration anchor file>`           | Configuration anchor of the Registry                          |
+| 2   | `COM`                                   | Participant class of the Connector owner, in `DEV/COM/222`    |
+| 3   | `222`                                   | Participant code of the Connector owner, in `DEV/COM/222`     |
+| 4   | `SS1`                                   | Connector code, unique among the Connectors of the same owner |
+| 5   | `<choose a PIN for the software token>` | PIN of the software token                                     |
+
+To do the initial configuration, follow these steps.
+
+1.  Open the address `https://SECURITYSERVER:4000/` in a Web browser and log in with a user account that has the System Administrator role. A user who does not have this role cannot do the initial configuration: the user interface shows the message "This Connector is currently not initialised, please contact an administrator to do the initial configuration" and logs the user out.
+
+    The **Initial configuration** wizard opens.
+
+2.  **Configuration Anchor** step. The wizard shows this step only if the Connector has no configuration anchor yet.
+
+    2.1 Import the configuration anchor provided by the Registry's administrator: click **Upload** and select the anchor file (**row 1**).
+
+    2.2 In the **Confirm configuration anchor details** dialog, compare the **Hash (SHA-224)** value with the value published by the Registry's administrator. The dialog also shows the **Generated** time of the anchor.
+
+    **Verify the hash value of the anchor before you continue. A wrong anchor connects the Connector to a wrong Registry.**
+
+    2.3 If the values match, click **Confirm** to answer "Continue with import?". The Connector downloads the global configuration and shows the notification "Configuration anchor uploaded". The step then shows the **Hash (SHA-224)** and **Generated** values of the imported anchor.
+
+    2.4 Click **Continue**.
+
+3.  **Owner Participant** step. Enter the following data.
+
+    3.1 In the **Participant Class** list, select the class of the Connector owner (**row 2**). The list contains the Participant classes of the Registry's instance. If the list has only one class, the wizard selects it.
+
+    3.2 In the **Participant Code** field, enter the code of the Connector owner (**row 3**).
+
+    3.3 In the **Connector Code** field, enter the code that identifies this Connector (**row 4**). The code must be unique among all the Connectors of the same owner.
+
+    When the Participant class and code are correct, the wizard shows the name of the Participant, as registered in the Registry, above the fields.
+
+    The values must not contain the characters `:`, `/`, `;`, `%` and `\`. If the owner Participant or the Connector code is already set in the Connector, the field shows the existing value and cannot be changed.
+
+    Click **Continue**. Click **Previous** to go back to the **Configuration Anchor** step. The button is available only if the wizard shows that step.
+
+4.  **Token PIN** step.
+
+    4.1 In the **PIN** field, enter the PIN of the software token (**row 5**). In the **Confirm PIN** field, enter the same PIN again.
+
+    The software token holds the authentication keys of the Connector. The wizard shows the token PIN policy. The Connector enforces the policy only if the system parameter `xroad.signer.enforce-token-pin-policy` is `true` (see [UG-SYSPAR-8](ug-syspar_x-road_v8_system_parameters.md#67-signer-xroadsigner)). The policy requires a PIN of at least 10 ASCII characters from at least three character classes: lowercase letters, uppercase letters, digits and special characters.
+
+    4.2 Select or clear **Enable token autologin**.
+
+    4.3 Click **Submit**.
+
+    If the Connector finds a condition that can be a mistake, for example **Participant is unregistered**, it shows a **Warning** dialog that lists the conditions. Check the entered data. Click **Continue** to accept the conditions and complete the initial configuration, or click **Cancel** to return to the wizard.
+
+    Keep the PIN in a secure place. The private keys on the token cannot be used without the PIN, and the PIN is needed to log in to the token manually.
+
+When the initial configuration is complete, the Connector shows the notification "Connector initialised" and opens the main view of the user interface.
+
+**The PIN of the software token.** The Connector does not store the PIN in a file. The signer service keeps the PIN in the secret store of the Connector (OpenBao) while the token is logged in, and removes it when the token is logged out.
+
+**Token autologin.**
+
+-   If **Enable token autologin** is selected, the Connector sets the system parameter `xroad.signer.autologin.enabled` to `true` and logs in to the software token when the initial configuration is complete. The token is then ready for use without manual action.
+
+-   If **Enable token autologin** is cleared, the Connector sets `xroad.signer.autologin.enabled` to `false`. The software token stays logged out after the initial configuration, and a user must log in to the token once as described in section [3.2.1](#321-generating-an-authentication-key) before using its keys.
+
+A logged-in software token stays logged in after a restart of the signer service, because the PIN stays in the secret store until a user logs out of the token.
 
 
 ## 3 Connector Registration
@@ -2032,7 +2112,7 @@ The message log settings are X-Road system parameters, each identified by a full
 
 #### 11.1.2 Logging Parameters
 
-1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents. Defaults to `true`.
+1.  `xroad.proxy.message-log.message-body-logging` - if set to true, the messages are logged in their original form. If false, the message body is emptied of its contents, and SOAP attachments are not logged. Defaults to `true`.
 
 2.  `xroad.proxy.message-log.enabled-body-logging-local-producer-subsystems` - when message-body-logging is set to false, this field contains the overrides for the local producer subsystems.
 
@@ -2042,15 +2122,28 @@ The message log settings are X-Road system parameters, each identified by a full
 
 5.  `xroad.proxy.message-log.disabled-body-logging-remote-producer-subsystems` - when message-body-logging is set to true, this field contains the overrides for the remote producer subsystems.
 
-6.  `xroad.proxy.message-log.max-loggable-message-body-size` - the maximum REST message body size that will be written to the messagelog. Defaults to `10485760` (10 MB).
+6.  `xroad.proxy.message-log.max-loggable-message-body-size` - the maximum size, in bytes, of a REST message body or a SOAP attachment that will be written to the messagelog. The limit applies to each SOAP attachment separately. If set to `0`, REST message bodies and SOAP attachments are not logged. Defaults to `10485760` (10 MB).
 
-7.  `xroad.proxy.message-log.truncated-body-allowed` - if the REST message body size exceeds the max-loggable-message-body-size truncate the body (true) or reject the message (false). Defaults to `false`.
+7.  `xroad.proxy.message-log.truncated-body-allowed` - if the size of a REST message body or a SOAP attachment exceeds the max-loggable-message-body-size, truncate the body or attachment in the messagelog (true) or reject the message (false). Defaults to `false`.
+
+SOAP attachments are logged only for messages that have a non-batch signature. When a message has a batch signature, its attachments are not logged, and the hash chain stored with the message contains their digests instead. REST message bodies are logged regardless of the signature type.
+
+The signature type is determined by the Connector that signs the message. On this Connector, it is controlled by `xroad.proxy.batch-signing-enabled`, which defaults to `false` (non-batch signatures). The `EE` and `EE-sidecar` country profiles set it to `true`. The request and the response of the same message exchange are signed by different Connectors, so the attachments of one may be logged while the attachments of the other are not. If large SOAP attachments are exchanged, take them into account when estimating the disk space needed for the message log database and the archive files.
 
 #### 11.1.3 Message Log Encryption
 
 The message bodies can be encrypted (`xroad.message-log-encryption.db.encryption-enabled = true`) when stored to the database. By default, the encryption is disabled. Also, the encryption is fully transparent to all the external interfaces, e.g., the signed document download service. The encryption is symmetric, the used cipher is AES-CTR, and the encryption is performed using Java code.
 
-In the message log database, there are two separate columns for plaintext (`message`) and encrypted (`ciphermessage`) message body. The message body is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column.
+In the message log database, the content of a message is stored in two places:
+
+- The log record (the `logrecord` table) contains the SOAP message, including its SOAP body, or the REST message without its body, that is, the request or status line and the HTTP headers.
+- The `message_attachment` table contains the attachments of a SOAP message, or the body of a REST message.
+
+When encryption is enabled, the content is encrypted in both places. When it is disabled, the content is stored in plaintext in both places.
+
+The log record has two separate columns for the content: `message` for plaintext and `ciphermessage` for encrypted content. The content is always stored in one of the two columns depending on the configuration. Instead, the other column that is not used is left empty. The `message_attachment` table has only one column for the content (`attachment`), which is used for both plaintext and encrypted content.
+
+When message log database encryption is enabled/disabled, the change doesn't affect already existing records in the database. For example, when message log database encryption is enabled, all the records created after the configuration change will be encrypted and stored in the `ciphermessage` column. Instead, all the records stored before the change will remain in plaintext in the `message` column. The same applies to the `message_attachment` table: the content that is already stored there is not encrypted or decrypted afterwards.
 
 The encryption key is a 256-bit AES master key, identified by `xroad.message-log-encryption.db.key-id` (defaults to `default`). It is generated automatically and stored in the Connector's secrets vault when the Connector is initialized; there is no keystore file to create or manage.
 
