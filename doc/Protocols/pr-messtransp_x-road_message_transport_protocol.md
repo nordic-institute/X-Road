@@ -70,7 +70,7 @@ This document describes the communications protocol that is used by service clie
 ### 1.1 Overview
 
 <a id="Messtransport_protocol_overview" class="anchor"></a>
-![](img/pr-messtransport-protocol-overview.png)
+![](img/pr-messtransp_protocols_used_between_information_systems_and_connectors.svg)
 
 Figure 1. Protocols used in the X-Road system
 
@@ -99,7 +99,7 @@ Chapters [2](#2-transport-layer) and [3](#3-application-layer), as well as the a
 This specification does not include option for partially implementing the protocol – the conformant implementation must implement the entire specification.
 
 <a id="Messtransport_protocol_layers" class="anchor"></a>
-![](img/pr-messtransport-protocol-layers.png)
+![](img/pr-messtransp_layers_of_the_message_transport_protocol.svg)
 
 Figure 2. Layers of the X-Road message transport protocol
 
@@ -148,7 +148,7 @@ The process of establishing of a secure communication channel can be described b
 This process is illustrated in the sequence diagram in Figure 3.
 
 <a id="Messtransport_protocol_auth" class="anchor"></a>
-![](img/pr-messtransport-protocol-auth.png)
+![](img/pr-messtransp_tls_authentication_sequence_diagram.svg)
 
 Figure 3. TLS authentication
 

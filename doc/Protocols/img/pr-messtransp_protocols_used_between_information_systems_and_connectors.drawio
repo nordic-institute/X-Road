@@ -1,0 +1,18 @@
+<mxfile host="app.diagrams.net" version="26.1.1">
+  <diagram id="overview" name="Page-1">
+    <mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sc_is" value="&lt;&lt;component&gt;&gt;&#10;Service Client's&#10;Information System" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="40" y="40" width="200" height="80" as="geometry" /></mxCell>
+        <mxCell id="sp_is" value="&lt;&lt;component&gt;&gt;&#10;Service Provider's&#10;Information System" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="480" y="40" width="200" height="80" as="geometry" /></mxCell>
+        <mxCell id="sc_connector" value="&lt;&lt;component&gt;&gt;&#10;Service Client's&#10;Connector" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="40" y="200" width="200" height="80" as="geometry" /></mxCell>
+        <mxCell id="sp_connector" value="&lt;&lt;component&gt;&gt;&#10;Service Provider's&#10;Connector" style="rounded=1;strokeColor=#000000;strokeWidth=2;fillColor=#DAE8FC;fontSize=14;fontColor=#000000;" parent="1" vertex="1"><mxGeometry x="480" y="200" width="200" height="80" as="geometry" /></mxCell>
+        <mxCell id="message_sc" value="X-Road message&#10;protocol" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;align=center;verticalAlign=middle;fontSize=14;fontColor=#000000;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" parent="1" source="sc_is" target="sc_connector" edge="1"><mxGeometry relative="1" as="geometry"><mxPoint x="62" y="0" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="message_sp" value="X-Road message&#10;protocol" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;align=center;verticalAlign=middle;fontSize=14;fontColor=#000000;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;" parent="1" source="sp_is" target="sp_connector" edge="1"><mxGeometry relative="1" as="geometry"><mxPoint x="62" y="0" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="ocsp" value="OCSP Response&#10;Retrieval Protocol" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;align=center;verticalAlign=middle;fontSize=14;fontColor=#000000;exitX=1;exitY=0.25;exitPerimeter=0;entryX=0;entryY=0.25;entryPerimeter=0;" parent="1" source="sc_connector" target="sp_connector" edge="1"><mxGeometry relative="1" as="geometry"><mxPoint x="0" y="-21" as="offset" /></mxGeometry></mxCell>
+        <mxCell id="transport" value="X-Road message&#10;transport protocol" style="rounded=0;endArrow=none;strokeColor=#000000;strokeWidth=1.5;align=center;verticalAlign=middle;fontSize=14;fontColor=#000000;exitX=1;exitY=0.775;exitPerimeter=0;entryX=0;entryY=0.775;entryPerimeter=0;" parent="1" source="sc_connector" target="sp_connector" edge="1"><mxGeometry relative="1" as="geometry"><mxPoint x="0" y="21" as="offset" /></mxGeometry></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

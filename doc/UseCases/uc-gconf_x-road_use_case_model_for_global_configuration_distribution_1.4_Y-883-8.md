@@ -182,7 +182,7 @@ actors.
 Relationships between the actors, systems and use cases are described in
 Figure 1.
 
-![](img/use_case_diagaram_disto_global_conf.PNG)
+![](img/uc-gconf_use_case_diagram_for_global_configuration_distribution.svg)
 
 Figure 1. Use case diagram for distributing global configuration
 

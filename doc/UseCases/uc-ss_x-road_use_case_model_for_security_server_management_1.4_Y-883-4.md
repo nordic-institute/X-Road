@@ -211,7 +211,7 @@ following actor:
 The relationships between actors, systems and use cases are described in
 Figure 1.
 
-![](img/use_case_diagram_for_security_server_management.PNG)
+![](img/uc-ss_use_case_diagram_for_connector_management.svg)
 
 Figure 1. Use case diagram for Connector management
 

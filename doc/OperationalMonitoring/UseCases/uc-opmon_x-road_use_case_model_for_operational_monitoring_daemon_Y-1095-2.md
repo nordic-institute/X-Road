@@ -73,7 +73,7 @@ The X-Road monitoring use case model includes the following actors.
 
 The relationships between the actors and use cases are described in Figure 1.
 
-![Operational monitoring daemon use case diagram](x-road_operational_monitoring_daemon_use_case_diagram.png)
+![Operational monitoring daemon use case diagram](uc-opmon_use_case_diagram_for_the_operational_monitoring_daemon.svg)
 
 **Figure 1. Operational monitoring daemon use case diagram**
 

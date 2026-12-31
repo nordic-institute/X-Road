@@ -95,7 +95,7 @@ infrastructure between information systems and X-Road Connectors to consume and 
 services. Between the Connectors there is another protocol called X-Road Message Transport
 Protocol which is described in its own document \[[PR-MESSTRANSP](#Ref_XMESSTP)\].
 
-![](img/message-protocol-for-rest.png)
+![](img/pr-rest_message_protocol_for_rest_overview.svg)
 
 ### 1.2 REST
 

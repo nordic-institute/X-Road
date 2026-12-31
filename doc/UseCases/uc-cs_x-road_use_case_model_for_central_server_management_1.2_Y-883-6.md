@@ -124,7 +124,7 @@ actor.
 Relationships between the actor, the system and the use cases are
 described in Figure 1.
 
-![](img/use_case_diagram_for_central_server_manangement.png)
+![](img/uc-cs_use_case_diagram_for_registry_management.svg)
 
 Figure 1. Use case diagram for Registry management
 
