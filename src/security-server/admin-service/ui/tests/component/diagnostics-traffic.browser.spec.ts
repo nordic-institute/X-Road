@@ -192,8 +192,8 @@ describe('Diagnostics Traffic — end before start (Browser Mode)', () => {
     await expect.poll(() => requests.length).toBeGreaterThan(0);
     await expect.poll(chartSeriesDataLengths).toEqual([1, 1]);
 
-    const startDate = page.getByTestId('period-start-date').getByRole('textbox');
-    const endDate = page.getByTestId('period-end-date').getByRole('textbox');
+    const startDate = page.getByTestId('period-start-date').getByRole('combobox');
+    const endDate = page.getByTestId('period-end-date').getByRole('combobox');
     await endDate.fill((startDate.query() as HTMLInputElement).value);
     await endDate.click();
     await page.getByTestId('period-start-time').getByRole('textbox').fill('12:00');
@@ -234,8 +234,8 @@ describe('Diagnostics Traffic — end before start while a request is in flight 
 
     await expect.poll(chartSeriesDataLengths).toEqual([1, 1]);
 
-    const startDate = page.getByTestId('period-start-date').getByRole('textbox');
-    const endDate = page.getByTestId('period-end-date').getByRole('textbox');
+    const startDate = page.getByTestId('period-start-date').getByRole('combobox');
+    const endDate = page.getByTestId('period-end-date').getByRole('combobox');
     await endDate.fill((startDate.query() as HTMLInputElement).value);
     await endDate.click();
     await page.getByTestId('period-end-time').getByRole('textbox').fill('23:00');
@@ -285,8 +285,8 @@ describe('Diagnostics Traffic — end before start while a request that then fai
 
     await expect.poll(chartSeriesDataLengths).toEqual([1, 1]);
 
-    const startDate = page.getByTestId('period-start-date').getByRole('textbox');
-    const endDate = page.getByTestId('period-end-date').getByRole('textbox');
+    const startDate = page.getByTestId('period-start-date').getByRole('combobox');
+    const endDate = page.getByTestId('period-end-date').getByRole('combobox');
     await endDate.fill((startDate.query() as HTMLInputElement).value);
     await endDate.click();
     await page.getByTestId('period-end-time').getByRole('textbox').fill('23:00');
