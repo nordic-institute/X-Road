@@ -2,7 +2,7 @@
 
 **X-ROAD 8**
 
-Version: 1.12
+Version: 1.13
 Doc. ID: IG-SS-8
 
 ---
@@ -24,6 +24,7 @@ Doc. ID: IG-SS-8
 | 03.12.2026 | 1.10    | Add system DID registration request                                                                | Petteri Kivimäki  |
 | 09.12.2026 | 1.11    | Updated guide requirements and installation steps                                                  | Stefan Cvetkovski |
 | 14.12.2026 | 1.12    | Use the Connector package names                                                                    | Egidijus Milierius |
+| 30.12.2026 | 1.13    | Added section 2.11 about hardware tokens and the backup encryption sentence in section 3           | Eneli Reimets     |
 
 ## License
 
@@ -58,12 +59,13 @@ This document is licensed under the Creative Commons Attribution-ShareAlike 3.0 
     - [2.8.2 Checking the installation](#282-checking-the-installation)
   - [2.9 Installing the Support for Environmental Monitoring](#29-installing-the-support-for-environmental-monitoring)
   - [2.10 Installing an External Operational Monitoring Daemon](#210-installing-an-external-operational-monitoring-daemon)
+  - [2.11 Installing the Support for Hardware Tokens](#211-installing-the-support-for-hardware-tokens)
 - [3 Security Server Initial Configuration](#3-security-server-initial-configuration)
 - [4 Installation Error handling](#4-installation-error-handling)
   - [4.1 Locale Not Available](#41-locale-not-available)
   - [4.2 Database Setup Failed](#42-database-setup-failed)
   - [4.3 Different Versions of xroad-\* Packages after Successful Upgrade](#43-different-versions-of-xroad--packages-after-successful-upgrade)
-  - [4.4 ERROR: Upgrade Supported from X.Y.Z or Newer](#44-error-upgrade-supported-from-xyz-or-newer)
+  - [4.4 ERROR: Upgrade Supported from Version X.Y.Z or Newer](#44-error-upgrade-supported-from-version-xyz-or-newer)
   - [4.5 OpenBao Package Not Found](#45-openbao-package-not-found)
   - [4.6 Java 25 Not Available](#46-java-25-not-available)
   - [4.7 Invalid DID or DSP Port](#47-invalid-did-or-dsp-port)
@@ -91,9 +93,8 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 8. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
 2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
-3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 7. Security Server Installation Guide for Ubuntu. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md)
 
 ## 2 Installation
 
@@ -346,7 +347,7 @@ For additional security, remove the `postgres.connection.*` properties from `/et
 
 ### 2.7 Security Server Installation
 
-As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. For how to download and run the installer script, see [2.7.4 Installing with the Installer Script](ig-ss_x-road_v8_security_server_installation_guide_for_rhel.md#274-installing-with-the-installer-script) in the Security Server Installation Guide for RHEL. For the ports that the installer asks for, see [2.7.3](#273-did-and-dsp-ports).
+As an alternative to the manual package installation below, the installer script downloads and configures the Security Server in one interactive run. For how to download and run the installer script, see [Get the Installer](ig-ss_x-road_v8_security_server_installer_guide.md#2-get-the-installer) in the Security Server Installer Guide. For the ports that the installer asks for, see [2.7.3](#273-did-and-dsp-ports).
 
 Issue the following command to install the Security Server packages:
 
@@ -618,9 +619,15 @@ The daemon cannot run before the host is configured, so its first start after th
 
   The second command must list six property names, as in [Annex A](#annex-a-security-server-default-database-properties).
 
+### 2.11 Installing the Support for Hardware Tokens
+
+The Security Server supports hardware security tokens (smartcard, USB token, Hardware Security Module). The X-Road packages include the support, so no additional package is installed. The steps to configure a hardware token are the same as for the Registry Proxy. See section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the X-Road 8: Registry Proxy Manual.
+
+The authentication keys of the Security Server exist only on the software token. They cannot be generated on a hardware token, see section [3.2.1](ug-ss_x-road_6_security_server_user_guide.md#321-generating-an-authentication-key) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
+
 ## 3 Security Server Initial Configuration
 
-Refer to X-Road 7. Security Server Installation Guide for Ubuntu [IG-SS](#Ref_IG-SS), section "Security Server Initial Configuration".
+Do the initial configuration in the Security Server user interface, as described in section [2.5 Initial Configuration](ug-ss_x-road_6_security_server_user_guide.md#25-initial-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\]. Configure backup encryption as described in section [13.4](ug-ss_x-road_6_security_server_user_guide.md#134-backup-encryption-configuration) of the Security Server User Guide \[[UG-SS](#Ref_UG-SS)\].
 
 ## 4 Installation Error handling
 
@@ -673,7 +680,7 @@ Sometimes, after using the `sudo apt-get upgrade` command, some of the packages 
 
 To be sure that the packages are installed correctly, use `sudo apt full-upgrade`.
 
-### 4.4 ERROR: Upgrade Supported from X.Y.Z or Newer
+### 4.4 ERROR: Upgrade Supported from Version X.Y.Z or Newer
 
 The following error message may come up during the Security Server upgrade:
 

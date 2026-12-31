@@ -1,6 +1,8 @@
 # X-Road: Configuration Proxy Manual
 
-Version: 2.19  
+> **X-Road 7 only.** This guide describes X-Road 7 and does not apply to X-Road 8.
+
+Version: 2.16  
 Doc. ID: UG-CP
 
 ## Version History
@@ -30,9 +32,6 @@ Doc. ID: UG-CP
 | 10.03.2025 | 2.14    | Remove Ubuntu 20.04 from supported platforms and other minor updates                                                                                                                          | Petteri Kivimäki     |
 | 20.05.2025 | 2.15    | Minor updates                                                                                                                                                                                 | Eneli Reimets        |
 | 30.06.2025 | 2.16    | Update the method of adding X-Road apt repository                                                                                                                                             | Mikk-Erik Bachmann   |
-| 10.09.2026 | 2.17    | Document hardware token configuration via the `xroad.signer.modules` database property                                                                                                       | Ričardas Bučiūnas    |
-| 07.12.2026 | 2.18    | Document TCP 4000 for the HTTPS-only administration REST API in section [2.2 Reference Data](#22-reference-data)                                                                             | Ričardas Bučiūnas    |
-| 16.12.2026 | 2.19    | Install `xroad-registry-proxy` in section [2.5 Installation](#25-installation); check the service, not a cron job, and describe the scheduled update job in section [2.6 Post-Installation Checks](#26-post-installation-checks) | Ovidijus Narkevicius |
 
 ## Table of Contents
 
@@ -85,7 +84,7 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
+1. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/terms_x-road_docs.md).
 
 ### 1.4 X-Road Configuration Proxy
 
@@ -119,7 +118,6 @@ The software can be installed both on physical and virtualized hardware (of the 
 | 1.3 | TCP 80, 443                                                           | Global configuration distribution.<br>Ports for inbound connections (from the external network to the Configuration Proxy).                                                                                                                                                                |
 | 1.4 | TCP 80, 443                                                           | Global configuration download.<br>Ports for outbound connections (from the Configuration Proxy to the external network).                                                                                                                                                                   |
 | 1.5 |                                                                       | Configuration proxy’s public IP address, NAT address.                                                                                                                                                                                                                                      |
-| 1.6 | TCP 4000                                                              | HTTPS administration REST API, API key authentication.<br>Port for inbound connections (from the internal network to the Configuration Proxy only). **Must not be accessible from the internet!**                                                                                          |
 
 
 ### 2.3 Requirements for the Configuration Proxy
@@ -136,7 +134,6 @@ Requirements to software and settings:
 
 * an installed and configured supported version of Ubuntu x86-64 operating system;
 * if the Configuration Proxy is separated from other networks by a firewall and/or NAT, the necessary connections to and from the Security Server must be allowed (reference data: 1.3; 1.4). The enabling of auxiliary services which are necessary for the functioning and management of the operating system (such as DNS, NTP, and SSH) is outside the scope of this guide;
-* if the Configuration Proxy is separated from other networks by a firewall, administration REST API connections from the internal network must be allowed (reference data: 1.6);
 * if the Configuration Proxy has a private IP address, a corresponding NAT record must be created in the firewall (reference data: 1.5).
 
 
@@ -167,31 +164,28 @@ To install the X-Road Configuration Proxy software, follow these steps.
 
     ```bash
     sudo apt-get update
-    sudo apt-get install xroad-registry-proxy
+    sudo apt-get install xroad-confproxy
     ```
-
-    The package `xroad-confproxy` of earlier X-Road versions is now called `xroad-registry-proxy`. A host that has `xroad-confproxy` installed gets the new package in a normal upgrade. See the appendix [X-Road 8 artifact names](ig-cs_x-road_v8_central_server_upgrade_guide.md#x-road-8-artifact-names) of the Central Server upgrade guide.
 
 ### 2.6 Post-Installation Checks
 
-The installation is successful if the 'xroad-signer' service is started, the 'xroad-registry-proxy' service is active, and the Configuration Proxy management utilities are available from the command line. Configuration updates run on the Configuration Proxy's own scheduled job, at the interval set by the `xroad.configuration-proxy.update-interval` property (60 seconds by default); there is no separate cron job.
+The installation is successful if the 'xroad-signer' service is started, the 'xroad-confproxy' cron job is added, and the Configuration Proxy management utilities are available from the command line.
 
-* Check from the command line that the 'xroad-signer' and 'xroad-registry-proxy' services are in the running state (example output follows):
+* Check from the command line that the 'xroad-signer' service is in the running state (example output follows). Notice that it is normal for the xroad-confclient to be in `stopped` state on the Configuration Proxy since it operates in one-shot mode.
   
   ```bash
   systemctl list-units "xroad*" 
 
-  UNIT                          LOAD   ACTIVE SUB     DESCRIPTION
-  xroad-registry-proxy.service  loaded active running X-Road Registry Proxy
-  xroad-signer.service          loaded active running X-Road signer
+  UNIT                     LOAD   ACTIVE SUB     DESCRIPTION
+  xroad-signer.service     loaded active running X-Road signer
   ```
 
-* Check from the command line that the 'xroad-registry-proxy' service is active (example output follows):
+* Check from the command line that the 'xroad-confproxy' cron job is present (example output follows):
 
   ```bash
-  systemctl is-active xroad-registry-proxy
-
-  active
+  sudo ls /etc/cron.d/ | grep "^xroad-"
+ 
+  xroad-confproxy
   ```
 
 * Make sure that the following commands are available from the command line:
@@ -217,7 +211,7 @@ To configure support for hardware security tokens (smartcard, USB token, Hardwar
 
 2.  Install and configure a PKCS\#11 driver for the hardware token according to the manufacturer's instructions.
 
-3.  Configure the module by adding an entry for it to the `xroad.signer.modules` configuration property, as described below.
+3.  Add the path to the PKCS\#11 driver to the file `/etc/xroad/devices.ini` (as described in the example given in the file).
 
 4.  After installing and configuring the driver, the `xroad-signer` service must be restarted:
 
@@ -225,65 +219,33 @@ To configure support for hardware security tokens (smartcard, USB token, Hardwar
     sudo service xroad-signer restart
     ```
 
-Hardware token (HSM) modules are configured as a single JSON document stored in the `xroad.signer.modules` configuration property, not as a file on disk. The document is a JSON object that maps a module identifier of your own choosing (used as the token's UID) to that module's settings, for example:
+If you are running a high availability (HA) hardware token setup (such as a cluster with replicated tokens) then you may need to constrain the token identifier format such that the token replicas can be seen as the same token. The token identifier format can be changed in `/etc/xroad/devices.ini` via the `token_id_format` property (default value: `{moduleType}{slotIndex}{serialNumber}{label}`). Removing certain parts of the identifier will allow the HA setup to work correctly when one of the tokens goes down and is replaced by a replica. For example, if the token replicas are reported to be on different slots the `{slotIndex}` part should be removed from the identifier format.
 
-```json
-{
-  "softhsm2": {
-    "library": "/usr/lib/softhsm/libsofthsm2.so",
-    "os-locking-ok": true,
-    "library-cant-create-os-threads": true,
-    "slot-ids": [0],
-    "token-id-format": "1"
-  }
-}
-```
+Depending on the hardware token there may be a need for more additional configuration. All possible configurable parameters in the `/etc/xroad/devices.ini` are described in the next table.
 
-All possible properties of a module entry are described in the next table.
+| Parameter                               | Type        | Default Value                                  | Explanation                                                                                                                                                                                                                                                                                                                        |
+|-----------------------------------------|-------------|------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| *enabled*                               | BOOLEAN     | *true*                                         | Indicates whether this device is enabled.                                                                                                                                                                                                                                                                                          |
+| *library*                               | STRING      |                                                | The path to the pkcs#11 library of the device driver.                                                                                                                                                                                                                                                                              |
+| *library_cant_create_os_threads*        | BOOLEAN     | *false*                                        | Indicates whether application threads, which are executing calls to the pkcs#11 library, may not use native operating system calls to spawn new threads (in other words, the library’s code may not create its own threads).                                                                                                       |
+| *os_locking_ok*                         | BOOLEAN     | *false*                                        | Indicates whether the pkcs#11 library may use the native operation system threading model for locking.                                                                                                                                                                                                                             |
+| *sign_verify_pin*                       | BOOLEAN     | *false*                                        | Indicates whether the PIN should be entered per signing operation.                                                                                                                                                                                                                                                                 |
+| *token_id_format*                       | STRING      | *{moduleType}{slotIndex}{serialNumber}{label}* | Specifies the identifier format used to uniquely identify a token. In certain high availability setups may need be constrained to support replicated tokens (eg. by removing the slot index part which may be diffirent for the token replicas).                                                                                   |
+| *sign_mechanism*                        | STRING      | *CKM_RSA_PKCS*                                 | Specifies the signing mechanism. Supported values: *CKM_RSA_PKCS*, *CKM_RSA_PKCS_PSS*.                                                                                                                                                                                                                                             |
+| *rsa_sign_mechanism*                    | STRING      | *CKM_RSA_PKCS*                                 | Specifies the signing mechanism. Supported values: *CKM_RSA_PKCS*, *CKM_RSA_PKCS_PSS*. If value isn't provided then defaults to value of *sign_mechanism* if present.                                                                                                                                                              |
+| *ec_sign_mechanism*                     | STRING      | *CKM_ECDSA*                                    | Specifies the signing mechanism for EC keys. Supported values: *CKM_ECDSA*.                                                                                                                                                                                                                                                        |
+| *pub_key_attribute_encrypt*             | BOOLEAN     | *true*                                         | Indicates whether public key can be used for encryption.                                                                                                                                                                                                                                                                           |
+| *pub_key_attribute_verify*              | BOOLEAN     | *true*                                         | Indicates whether public key can be used for verification.                                                                                                                                                                                                                                                                         |
+| *pub_key_attribute_wrap*                | BOOLEAN     |                                                | Indicates whether public key can be used for wrapping other keys.                                                                                                                                                                                                                                                                  |
+| *pub_key_attribute_allowed_mechanisms*  | STRING LIST |                                                | Specifies public key allowed mechanisms. Supported values: *CKM_RSA_PKCS*, *CKM_SHA256_RSA_PKCS*, *CKM_SHA384_RSA_PKCS*, *CKM_SHA512_RSA_PKCS*, and *CKM_RSA_PKCS_PSS*, *CKM_SHA256_RSA_PKCS_PSS*, *CKM_SHA384_RSA_PKCS_PSS*, *CKM_SHA512_RSA_PKCS_PSS*, *CKM_ECDSA*, *CKM_ECDSA_SHA256*, *CKM_ECDSA_SHA384*, *CKM_ECDSA_SHA512*.  |
+| *priv_key_attribute_sensitive*          | BOOLEAN     | *true*                                         | Indicates whether private key is sensitive.                                                                                                                                                                                                                                                                                        |
+| *priv_key_attribute_decrypt*            | BOOLEAN     | *true*                                         | Indicates whether private key can be used for encryption.                                                                                                                                                                                                                                                                          |
+| *priv_key_attribute_sign*               | BOOLEAN     | *true*                                         | Indicates whether private key can be used for signing.                                                                                                                                                                                                                                                                             |
+| *priv_key_attribute_unwrap*             | BOOLEAN     |                                                | Indicates whether private key can be used for unwrapping wrapped keys.                                                                                                                                                                                                                                                             |
+| *priv_key_attribute_allowed_mechanisms* | STRING LIST |                                                | Specifies private key allowed mechanisms. Supported values: *CKM_RSA_PKCS*, *CKM_SHA256_RSA_PKCS*, *CKM_SHA384_RSA_PKCS*, *CKM_SHA512_RSA_PKCS*, and *CKM_RSA_PKCS_PSS*, *CKM_SHA256_RSA_PKCS_PSS*, *CKM_SHA384_RSA_PKCS_PSS*, *CKM_SHA512_RSA_PKCS_PSS*, *CKM_ECDSA*, *CKM_ECDSA_SHA256*, *CKM_ECDSA_SHA384*, *CKM_ECDSA_SHA512*. |
 
-| Property                                 | Type         | Default Value                                  | Explanation                                                                                                                                                                                                                                                                                                                        |
-|-------------------------------------------|--------------|-------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `enabled`                                  | BOOLEAN      | `true`                                          | Indicates whether this module is enabled. Setting `enabled: false` for the reserved module id `softToken` disables the built-in software token instead of a hardware module.                                                                                                                                                    |
-| `library`                                  | STRING       |                                                  | The path to the PKCS#11 library of the device driver, as seen by the signer process.                                                                                                                                                                                                                                              |
-| `library-cant-create-os-threads`           | BOOLEAN      |                                                  | Indicates whether application threads, which are executing calls to the PKCS#11 library, may not use native operating system calls to spawn new threads (in other words, the library's code may not create its own threads).                                                                                                    |
-| `os-locking-ok`                            | BOOLEAN      |                                                  | Indicates whether the PKCS#11 library may use the native operating system threading model for locking.                                                                                                                                                                                                                            |
-| `sign-verify-pin`                          | BOOLEAN      | `false`                                          | Indicates whether the PIN should be entered per signing operation.                                                                                                                                                                                                                                                                 |
-| `token-id-format`                          | STRING       | `{moduleType}{slotIndex}{serialNumber}{label}`  | Specifies the identifier format used to uniquely identify a token. In certain high availability setups may need to be constrained to support replicated tokens (e.g. by removing the slot index part which may be different for the token replicas).                                                                             |
-| `sign-mechanism`                           | STRING       | `CKM_RSA_PKCS`                                  | Specifies the signing mechanism. Supported values: `CKM_RSA_PKCS`, `CKM_RSA_PKCS_PSS`.                                                                                                                                                                                                                                            |
-| `rsa-sign-mechanism`                       | STRING       | value of `sign-mechanism`                       | Specifies the signing mechanism for RSA keys, overriding `sign-mechanism`. Supported values: `CKM_RSA_PKCS`, `CKM_RSA_PKCS_PSS`.                                                                                                                                                                                                  |
-| `ec-sign-mechanism`                        | STRING       | `CKM_ECDSA`                                     | Specifies the signing mechanism for EC keys. Supported values: `CKM_ECDSA`.                                                                                                                                                                                                                                                       |
-| `pub-key-attribute-encrypt`                | BOOLEAN      | `true`                                           | Indicates whether the public key can be used for encryption.                                                                                                                                                                                                                                                                      |
-| `pub-key-attribute-verify`                 | BOOLEAN      | `true`                                           | Indicates whether the public key can be used for verification.                                                                                                                                                                                                                                                                    |
-| `pub-key-attribute-wrap`                   | BOOLEAN      |                                                  | Indicates whether the public key can be used for wrapping other keys.                                                                                                                                                                                                                                                             |
-| `pub-key-attribute-verify-recover`         | BOOLEAN      |                                                  | Indicates whether the public key has the verify-recover attribute.                                                                                                                                                                                                                                                                |
-| `pub-key-attribute-trusted`                | BOOLEAN      |                                                  | Indicates whether the public key has the trusted attribute.                                                                                                                                                                                                                                                                       |
-| `pub-key-attribute-allowed-mechanisms`     | STRING LIST  |                                                  | Specifies public key allowed mechanisms. Supported values: `CKM_RSA_PKCS`, `CKM_SHA256_RSA_PKCS`, `CKM_SHA384_RSA_PKCS`, `CKM_SHA512_RSA_PKCS`, `CKM_RSA_PKCS_PSS`, `CKM_SHA256_RSA_PKCS_PSS`, `CKM_SHA384_RSA_PKCS_PSS`, `CKM_SHA512_RSA_PKCS_PSS`, `CKM_ECDSA`, `CKM_ECDSA_SHA256`, `CKM_ECDSA_SHA384`, `CKM_ECDSA_SHA512`.       |
-| `priv-key-attribute-sensitive`             | BOOLEAN      | `true`                                           | Indicates whether the private key is sensitive.                                                                                                                                                                                                                                                                                   |
-| `priv-key-attribute-decrypt`               | BOOLEAN      | `true`                                           | Indicates whether the private key can be used for decryption.                                                                                                                                                                                                                                                                     |
-| `priv-key-attribute-sign`                  | BOOLEAN      | `true`                                           | Indicates whether the private key can be used for signing.                                                                                                                                                                                                                                                                        |
-| `priv-key-attribute-unwrap`                | BOOLEAN      |                                                  | Indicates whether the private key can be used for unwrapping wrapped keys.                                                                                                                                                                                                                                                        |
-| `priv-key-attribute-sign-recover`          | BOOLEAN      |                                                  | Indicates whether the private key has the sign-recover attribute.                                                                                                                                                                                                                                                                 |
-| `priv-key-attribute-extractable`           | BOOLEAN      |                                                  | Indicates whether the private key has the extractable attribute.                                                                                                                                                                                                                                                                  |
-| `priv-key-attribute-always-sensitive`      | BOOLEAN      |                                                  | Indicates whether the private key has the always-sensitive attribute.                                                                                                                                                                                                                                                             |
-| `priv-key-attribute-never-extractable`     | BOOLEAN      |                                                  | Indicates whether the private key has the never-extractable attribute.                                                                                                                                                                                                                                                            |
-| `priv-key-attribute-wrap-with-trusted`     | BOOLEAN      |                                                  | Indicates whether the private key has the wrap-with-trusted attribute.                                                                                                                                                                                                                                                            |
-| `priv-key-attribute-allowed-mechanisms`    | STRING LIST  |                                                  | Specifies private key allowed mechanisms. Supported values: same as `pub-key-attribute-allowed-mechanisms`.                                                                                                                                                                                                                       |
-| `slot-ids`                                 | INTEGER LIST |                                                  | Restricts the module to the given PKCS#11 slot IDs. Useful when a driver reports more slots than there are physical tokens.                                                                                                                                                                                                       |
-| `batch-signing-enabled`                    | BOOLEAN      | `true`                                           | Indicates whether batch signing is enabled for this module.                                                                                                                                                                                                                                                                       |
-| `read-only`                                | BOOLEAN      | `false`                                          | Indicates whether the module is opened read-only.                                                                                                                                                                                                                                                                                 |
-
-**Note 1:** Only property `library` is mandatory, all the others are optional.
-**Note 2:** Properties of the type STRING LIST are JSON arrays of strings, e.g. `["CKM_RSA_PKCS", "CKM_ECDSA"]`.
-
-Set the property with `db_property.sh`, installed at `/usr/share/xroad/scripts/db_property.sh`:
-
-```bash
-sudo /usr/share/xroad/scripts/db_property.sh set xroad.signer.modules '{"softhsm2":{"library":"/usr/lib/softhsm/libsofthsm2.so","slot-ids":[0]}}' --yes
-```
-
-The Configuration Proxy has no admin UI; `db_property.sh` is the supported way to read and write `xroad.signer.modules`. The new value takes effect on the next `xroad-signer` restart — module configuration is read once at signer startup.
-
-**Migrating from a pre-version-8 `devices.ini`:** versions of X-Road before 8 configured hardware tokens in an INI file at `/etc/xroad/devices.ini`. On X-Road 8 this file is no longer read by the signer — do not create it. When upgrading, `migration-cli signer-devices <devices.ini file> <db.properties file>` converts an existing `devices.ini` into the `xroad.signer.modules` document described above; see the version 8 upgrade guide for details.
+**Note 1:** Only parameter *library* is mandatory, all the others are optional.  
+**Note 2:** The item separator of the type STRING LIST is ",".
 
 ### 2.8 Configuring TLS Certificates
 
@@ -500,7 +462,7 @@ Generated anchor xml to '/home/xroad/anchor.xml'
 
 ```bash
 mkdir test_download
-confproxy-download-conf -a anchor.xml -d test_download/
+/usr/share/xroad/scripts/download_instance_configuration.sh anchor.xml test_download/
 
 ... - Downloading configuration from http://1.2.3.4/PROXY/conf
 ... - Downloading content from http://1.2.3.4/PROXY/123/AA/shared-params.xml

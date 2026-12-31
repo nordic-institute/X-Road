@@ -1,6 +1,6 @@
 # X-Road 8: Central Server Installation Guide <!-- omit in toc -->
 
-Version: 1.13
+Version: 1.14
 Doc. ID: IG-CS-8
 
 ---
@@ -22,6 +22,7 @@ Doc. ID: IG-CS-8
 | 08.12.2026 | 1.11    | Use the Registry package and unit names                                                                                                                                                                                      | Egidijus Milierius |
 | 14.12.2026 | 1.12    | List the services in alphabetical order in the post-installation check                                                                                                                                                       | Egidijus Milierius |
 | 23.12.2026 | 1.13    | Updated the references to the X-Road 8: System Parameters User Guide                                                                                                                                                         | Eneli Reimets      |
+| 30.12.2026 | 1.14    | Added section 2.10 about installing the support for hardware tokens                                                                                                                                                          | Eneli Reimets      |
 
 ## Table of Contents <!-- omit in toc -->
 
@@ -49,6 +50,7 @@ Doc. ID: IG-CS-8
   - [2.7 Pre-configuration for Registration Web Service](#27-pre-configuration-for-registration-web-service)
   - [2.8 Pre-configuration for Management Web Service](#28-pre-configuration-for-management-web-service)
   - [2.9 Post-Installation Checks](#29-post-installation-checks)
+  - [2.10 Installing the Support for Hardware Tokens](#210-installing-the-support-for-hardware-tokens)
 - [3 Initial Configuration](#3-initial-configuration)
   - [3.1 Reference Data](#31-reference-data)
   - [3.2 Initializing the Central Server](#32-initializing-the-central-server)
@@ -530,6 +532,10 @@ The installation is successful if the system services are started and the user i
     ```
 
 -   Ensure that the Central Server user interface at https://CENTRALSERVER:4000/ (**reference data: 1.9; 1.7**) can be opened in a Web browser. To log in, use the account name chosen during the installation (**reference data: 1.4**). While the user interface is still starting up, the Web browser cannot connect to it.
+
+### 2.10 Installing the Support for Hardware Tokens
+
+The Central Server supports hardware security tokens (smartcard, USB token, Hardware Security Module). The X-Road packages include the support, so no additional package is installed. The steps to configure a hardware token are the same as for the Registry Proxy. See section [2.7 Hardware Tokens](ug-cp_x-road_v8_configuration_proxy_manual.md#27-hardware-tokens) of the X-Road 8: Registry Proxy Manual.
 
 ## 3 Initial Configuration
 

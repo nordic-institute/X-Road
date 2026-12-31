@@ -108,13 +108,13 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.5 References
 
-1. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road: Central Server Installation Guide. Document ID: [IG-CS](ig-cs_x-road_6_central_server_installation_guide.md).
+1. <a id="Ref_IG-CS" class="anchor"></a>\[IG-CS\] X-Road 8: Central Server Installation Guide. Document ID: [IG-CS-8](ig-cs_x-road_8_central_server_installation_guide.md).
 2. <a id="Ref_UG-CS" class="anchor"></a>\[UG-CS\] X-Road: Registry User Guide. Document ID: [UG-CS](ug-cs_x-road_6_central_server_user_guide.md).
-3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road: Security Server Installation Guide. Document ID: [IG-SS](ig-ss_x-road_v6_security_server_installation_guide.md).
+3. <a id="Ref_IG-SS" class="anchor"></a>\[IG-SS\] X-Road 8: Security Server Installation Guide. Document ID: [IG-SS-8](ig-ss_x-road_v8_security_server_installation_guide.md).
 4. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road: Connector User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md).
 5. <a id="Ref_UG-SYSPAR" class="anchor"></a>\[UG-SYSPAR\] X-Road: System Parameters User Guide. Document ID: [UG-SYSPAR](ug-syspar_x-road_v6_system_parameters.md).
 6. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md).
-7. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road: Registry Proxy Manual. Document ID: [UG-CP](ug-cp_x-road_v6_configuration_proxy_manual.md).
+7. <a id="Ref_UG-CP" class="anchor"></a>\[UG-CP\] X-Road 8: Registry Proxy Manual. Document ID: [UG-CP-8](ug-cp_x-road_v8_configuration_proxy_manual.md).
 8. <a id="Ref_ARC-TM" class="anchor"></a>\[ARC-TM\] X-Road Threat Model. Document ID: [ARC-TM](../Architecture/arc-tm_x-road_threat_model.md).
 9. <a id="Ref_MLAV" class="anchor"></a>\[MLAV\] X-Road: Messagelog Archive Verifier. [MLAV](../../src/tool/messagelog-archive-verifier/README.md).
 10. <a id="Ref_SPEC-AL" class="anchor"></a>\[SPEC-AL\] X-Road: Audit Log Events. Document ID: [SPEC-AL](../Architecture/spec-al_x-road_audit_log_events.md).
@@ -469,7 +469,7 @@ The corresponding step on the Connector side, adding the CA to the Connector's t
 
 **Applies to:** Registry
 
-To configure the Registry to use a certificate issued by a trusted CA for serving global configurations over HTTPS follow "Central Server Installation Guide" [IG-CS](#Ref_IG-CS) section "Configuring TLS Certificates".
+To configure the Registry to use a certificate issued by a trusted CA for serving global configurations over HTTPS follow "Central Server Installation Guide" [IG-CS](#Ref_IG-CS) section [2.6.1 Configuring TLS Certificates for global configuration distribution](ig-cs_x-road_8_central_server_installation_guide.md#261-configuring-tls-certificates-for-global-configuration-distribution).
 
 <a id="ug-sec-confproxy-tls" class="anchor"></a>
 
