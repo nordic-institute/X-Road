@@ -124,9 +124,9 @@ See X-Road terms and abbreviations documentation \[[TA-TERMS](#Ref_TERMS)\].
 
 ### 1.3 References
 
-1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](ug-ss_x-road_6_security_server_user_guide.md)
+1. <a id="Ref_UG-SS" class="anchor"></a>\[UG-SS\] X-Road 7. Security Server User Guide. Document ID: [UG-SS](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/ug-ss_x-road_6_security_server_user_guide.md)
 
-2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](../terms_x-road_docs.md)
+2. <a id="Ref_TERMS" class="anchor"></a>\[TA-TERMS\] X-Road Terms and Abbreviations. Document ID: [TA-TERMS](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/terms_x-road_docs.md)
 
 3. <a id="Ref_IG-XLB" class="anchor"></a>\[IG-XLB\] X-Road: External Load Balancer Installation Guide. Document ID: [IG-XLB](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/LoadBalancing/ig-xlb_x-road_external_load_balancer_installation_guide.md)
 
@@ -551,11 +551,11 @@ gpg --homedir /your_gpg_homedir_here --import server-public-key.gpg
 ### 3.5 Enabling ACME Support
 
 Automated Certificate Management Environment (ACME) protocol enables automated certificate management of the authentication and sign
-certificates on the Security Server. More information about the required configuration is available in the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md#24-configuring-acme).
+certificates on the Security Server. More information about the required configuration is available in the [Security Server User Guide](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/ug-ss_x-road_6_security_server_user_guide.md#24-configuring-acme).
 
 ### 3.6 Configuring the memory allocation for the Proxy Service
 
-The memory allocation for the Proxy Service can be configured using helper script `/usr/share/xroad/scripts/proxy_memory_helper.sh`. More information about the usage of this script is available in the [Security Server User Guide](ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
+The memory allocation for the Proxy Service can be configured using helper script `/usr/share/xroad/scripts/proxy_memory_helper.sh`. More information about the usage of this script is available in the [Security Server User Guide](https://github.com/nordic-institute/X-Road/blob/release-7.8/doc/Manuals/ug-ss_x-road_6_security_server_user_guide.md#211-updating-proxy-services-memory-allocation-command-line-arguments).
 
 ## 4 Installation Error handling
 
