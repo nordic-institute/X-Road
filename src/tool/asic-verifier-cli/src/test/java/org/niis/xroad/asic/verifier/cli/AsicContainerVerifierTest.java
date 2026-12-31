@@ -25,25 +25,24 @@
  */
 package org.niis.xroad.asic.verifier.cli;
 
-import ee.ria.xroad.common.ExpectedXrdRuntimeException;
 import ee.ria.xroad.common.asic.AsicContainerVerifier;
 import ee.ria.xroad.common.asic.AsicUtils;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.BeforeClass;
-import org.junit.Rule;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.niis.xroad.common.core.exception.XrdRuntimeException;
 import org.niis.xroad.globalconf.GlobalConfProvider;
 import org.niis.xroad.globalconf.impl.ocsp.OcspVerifierFactory;
 import org.niis.xroad.test.globalconf.TestGlobalConfFactory;
 
-import java.util.Arrays;
-import java.util.Collection;
+import java.util.stream.Stream;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.niis.xroad.common.core.exception.ErrorCode.HASHCHAIN_UNUSED_INPUTS;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_HASH_CHAIN_REF;
 import static org.niis.xroad.common.core.exception.ErrorCode.INVALID_SIGNATURE_VALUE;
@@ -53,62 +52,62 @@ import static org.niis.xroad.common.core.exception.ErrorCode.MALFORMED_SIGNATURE
  * Tests to verify correct ASiC container verifier behavior.
  */
 @Slf4j
-@RunWith(Parameterized.class)
-@RequiredArgsConstructor
-public class AsicContainerVerifierTest {
+class AsicContainerVerifierTest {
 
-    private static GlobalConfProvider globalConfProvider;
     private static final OcspVerifierFactory OCSP_VERIFIER_FACTORY = new OcspVerifierFactory();
-
-    private final String containerFile;
-    private final String errorCode;
-    @Rule
-    public ExpectedXrdRuntimeException thrown = ExpectedXrdRuntimeException.none();
+    private static GlobalConfProvider globalConfProvider;
 
     /**
      * Set up configuration.
      */
-    @BeforeClass
-    public static void setUpConf() {
+    @BeforeAll
+    static void setUpConf() {
         globalConfProvider = TestGlobalConfFactory.create("../../lib/globalconf-core/src/test/resources/globalconf_good2_v3");
     }
 
     /**
-     * @return test input data
+     * @return test input data: container file name and expected error code (null if verification should succeed)
      */
-    @Parameters(name = "{index}: verify(\"{0}\") should throw \"{1}\"")
-    public static Collection<Object[]> data() {
-        return Arrays.asList(new Object[][]{
-                {"valid-signed-message.asice", null},
-                {"valid-non-batch-rest.asice", null},
-                {"valid-non-batch-soap-attachments.asice", null},
-                {"valid-signed-hashchain.asice", null},
-                {"valid-batch-ts.asice", null},
-                {"wrong-message.asice", INVALID_SIGNATURE_VALUE.code()},
-                {"invalid-digest.asice", INVALID_SIGNATURE_VALUE.code()},
-                {"invalid-signed-hashchain.asice", MALFORMED_SIGNATURE.code() + "." + INVALID_HASH_CHAIN_REF.code()},
-                {"invalid-hashchain-modified-message.asice", MALFORMED_SIGNATURE.code() + "." + HASHCHAIN_UNUSED_INPUTS.code()},
+    static Stream<Arguments> containers() {
+        return Stream.of(
+                Arguments.of("valid-signed-message.asice", null),
+                Arguments.of("valid-non-batch-rest.asice", null),
+                Arguments.of("valid-non-batch-soap-attachments.asice", null),
+                Arguments.of("valid-signed-hashchain.asice", null),
+                Arguments.of("valid-batch-ts.asice", null),
+                Arguments.of("wrong-message.asice", INVALID_SIGNATURE_VALUE.code()),
+                Arguments.of("invalid-digest.asice", INVALID_SIGNATURE_VALUE.code()),
+                Arguments.of("invalid-signed-hashchain.asice",
+                        MALFORMED_SIGNATURE.code() + "." + INVALID_HASH_CHAIN_REF.code()),
+                Arguments.of("invalid-hashchain-modified-message.asice",
+                        MALFORMED_SIGNATURE.code() + "." + HASHCHAIN_UNUSED_INPUTS.code()),
                 // This verification actually passes, since the hash chain
                 // is not verified and the signature is correct otherwise
-                {"invalid-not-signed-hashchain.asice", null},
-                {"invalid-incorrect-references.asice", MALFORMED_SIGNATURE.code()},
-                {"invalid-ts-hashchainresult.asice", MALFORMED_SIGNATURE.code()}
-        });
+                Arguments.of("invalid-not-signed-hashchain.asice", null),
+                Arguments.of("invalid-incorrect-references.asice", MALFORMED_SIGNATURE.code()),
+                Arguments.of("invalid-ts-hashchainresult.asice", MALFORMED_SIGNATURE.code())
+        );
     }
 
     /**
      * Test to ensure container file verification result is as expected.
      *
-     * @throws Exception in case of any unexpected errors
+     * @param containerFile the ASiC container to verify
+     * @param errorCode     expected error code, or null if verification should succeed
      */
-    @Test
-    public void test() throws Exception {
-        thrown.expectError(errorCode);
-
-        verify(containerFile);
+    @ParameterizedTest(name = "{index}: verify(\"{0}\") should throw \"{1}\"")
+    @MethodSource("containers")
+    void verify(String containerFile, String errorCode) {
+        if (errorCode == null) {
+            assertThatCode(() -> verifyContainer(containerFile)).doesNotThrowAnyException();
+        } else {
+            assertThatThrownBy(() -> verifyContainer(containerFile))
+                    .isInstanceOf(XrdRuntimeException.class)
+                    .satisfies(e -> assertThat(((XrdRuntimeException) e).getErrorCode()).isEqualTo(errorCode));
+        }
     }
 
-    private static void verify(String fileName) throws Exception {
+    private static void verifyContainer(String fileName) throws Exception {
         log.info("Verifying ASiC container \"" + fileName + "\" ...");
 
         try {
