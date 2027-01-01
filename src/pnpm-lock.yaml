@@ -210,8 +210,8 @@ importers:
         specifier: ^5.3.13
         version: 5.3.13
       '@fontsource-variable/open-sans':
-        specifier: ^5.3.1
-        version: 5.3.1
+        specifier: ^6.0.1
+        version: 6.0.1
       '@vee-validate/i18n':
         specifier: ~4.15.1
         version: 4.15.1
@@ -509,8 +509,8 @@ packages:
   '@fontsource-variable/material-symbols-rounded@5.3.13':
     resolution: {integrity: sha512-28HRa168hCQWBaHXFv61R+zZG6J/61lN5FEPayJ/cqAuXxjIJqa73qgzFwvnxWXv9Ob9ykMew5aQKG7P8qW5yg==}
 
-  '@fontsource-variable/open-sans@5.3.1':
-    resolution: {integrity: sha512-RUh85+SXmZSgMMB6oNyjmGtJPPaaYOlgvgMGtty+W8XDvJ/Pq9b5Pdt2sdEkEP65kkRiaIFS/P49hHs4TQgj8w==}
+  '@fontsource-variable/open-sans@6.0.1':
+    resolution: {integrity: sha512-/460Wy3IsJn72DwYyDsS1hIJcY/AGMl9cen26JfbKZJ7R81rnK9V6ub6ebLcwGmjy6K+G6+ITfXeuGwlY+cnDQ==}
 
   '@hey-api/codegen-core@0.9.1':
     resolution: {integrity: sha512-s97jL1dgTMuiMHv2BZ1X4Tgd99Mf9GOvGdNqNcGwIMmnR+PgYNoraj4Zvp134MKsNCap/m7k0r0vKKnl56pj4w==}
@@ -3352,7 +3352,7 @@ snapshots:
 
   '@fontsource-variable/material-symbols-rounded@5.3.13': {}
 
-  '@fontsource-variable/open-sans@5.3.1': {}
+  '@fontsource-variable/open-sans@6.0.1': {}
 
   '@hey-api/codegen-core@0.9.1':
     dependencies:
