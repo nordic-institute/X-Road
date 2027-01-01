@@ -28,6 +28,8 @@ package org.niis.xroad.common.core.exception;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Locale;
+
 /**
  * Enumeration of all X-Road error codes.
  */
@@ -406,7 +408,7 @@ public enum ErrorCode implements DeviationBuilder.ErrorDeviationBuilder {
             log.warn("Error code is null, defaulting to {}", INTERNAL_ERROR.code());
             return INTERNAL_ERROR.code();
         }
-        return code.toLowerCase();
+        return code.toLowerCase(Locale.ROOT);
     }
 
     public static ErrorCode fromCode(String code) {

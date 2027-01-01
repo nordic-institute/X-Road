@@ -26,10 +26,13 @@
 package org.niis.xroad.common.core.exception;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
+import org.junit.jupiter.api.parallel.Resources;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.UnknownHostException;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -40,6 +43,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.niis.xroad.common.core.exception.ErrorCode.HTTP_ERROR;
 
 class XrdRuntimeExceptionTest {
+
+    @Test
+    @ResourceLock(Resources.LOCALE)
+    void shouldKeepErrorCodesIndependentOfDefaultLocale() {
+        var original = Locale.getDefault();
+        var display = Locale.getDefault(Locale.Category.DISPLAY);
+        var format = Locale.getDefault(Locale.Category.FORMAT);
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+
+            var exception = XrdRuntimeException.systemException(ErrorCode.withCode("IO_ERROR"))
+                    .origin(ErrorOrigin.CLIENT)
+                    .build();
+            assertEquals("client.io_error", exception.getErrorCode());
+            assertTrue(exception.isCausedBy(ErrorCode.IO_ERROR));
+
+            DeviationBuilder.ErrorDeviationBuilder builder = () -> "IO_ERROR";
+            assertEquals("io_error", builder.build().code());
+        } finally {
+            Locale.setDefault(original);
+            Locale.setDefault(Locale.Category.DISPLAY, display);
+            Locale.setDefault(Locale.Category.FORMAT, format);
+        }
+    }
 
     @Test
     void shouldCreateWellFormedErrorMessage() {
