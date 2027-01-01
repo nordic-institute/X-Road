@@ -207,8 +207,8 @@ importers:
   shared-ui:
     dependencies:
       '@fontsource-variable/material-symbols-rounded':
-        specifier: ^5.3.13
-        version: 5.3.13
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource-variable/open-sans':
         specifier: ^5.3.1
         version: 5.3.1
@@ -506,8 +506,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/material-symbols-rounded@5.3.13':
-    resolution: {integrity: sha512-28HRa168hCQWBaHXFv61R+zZG6J/61lN5FEPayJ/cqAuXxjIJqa73qgzFwvnxWXv9Ob9ykMew5aQKG7P8qW5yg==}
+  '@fontsource-variable/material-symbols-rounded@6.0.0':
+    resolution: {integrity: sha512-M4TYBO46fYNorq34wIKz8QIqInUTW9LWpfnfTDEU1F9+ORgVmNp8KjjLYA6gArkCuMD56IdXOsrxm0ZPslKUFg==}
 
   '@fontsource-variable/open-sans@5.3.1':
     resolution: {integrity: sha512-RUh85+SXmZSgMMB6oNyjmGtJPPaaYOlgvgMGtty+W8XDvJ/Pq9b5Pdt2sdEkEP65kkRiaIFS/P49hHs4TQgj8w==}
@@ -3350,7 +3350,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/material-symbols-rounded@5.3.13': {}
+  '@fontsource-variable/material-symbols-rounded@6.0.0': {}
 
   '@fontsource-variable/open-sans@5.3.1': {}
 
