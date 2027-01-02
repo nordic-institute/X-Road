@@ -27,6 +27,7 @@ package org.niis.xroad.common.core.exception;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -66,7 +67,7 @@ public interface DeviationBuilder<D extends Deviation> {
             var filtered = metadataItems.stream()
                     .filter(Objects::nonNull)
                     .toList();
-            return new ErrorDeviation(code().toLowerCase(), filtered);
+            return new ErrorDeviation(code().toLowerCase(Locale.ROOT), filtered);
         }
     }
 

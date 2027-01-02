@@ -26,6 +26,8 @@
  */
 package org.niis.xroad.common.core.exception;
 
+import java.util.Locale;
+
 public enum ErrorOrigin {
     CLIENT,
     SERVER,
@@ -41,6 +43,6 @@ public enum ErrorOrigin {
     DS_ISSUER_SERVICE;
 
     public String toPrefix() {
-        return this.name().toLowerCase() + ".";
+        return this.name().toLowerCase(Locale.ROOT) + ".";
     }
 }
